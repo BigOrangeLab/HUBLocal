@@ -17,9 +17,9 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 
 | Option | Default | Description |
 |---|---|---|
-| `<template>` | (required) | Path to the template file. |
+| `<template>` | (required) | Path to the template file. If it doesn't exist from the current folder, it's looked up under `--root`, so `--root theme templates/page.html` works from anywhere. |
 | `--root DIR` | the template's folder | Theme or design-manager root. `include`, `import` and `extends` resolve against it, and templates can't load files outside it (symlinks are resolved first, so a link can't point outside either). The template itself must be inside the root. |
-| `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB data. If the file doesn't exist, HubDB functions return no rows and print a warning. |
+| `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB data, opened read-only. Without `--db`, a missing `hublocal.sqlite` means HubDB functions return no rows and print a warning. A `--db` file that doesn't exist is an error. |
 | `--context FILE` | none | JSON object whose keys become template variables. |
 | `--locale TAG` | `en-US` | The portal's language (`de-DE`, `fr`, `sr-Cyrl-ME`), for number and date formatting. HubSpot uses the portal's or page's language. |
 | `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value`. |
@@ -57,15 +57,16 @@ $ hublocal hubdb list
 Loads a table, or several, into the database.
 
 ```
-hublocal hubdb import <file> [--db FILE] [--name NAME] [--replace] [--type COLUMN=TYPE]...
+hublocal hubdb import <file> [--db FILE] [--name NAME] [--id ID] [--replace] [--type COLUMN=TYPE]...
 ```
 
 | Option | Description |
 |---|---|
-| `<file>` | A `.json` file (from `hs hubdb fetch`, a HubDB API response, or an array or `{ "tables": [...] }` of either) or a `.csv` file. |
+| `<file>` | A `.json` file (a HubDB API response, the output of `hs hubdb fetch`, or an array or `{ "tables": [...] }` of either) or a `.csv` file. |
+| `--id ID` | Table id to use when the file has none. `hs hubdb fetch` files have no table or row ids, and the import warns about that: see [HubDB → ids](hubdb.md#from-hs-hubdb-fetch). |
 | `--name NAME` | Table name. Required for CSV unless the file name works as one, which it does after lowercasing and replacing other characters with `_`. For JSON, this renames a single table. |
-| `--replace` | Drop and recreate the table if it exists. Without this flag, importing an existing table is an error. |
-| `--type COLUMN=TYPE` | CSV only. Sets a column's type instead of inferring it. Repeatable. Use the CSV header text as `COLUMN`. Types: `TEXT RICHTEXT URL NUMBER CURRENCY BOOLEAN DATE DATETIME SELECT MULTISELECT IMAGE VIDEO FILE LOCATION FOREIGN_ID`. |
+| `--replace` | Replace the table if it exists. Without this flag, importing an existing table is an error. An import is all or nothing: if any table or row is invalid, the database is left as it was. |
+| `--type COLUMN=TYPE` | CSV only. Sets a column's type instead of inferring it. Repeatable. Use the CSV header text (or the column name made from it) as `COLUMN`; naming a column the CSV doesn't have is an error. Types: `TEXT RICHTEXT URL NUMBER CURRENCY BOOLEAN DATE DATETIME SELECT MULTISELECT IMAGE VIDEO FILE LOCATION FOREIGN_ID`. |
 
 See [HubDB → Importing data](hubdb.md#importing-data) for the file formats and
 the type inference rules.
@@ -74,7 +75,8 @@ the type inference rules.
 
 Runs a HubL HubDB query and prints the matching rows as JSON. The query is the
 same string you would pass to `hubdb_table_rows`, so this is handy for testing
-queries.
+queries. FOREIGN_ID rows are followed two levels deep; below that, only their
+`hs_id` and `hs_name` are shown. The database is opened read-only, and must exist.
 
 ```console
 $ hublocal hubdb query team "department=Engineering&orderBy=-years&limit=1"
@@ -91,18 +93,26 @@ $ hublocal hubdb query team "department=Engineering&orderBy=-years&limit=1"
 
 ## `hublocal hubdb pull`
 
-Copies a table's schema and all of its rows from HubSpot's HubDB v3 API into the
-local database, replacing any local copy.
+Copies a table's schema and all of its rows, with HubSpot's table and row ids,
+from the HubDB v3 API into the local database, replacing any local copy.
 
 ```
+hublocal hubdb pull <table-id-or-name> --account <hs-account> [--db FILE] [--draft] [--name NAME]
+hublocal hubdb pull --all --account <hs-account> [--db FILE] [--draft]
 HUBSPOT_ACCESS_TOKEN=<token> hublocal hubdb pull <table-id-or-name> [--db FILE] [--draft] [--name NAME]
 ```
 
 | Option | Description |
 |---|---|
-| `HUBSPOT_ACCESS_TOKEN` | Required environment variable: a service key or private app token with the `hubdb` scope. It is only sent to `api.hubapi.com`. |
+| `--account NAME` | Call the API through the HubSpot CLI (`hs api ... --account NAME`), using its login. HUBLocal never reads the CLI's config or sees its keys. The personal access key needs the `hubdb` scope. |
+| `HUBSPOT_ACCESS_TOKEN` | Without `--account`: a service key or private app token with the `hubdb` scope. It is only sent to `api.hubapi.com`. |
+| `--all` | Pull every table in the account. |
 | `--draft` | Pull the draft version instead of the published one. |
-| `--name NAME` | Store the table under a different local name. |
+| `--name NAME` | Store a single table under a different local name. |
 
-If you already use the HubSpot CLI, `hs hubdb fetch` followed by
-`hublocal hubdb import` gets the same data without creating a token.
+Everything is downloaded before the database is changed, so a failed pull
+leaves the local copy as it was.
+
+`hs hubdb fetch` followed by `hublocal hubdb import` also works, but its files
+have no table or row ids, so templates that use ids, and FOREIGN_ID columns,
+won't find the rows. Prefer `pull` for themes that use ids.

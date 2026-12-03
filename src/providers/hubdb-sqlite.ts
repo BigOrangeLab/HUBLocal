@@ -75,11 +75,29 @@ function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number):
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+export interface SqliteHubDbOptions {
+  /** Open the file read-only, and don't create the schema (for rendering and querying). */
+  readOnly?: boolean;
+}
+
 export class SqliteHubDb implements HubDbProvider {
   readonly db: DatabaseSync;
+  private txDepth = 0;
 
-  constructor(pathOrDb: string | DatabaseSync = ':memory:') {
-    this.db = typeof pathOrDb === 'string' ? new DatabaseSync(pathOrDb) : pathOrDb;
+  constructor(pathOrDb: string | DatabaseSync = ':memory:', opts: SqliteHubDbOptions = {}) {
+    this.db = typeof pathOrDb === 'string' ? new DatabaseSync(pathOrDb, { readOnly: !!opts.readOnly }) : pathOrDb;
+    // SQLite's lower() only folds ASCII; HubSpot compares Unicode text case-insensitively.
+    this.db.function('hubdb_lower', { deterministic: true }, (v: unknown) => (typeof v === 'string' ? v.toLowerCase() : v) as string | null);
+    this.db.function('hubdb_geo_distance', { deterministic: true }, (json: unknown, lat: unknown, lon: unknown, factor: unknown) => {
+      if (typeof json !== 'string') return null;
+      try {
+        const loc = JSON.parse(json) as { lat?: number; long?: number; lon?: number };
+        const lng = loc.long ?? loc.lon;
+        if (typeof loc.lat !== 'number' || typeof lng !== 'number') return null;
+        return haversineMiles(Number(lat), Number(lon), loc.lat, lng) * Number(factor);
+      } catch { return null; }
+    });
+    if (opts.readOnly) return;
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS hubdb_tables (
@@ -104,18 +122,30 @@ export class SqliteHubDb implements HubDbProvider {
         PRIMARY KEY (table_id, name)
       );
     `);
-    this.db.function('hubdb_geo_distance', { deterministic: true }, (json: unknown, lat: unknown, lon: unknown, factor: unknown) => {
-      if (typeof json !== 'string') return null;
-      try {
-        const loc = JSON.parse(json) as { lat?: number; long?: number; lon?: number };
-        const lng = loc.long ?? loc.lon;
-        if (typeof loc.lat !== 'number' || typeof lng !== 'number') return null;
-        return haversineMiles(Number(lat), Number(lon), loc.lat, lng) * Number(factor);
-      } catch { return null; }
-    });
   }
 
   close(): void { this.db.close(); }
+
+  /**
+   * Run fn in a transaction: everything it changes is kept, or nothing is.
+   * Nests (as savepoints), so importers can wrap createTable + insertRows.
+   */
+  transaction<T>(fn: () => T): T {
+    const sp = `hublocal_sp_${this.txDepth}`;
+    this.db.exec(`SAVEPOINT ${sp}`);
+    this.txDepth++;
+    try {
+      const out = fn();
+      this.txDepth--;
+      this.db.exec(`RELEASE ${sp}`);
+      return out;
+    } catch (e) {
+      this.txDepth--;
+      this.db.exec(`ROLLBACK TO ${sp}`);
+      this.db.exec(`RELEASE ${sp}`);
+      throw e;
+    }
+  }
 
   // ---- schema -----------------------------------------------------------
 
@@ -163,15 +193,13 @@ export class SqliteHubDb implements HubDbProvider {
   createTable(def: TableDefinition, opts: { replace?: boolean } = {}): HubDbTable {
     if (!VALID_NAME.test(def.name)) throw new HubDbQueryError(`Table name "${def.name}" must be lowercase letters, numbers and underscores`);
     const existing = this.tableRow(def.name) ?? (def.id ? this.tableRow(def.id) : undefined);
-    if (existing) {
-      if (!opts.replace) throw new HubDbQueryError(`Table "${def.name}" already exists`);
-      this.dropTable(existing.id);
-    }
-    const id = def.id ?? ((this.db.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS id FROM hubdb_tables').get() as { id: number }).id);
+    if (existing && !opts.replace) throw new HubDbQueryError(`Table "${def.name}" already exists`);
     const now = Date.now();
 
-    this.db.exec('BEGIN');
-    try {
+    // The old table is dropped inside the transaction, so a bad definition leaves it in place.
+    const id = this.transaction(() => {
+      if (existing) this.dropTable(existing.id);
+      const id = def.id ?? ((this.db.prepare('SELECT COALESCE(MAX(id), 0) + 1 AS id FROM hubdb_tables').get() as { id: number }).id);
       this.db.prepare(`INSERT INTO hubdb_tables (id, name, label, use_for_pages, allow_child_tables, enable_child_table_pages, dynamic_meta_tags, created_at, updated_at, published_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         id, def.name, def.label ?? def.name, def.useForPages ? 1 : 0, def.allowChildTables ? 1 : 0, def.enableChildTablePages ? 1 : 0,
@@ -209,11 +237,8 @@ export class SqliteHubDb implements HubDbProvider {
         ${sqlCols.length ? ', ' + sqlCols.join(', ') : ''}
       )`);
       this.db.exec(`CREATE INDEX ${quoteIdent(`hubdb_rows_${id}_path`)} ON ${quoteIdent(rowTableName(id))} (hs_path)`);
-      this.db.exec('COMMIT');
-    } catch (e) {
-      this.db.exec('ROLLBACK');
-      throw e;
-    }
+      return id;
+    });
     return this.getTable(id)!;
   }
 
@@ -238,9 +263,9 @@ export class SqliteHubDb implements HubDbProvider {
     let order = (this.db.prepare(`SELECT COALESCE(MAX(hs_order), 0) AS o FROM ${rt}`).get() as { o: number }).o;
     const now = Date.now();
 
-    this.db.exec('BEGIN');
-    try {
-      for (const row of rows) {
+    this.transaction(() => {
+      rows.forEach((row, n) => {
+        const where = `Row ${n + 1} of "${table.name}"`;
         const values: Record<string, unknown> = { ...(row.values ?? {}) };
         // API rows keep columns under `values`, next to metadata such as
         // isSoftEditable; only rows without `values` carry columns at the top level.
@@ -249,7 +274,9 @@ export class SqliteHubDb implements HubDbProvider {
         if (unknown.length) throw new HubDbQueryError(`Unknown column(s) for table "${table.name}": ${unknown.join(', ')}`);
         const pick = (...keys: string[]) => { for (const k of keys) if (row[k] !== undefined && row[k] !== '') return row[k]; return null; };
         const id = pick('hs_id', 'id');
+        if (id !== null && !/^\d+$/.test(String(id).trim())) throw new HubDbQueryError(`${where}: id "${id}" isn't a whole number`);
         const childTable = pick('hs_child_table_id', 'childTableId');
+        if (childTable !== null && !/^\d+$/.test(String(childTable).trim())) throw new HubDbQueryError(`${where}: childTableId "${childTable}" isn't a whole number`);
         stmt.run(
           id === null ? null : Number(id),
           (pick('hs_path', 'path') as string | null) ?? null,
@@ -258,17 +285,13 @@ export class SqliteHubDb implements HubDbProvider {
           toMs(pick('hs_created_at', 'createdAt')) ?? now,
           toMs(pick('hs_updated_at', 'updatedAt')) ?? now,
           ++order,
-          ...cols.map((c) => encodeValue(c, values[c.name], optionsChanged)),
+          ...cols.map((c) => encodeValue(c, values[c.name], optionsChanged, where)),
         );
-      }
+      });
       for (const c of optionsChanged) {
         this.db.prepare('UPDATE hubdb_columns SET options = ? WHERE table_id = ? AND name = ?').run(JSON.stringify(c.options), table.id, c.name);
       }
-      this.db.exec('COMMIT');
-    } catch (e) {
-      this.db.exec('ROLLBACK');
-      throw e;
-    }
+    });
     return rows.length;
   }
 
@@ -290,7 +313,7 @@ export class SqliteHubDb implements HubDbProvider {
   getRowByPath(idOrName: string | number, path: string): HubDbRow | null {
     const table = this.getTable(idOrName);
     if (!table) throw new HubDbQueryError(`HubDB table "${idOrName}" does not exist`);
-    const r = this.db.prepare(`SELECT * FROM ${quoteIdent(rowTableName(table.id))} WHERE lower(hs_path) = lower(?) ORDER BY hs_order LIMIT 1`).get(path) as Record<string, unknown> | undefined;
+    const r = this.db.prepare(`SELECT * FROM ${quoteIdent(rowTableName(table.id))} WHERE hubdb_lower(hs_path) = hubdb_lower(?) ORDER BY hs_order LIMIT 1`).get(path) as Record<string, unknown> | undefined;
     return r ? this.decodeRow(table, r) : null;
   }
 
@@ -323,8 +346,11 @@ export class SqliteHubDb implements HubDbProvider {
   }
 
   private resolveForeign(c: HubDbColumn, raw: unknown): unknown[] {
-    const refs = (typeof raw === 'string' ? JSON.parse(raw) : []) as Array<{ id: string; name?: string; type: string }>;
-    if (!c.foreignTableId) return refs;
+    let refs: Array<{ id: string; name?: string; type: string }> = [];
+    try { refs = typeof raw === 'string' ? JSON.parse(raw) : []; } catch { /* stored by hand; treat as empty */ }
+    if (!Array.isArray(refs)) return [];
+    // A foreign table that isn't in the store (not imported yet) leaves the references as they are.
+    if (!c.foreignTableId || !this.tableRow(c.foreignTableId)) return refs;
     return refs.map((ref) => this.getRow(c.foreignTableId!, ref.id) ?? ref);
   }
 }
@@ -356,7 +382,7 @@ function findOrAddOption(col: HubDbColumn, v: unknown, changed: Set<HubDbColumn>
   return opt;
 }
 
-function encodeValue(col: HubDbColumn, v: unknown, changed: Set<HubDbColumn>): string | number | null {
+function encodeValue(col: HubDbColumn, v: unknown, changed: Set<HubDbColumn>, where: string): string | number | null {
   if (v === undefined || v === null || (v === '' && col.type !== 'TEXT' && col.type !== 'RICHTEXT')) return null;
   switch (col.type) {
     case 'NUMBER': case 'CURRENCY': {
@@ -383,7 +409,8 @@ function encodeValue(col: HubDbColumn, v: unknown, changed: Set<HubDbColumn>): s
       let lat: number, lng: number;
       if (typeof v === 'string') [lat, lng] = v.split(',').map(Number);
       else { const o = v as Record<string, unknown>; lat = Number(o.lat); lng = Number(o.long ?? o.lon ?? o.lng); }
-      return Number.isNaN(lat) || Number.isNaN(lng) ? null : JSON.stringify({ lat, long: lng, type: 'location' });
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new HubDbQueryError(`${where}: LOCATION column "${col.name}" needs a latitude and a longitude ("lat,long"), got ${JSON.stringify(v)}`);
+      return JSON.stringify({ lat, long: lng, type: 'location' });
     }
     case 'FOREIGN_ID': {
       const items = Array.isArray(v) ? v : String(v).split(',').map((s) => s.trim()).filter(Boolean);

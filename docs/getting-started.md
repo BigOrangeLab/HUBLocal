@@ -96,12 +96,16 @@ hublocal render my-theme/templates/home.html --root my-theme --locale de-DE --cu
 HUBLocal keeps HubDB tables in a SQLite file, `./hublocal.sqlite` by default.
 There are three ways to fill it.
 
-**From your portal, with the HubSpot CLI.** This needs no extra login:
+**From your portal, with the HubSpot CLI's login.** Use the account name you
+gave `hs`; the CLI's personal access key needs the `hubdb` scope:
 
 ```console
-hs hubdb fetch 1234567 team.json
-hublocal hubdb import team.json
+hublocal hubdb pull --all --account my-portal     # every table
+hublocal hubdb pull team --account my-portal      # one table
 ```
+
+This keeps HubSpot's table and row ids, which templates and FOREIGN_ID columns
+often rely on. (`hs hubdb fetch` files can be imported too, but they have no ids.)
 
 **From a CSV file.** Column types are inferred:
 

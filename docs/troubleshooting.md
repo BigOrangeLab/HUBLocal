@@ -29,6 +29,9 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `hubdb_table_rows: no HubDB data source configured` | No database was found. | Import data, or pass `--db`. |
 | `hubdb_table_rows: Column "x" does not exist in table "y"` | The query names a column that doesn't exist. | Check `hublocal hubdb list`. |
 | `hubdb_table_rows: HubDB table "x" does not exist` | The table isn't in the local database. The function returns nothing, as on HubSpot. | `hublocal hubdb import` or `pull` it. |
+| `hubdb_table_rows: HubDB table "1234567" does not exist`, but the table was imported | It was imported from `hs hubdb fetch`, whose files have no ids, so it got a new id. | `hublocal hubdb pull <table> --account <hs-account>`, or import with `--id`. |
+| `Table "x" has no table id or row ids (files from "hs hubdb fetch" don't)` | Import warning: ids were made up. | As above. |
+| `no HubDB database at hublocal.sqlite` | `hubdb query`, `hubdb list` or `render --db` was pointed at a file that doesn't exist. They never create one. | Import or pull first, or fix `--db`. |
 | `Unexpected character "x"` | A character HubL can't read in an expression, such as curly quotes pasted from a document, or `@`. Only that expression renders nothing. | Retype the quotes as `"` or `'`. |
 | `Filter "x" failed: ...` | The filter couldn't handle its input, for example `format_number` with a locale that doesn't exist. The expression renders nothing. | Check the filter's arguments in [filters-and-tests.md](filters-and-tests.md). |
 | `...: width 1000000 is too large (the limit is 100000)` | A width, count or precision so large that building the result would exhaust memory (Java would fail too). | Use a sensible value. |

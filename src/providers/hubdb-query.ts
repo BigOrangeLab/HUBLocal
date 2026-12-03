@@ -39,7 +39,10 @@ const GEO_RE = /^geo_distance\(\s*([A-Za-z0-9_]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.
 function parseGeo(s: string): GeoRef | undefined {
   const m = GEO_RE.exec(s.trim());
   if (!m) return undefined;
-  return { column: m[1], lat: Number(m[2]), lon: Number(m[3]), unit: (m[4] ?? 'MI').toUpperCase() };
+  const lat = Number(m[2]);
+  const lon = Number(m[3]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new HubDbQueryError(`geo_distance needs numeric latitude and longitude, got "${m[2]}" and "${m[3]}"`);
+  return { column: m[1], lat, lon, unit: (m[4] ?? 'MI').toUpperCase() };
 }
 
 export function parseHubDbQuery(query: string | undefined | null): ParsedQuery {
@@ -170,7 +173,7 @@ export interface SqlQuery { sql: string; params: Array<string | number | null> }
 export function buildSql(table: HubDbTable, q: ParsedQuery): SqlQuery {
   const cols = new Map<string, HubDbColumn>(table.columns.map((c) => [c.name, c]));
   const typeOf = (name: string): HubDbColumnType => {
-    if (name in SYSTEM_COLUMNS) return SYSTEM_COLUMNS[name];
+    if (Object.hasOwn(SYSTEM_COLUMNS, name)) return SYSTEM_COLUMNS[name];
     const c = cols.get(name);
     if (!c) throw new HubDbQueryError(`Column "${name}" does not exist in table "${table.name}"`);
     return c.type;
@@ -225,6 +228,7 @@ function numericCompare(expr: string, op: Operator, value: string, params: Array
     case 'gte': params.push(n(value)); return `${expr} >= ?`;
     case 'range': {
       const [a, b] = list(value);
+      if (a === undefined || b === undefined) throw new HubDbQueryError('range needs two comma-separated values');
       params.push(n(a), n(b));
       return `${expr} BETWEEN ? AND ?`;
     }
@@ -254,7 +258,7 @@ function filterSql(col: string, type: HubDbColumnType, op: Operator, value: stri
   if (type === 'SELECT') {
     switch (op) {
       case 'eq': return optionMatch(col, [value], params);
-      case 'ne': return `NOT ${optionMatch(col, [value], params)}`;
+      case 'ne': return `(${col} IS NULL OR NOT ${optionMatch(col, [value], params)})`;
       case 'in': return optionMatch(col, list(value), params);
       case 'not_in': return `(${col} IS NULL OR NOT ${optionMatch(col, list(value), params)})`;
     }
@@ -299,7 +303,7 @@ function filterSql(col: string, type: HubDbColumnType, op: Operator, value: stri
       return op === 'in' ? `${col} IN (${ph})` : `(${col} IS NULL OR ${col} NOT IN (${ph}))`;
     }
     case 'contains': params.push(value); return `instr(${col}, ?) > 0`;
-    case 'icontains': params.push(value.toLowerCase()); return `instr(lower(${col}), ?) > 0`;
+    case 'icontains': params.push(value.toLowerCase()); return `instr(hubdb_lower(${col}), ?) > 0`;
     case 'startswith': params.push(value, value); return `substr(${col}, 1, length(?)) = ?`;
     case 'like': params.push(value); return `${col} LIKE ?`;
     case 'not_like': params.push(value); return `(${col} IS NULL OR ${col} NOT LIKE ?)`;

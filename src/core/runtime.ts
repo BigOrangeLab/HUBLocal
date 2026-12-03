@@ -115,6 +115,16 @@ export function dictKeys(v: unknown): string[] {
   return [];
 }
 
+/**
+ * Set an own property, even for keys like "__proto__" that plain assignment
+ * would treat specially. Template data must never reach Object.prototype.
+ */
+export function setOwn(d: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(d, key, { value, writable: true, enumerable: true, configurable: true });
+}
+
+export const hasOwn = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key);
+
 export function dictGet(v: unknown, key: string): unknown {
   if (v instanceof Map) return v.has(key) ? v.get(key) : undefined;
   if (isDict(v) && Object.prototype.hasOwnProperty.call(v, key)) return (v as Record<string, unknown>)[key];
@@ -327,8 +337,8 @@ export function builtinMethod(obj: unknown, name: string): Callable | undefined 
       case 'update': return (other: unknown) => {
         const { args, kwargs } = splitKwargs([other]);
         const src = args[0];
-        for (const k of dictKeys(src)) d[k] = dictGet(src, k);
-        Object.assign(d, kwargs);
+        for (const k of dictKeys(src)) setOwn(d, k, dictGet(src, k));
+        for (const [k, v] of Object.entries(kwargs)) setOwn(d, k, v);
         return null;
       };
       case 'pop': return (k: unknown, def: unknown = null) => {
@@ -338,14 +348,14 @@ export function builtinMethod(obj: unknown, name: string): Callable | undefined 
         delete d[key];
         return v;
       };
-      case 'put': return (k: unknown, v: unknown) => { d[toStr(k)] = v; return null; };
+      case 'put': return (k: unknown, v: unknown) => { setOwn(d, toStr(k), v); return null; };
       case 'setdefault': return (k: unknown, v: unknown = null) => {
         const key = toStr(k);
-        if (!Object.prototype.hasOwnProperty.call(d, key)) d[key] = v;
+        if (!Object.prototype.hasOwnProperty.call(d, key)) setOwn(d, key, v);
         return d[key];
       };
       case 'clear': return () => { for (const k of Object.keys(d)) delete d[k]; return null; };
-      case 'copy': return () => ({ ...d });
+      case 'copy': return () => { const c: Record<string, unknown> = {}; for (const k of Object.keys(d)) setOwn(c, k, d[k]); return c; };
       case 'containsKey': return (k: unknown) => Object.prototype.hasOwnProperty.call(d, toStr(k));
       case 'size': return () => Object.keys(d).length;
     }

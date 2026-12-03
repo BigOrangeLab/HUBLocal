@@ -9,7 +9,7 @@ import type { Filter, RenderContext } from './environment.ts';
 import {
   SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
   compare, looseEquals, contains, dictKeys, dictGet, escapeHtml, pyFormat, isTruthy, Undefined, undef,
-  dbl, isFloat, isNum, JDouble,
+  dbl, isFloat, isNum, JDouble, MapEntry,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
 import { toDate, strftime, formatStyled, parseWithPattern, addTime, diffTime } from './dates.ts';
@@ -38,7 +38,7 @@ export function getPath(obj: unknown, path: unknown): unknown {
     }
     const v = dictGet(cur, part);
     if (v !== undefined) { cur = v; continue; }
-    if (cur && typeof cur === 'object' && part in (cur as object)) { cur = (cur as Record<string, unknown>)[part]; continue; }
+    if (cur instanceof MapEntry && (part === 'key' || part === 'value')) { cur = cur[part]; continue; }
     return undef(part);
   }
   return cur === undefined ? undef(toStr(path)) : cur;
@@ -384,7 +384,10 @@ export const defaultFilters: Record<string, Filter> = {
     return lines.map((l, i) => ((i === 0 && !first) || l === '' ? l : pad + l)).join('\n');
   },
   format: (v, a) => pyFormat(toStr(v), a),
-  urlize: (v, a, kw) => new SafeString(urlize(toStr(v), has(a, kw, 0, 'trim_url_limit') ? num(arg(a, kw, 0, 'trim_url_limit', 0)) : undefined, isTruthy(arg(a, kw, 1, 'nofollow', false)), kw.target !== undefined ? toStr(kw.target) : has(a, kw, 2, 'target') ? toStr(a[2]) : undefined)),
+  // Jinjava's urlize returns a plain string, so with autoescape on the whole
+  // result is escaped. Only already-safe input stays safe (the links themselves
+  // are built with escaped parts).
+  urlize: (v, a, kw) => keepSafe(v, urlize(toStr(v), has(a, kw, 0, 'trim_url_limit') ? num(arg(a, kw, 0, 'trim_url_limit', 0)) : undefined, isTruthy(arg(a, kw, 1, 'nofollow', false)), kw.target !== undefined ? toStr(kw.target) : has(a, kw, 2, 'target') ? toStr(a[2]) : undefined)),
   string: (v) => (v instanceof SafeString ? v : toStr(v)),
   reverse: (v) => (isString(v) ? keepSafe(v, [...str(v)].reverse().join('')) : [...toList(v)].reverse()),
 
@@ -407,11 +410,17 @@ export const defaultFilters: Record<string, Filter> = {
   },
   escape_url: (v) => encodeURIComponent(toStr(v)),
   urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
-  xmlattr: (v, a, kw) => {
+  xmlattr: (v, a, kw, ctx) => {
     const autospace = isTruthy(arg(a, kw, 0, 'autospace', true));
     if (!isDict(v)) return v;
     // Jinjava keeps null values (as "") and joins attributes with newlines.
-    const parts = dictKeys(v).map((k) => `${k}="${escapeXml(toStr(dictGet(v, k)))}"`);
+    // A key that isn't a valid attribute name would let data inject markup into
+    // the (safe) result, so it is dropped with a warning.
+    const parts: string[] = [];
+    for (const k of dictKeys(v)) {
+      if (k === '' || /[\s"'<>\/=`]/.test(k)) { ctx.warn(`xmlattr: skipped "${k}", which isn't a valid attribute name`); continue; }
+      parts.push(`${k}="${escapeXml(toStr(dictGet(v, k)))}"`);
+    }
     return new SafeString((autospace ? ' ' : '') + parts.join('\n'));
   },
 

@@ -33,7 +33,7 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 | None | `none` / `None` / `null` |
 | Lists | `[1, 2, 3]` |
 | Tuples | `(1, 2)` |
-| Dicts | `{"key": value}`. Bare identifiers are string keys, so `{name: "Ada"}` is the same as `{"name": "Ada"}`. |
+| Dicts | `{"key": value}`. Bare identifiers are string keys, so `{name: "Ada"}` is the same as `{"name": "Ada"}`. Only a dict's own keys are visible: `d.constructor` or `d.__proto__` is undefined unless the dict has that key. |
 
 **Operators**, from loosest to tightest binding:
 

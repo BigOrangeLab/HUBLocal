@@ -5,7 +5,7 @@ import { parse, type ExtensionTagSpec } from './parser.ts';
 import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarning } from './errors.ts';
 import {
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
-  isTruthy, toStr, toNumber, looseEquals, compare, toList, contains, isDict, dictGet, dictKeys,
+  isTruthy, toStr, toNumber, looseEquals, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, escapeHtml, markSafe, splitKwargs, isString, str, length,
   MapEntry, JDouble, dbl, isNum, isFloat,
 } from './runtime.ts';
@@ -317,7 +317,7 @@ export class Renderer {
         if (typeof fn !== 'function') { this.ctx.warn(`"call" target is not a macro`); return; }
         const args = call.args.map((a) => this.eval(a));
         const kwargs: Record<string, unknown> = {};
-        for (const [k, v] of call.kwargs) kwargs[k] = this.eval(v);
+        for (const [k, v] of call.kwargs) setOwn(kwargs, k, this.eval(v));
         kwargs.caller = caller;
         this.output(fn(...args, new Kwargs(kwargs)), out);
         return;
@@ -336,7 +336,9 @@ export class Renderer {
           if (!n.ignoreMissing) {
             // HubSpot leaves a comment in the page where the include would be.
             const path = joinTemplatePath(names[0], this.ctx.template)[0];
-            out.push(`<!-- Missing Template at Path: '${path}' -->`);
+            // The path can come from data, so it mustn't be able to close the comment.
+            const shown = /[<>]|--/.test(path) ? escapeHtml(path).replace(/--/g, '-&#45;') : path;
+            out.push(`<!-- Missing Template at Path: '${shown}' -->`);
             this.ctx.warn(`Template not found: "${names.join('", "')}" (resolved to "${path}"). Bare paths start at the root; use "./" for a path relative to this template.`);
           }
           return;
@@ -406,7 +408,7 @@ export class Renderer {
         if (!tag) { this.ctx.warn(`Unknown tag "${n.tag}"`); return; }
         const args = n.args.map((a) => this.eval(a));
         const kwargs: Record<string, unknown> = {};
-        for (const [k, v] of n.kwargs) kwargs[k] = this.eval(v);
+        for (const [k, v] of n.kwargs) setOwn(kwargs, k, this.eval(v));
         const body = n.body;
         const result = tag.render({
           name: n.tag, args, kwargs, ctx: this.ctx, line: n.line,
@@ -506,7 +508,7 @@ export class Renderer {
       case 'Tuple': return e.items.map((x) => this.eval(x));
       case 'Dict': {
         const d: Record<string, unknown> = {};
-        for (const [k, v] of e.entries) d[toStr(this.eval(k))] = this.eval(v);
+        for (const [k, v] of e.entries) setOwn(d, toStr(this.eval(k)), this.eval(v));
         return d;
       }
       case 'Attr': return this.getAttr(this.eval(e.object), e.name, false);
@@ -517,7 +519,7 @@ export class Renderer {
         const value = this.eval(e.value);
         const args = e.args.map((a) => this.eval(a));
         const kwargs: Record<string, unknown> = {};
-        for (const [k, v] of e.kwargs) kwargs[k] = this.eval(v);
+        for (const [k, v] of e.kwargs) setOwn(kwargs, k, this.eval(v));
         return this.ctx.callFilter(e.name, value, args, kwargs);
       }
       case 'Test': {
@@ -608,7 +610,9 @@ export class Renderer {
     if (obj instanceof Map) {
       if (obj.has(name)) return obj.get(name);
     } else if (isDict(obj)) {
-      if (name in (obj as object)) {
+      // Only a dict's own keys: inherited members (__proto__, constructor,
+      // toString, ...) must never be reachable, let alone mutable, from a template.
+      if (hasOwn(obj as object, name)) {
         const v = (obj as Record<string, unknown>)[name];
         if (typeof v === 'function' && !(v as Callable)[MACRO]) return (v as Function).bind(obj);
         return v;
@@ -664,7 +668,7 @@ export class Renderer {
     const fn = e.callee.type === 'Attr' ? this.getAttr(this.eval(e.callee.object), e.callee.name, true) : this.eval(e.callee);
     const args = e.args.map((a) => this.eval(a));
     const kwargs: Record<string, unknown> = {};
-    for (const [k, v] of e.kwargs) kwargs[k] = this.eval(v);
+    for (const [k, v] of e.kwargs) setOwn(kwargs, k, this.eval(v));
     if (typeof fn !== 'function') {
       const label = e.callee.type === 'Name' ? e.callee.name : e.callee.type === 'Attr' ? e.callee.name : 'expression';
       this.ctx.warn(`"${label}" is not callable`);

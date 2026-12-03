@@ -28,7 +28,7 @@ as on HubSpot.
 | `wordwrap` | `width=79, break_long_words=true, wrapstring="\n"` | Wrap text. |
 | `indent` | `width=4, indentfirst=false` | Indent each line except the first. `width` can also be a string. |
 | `format` | `*args` | `%`-style formatting: `"%s has %d"\|format(name, n)`. |
-| `urlize` | `trim_url_limit, nofollow=false, target` | Turn URLs and email addresses into links. |
+| `urlize` | `trim_url_limit, nofollow=false, target` | Turn URLs and email addresses into links. Returns a plain string, as Jinjava does, so with autoescape on the result is escaped. |
 | `string` | | Convert to a string. |
 | `reverse` | | Reverse a string or a list. |
 | `md5`, `sha256` | | Hex digest. |
@@ -47,7 +47,7 @@ as on HubSpot.
 | `urlencode` | URL-encode a string or a dict with Java's `URLEncoder` rules (space becomes `+`, `/` becomes `%2F`). |
 | `escape_url` | `encodeURIComponent`. |
 | `urldecode` | Decode a URL-encoded string. |
-| `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). |
+| `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). Keys that aren't valid attribute names are dropped with a warning. |
 | `tojson` | Compact JSON. |
 | `fromjson` | Parse JSON. Invalid JSON gives a warning and an undefined result. |
 

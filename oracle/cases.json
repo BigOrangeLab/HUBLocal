@@ -1608,5 +1608,10 @@
   "name": "dv_regex_posix_unknown",
   "template": "[{{ 'a:b'|regex_replace('[[:foo:]]','X') }}]",
   "context": {}
+ },
+ {
+  "name": "dv_break_call_tag",
+  "template": "A{% macro w() %}{% break %}{% endmacro %}{% call w() %}x{% endcall %}B",
+  "context": {}
  }
 ]

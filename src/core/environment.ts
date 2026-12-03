@@ -395,7 +395,14 @@ export class Renderer {
         const kwargs: Record<string, unknown> = {};
         for (const [k, v] of call.kwargs) setOwn(kwargs, k, this.eval(v));
         kwargs.caller = caller;
-        this.output(fn(...args, new Kwargs(kwargs)), out);
+        // Jinjava renders {% call %} as an expression, so an error inside the macro fails only this call.
+        let result: unknown;
+        try { result = fn(...args, new Kwargs(kwargs)); } catch (err) {
+          if (err instanceof TemplateError || err instanceof ExpressionAbort || err instanceof PageFatal) throw err;
+          this.ctx.warn(`Error calling "${call.callee.type === 'Name' ? call.callee.name : 'function'}": ${(err as Error).message}`);
+          return;
+        }
+        this.output(result, out);
         return;
       }
 

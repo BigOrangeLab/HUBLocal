@@ -34,6 +34,7 @@ describe('loops', () => {
     assert.equal(out('A{% macro m() %}{% break %}{% endmacro %}{{ m() }}B{% if m() %}Y{% else %}N{% endif %}'), 'ABN');
     assert.equal(out('A{% macro w() %}[{{ caller() }}]{% endmacro %}{% call w() %}{% break %}{% endcall %}B'), 'A[]B');
     assert.equal(out("A{{ '{% break %}'|render }}B"), 'AB');
+    assert.equal(out('A{% macro w() %}{% break %}{% endmacro %}{% call w() %}x{% endcall %}B'), 'AB');
     assert.equal(out('A{% set s %}{% break %}{% endset %}B'), '');
   });
   test('for ... else: the else is part of the body, not an empty-list branch', () => {

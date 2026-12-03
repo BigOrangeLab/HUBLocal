@@ -12,7 +12,9 @@ import {
   dbl, isFloat, isNum, JDouble, MapEntry,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
-import { toDate, strftime, formatStyled, parseWithPattern, addTime, diffTime } from './dates.ts';
+import { javaRegex, javaReplacement } from './java.ts';
+import { ipaddr } from './ipaddr.ts';
+import { toDate, strftime, formatStyled, parseWithPattern, addTime, diffTime, TIME_UNITS, zoneId } from './dates.ts';
 
 type Args = unknown[];
 type Kw = Record<string, unknown>;
@@ -150,56 +152,78 @@ const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'i
 /** Truncate visible text in HTML to `len` characters, closing any tags left open. */
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dd', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
 
-/** Tags and the text between them; the same tokens as html.match(/<[^>]*>|[^<]+/g), in linear time. */
-function htmlTokens(html: string): string[] {
-  const tokens: string[] = [];
+type HtmlToken =
+  | { kind: 'tag'; raw: string; name: string; closing: boolean; selfClosing: boolean }
+  | { kind: 'other'; raw: string }
+  | { kind: 'text'; text: string };
+
+/**
+ * Split HTML the way jsoup's tokenizer does, in linear time: "<" starts a tag
+ * only before a letter ("</" before a letter for an end tag, "<!" or "<?" for
+ * a comment or declaration); any other "<" is text. Text is entity-decoded.
+ */
+function htmlTokens(html: string): HtmlToken[] {
+  const tokens: HtmlToken[] = [];
+  let text = '';
+  const flush = () => { if (text) { tokens.push({ kind: 'text', text: unescapeHtml(text) }); text = ''; } };
   let i = 0;
-  const lastGt = html.lastIndexOf('>');
   while (i < html.length) {
-    if (html[i] === '<') {
-      // A "<" with no ">" after it matches neither alternative and is skipped.
-      if (lastGt < i) { i++; continue; }
-      const close = html.indexOf('>', i);
-      tokens.push(html.slice(i, close + 1));
+    const lt = html.indexOf('<', i);
+    if (lt === -1) { text += html.slice(i); break; }
+    text += html.slice(i, lt);
+    const next = html[lt + 1] ?? '';
+    const isTag = /[A-Za-z]/.test(next) || (next === '/' && /[A-Za-z]/.test(html[lt + 2] ?? ''));
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      flush();
+      tokens.push({ kind: 'other', raw: html.slice(lt, end === -1 ? html.length : end + 3) });
+      i = end === -1 ? html.length : end + 3;
+      continue;
+    }
+    if (isTag || next === '!' || next === '?') {
+      const close = html.indexOf('>', lt);
+      if (close === -1) { text += html.slice(lt); break; } // an unfinished tag: keep it as text
+      flush();
+      const raw = html.slice(lt, close + 1);
+      if (isTag) {
+        const closing = next === '/';
+        const name = /^<\/?([A-Za-z][^\s/>]*)/.exec(raw)![1].toLowerCase();
+        tokens.push({ kind: 'tag', raw, name, closing, selfClosing: raw.endsWith('/>') });
+      } else tokens.push({ kind: 'other', raw });
       i = close + 1;
       continue;
     }
-    let j = html.indexOf('<', i);
-    if (j === -1) j = html.length;
-    tokens.push(html.slice(i, j));
-    i = j;
+    text += '<';
+    i = lt + 1;
   }
+  flush();
   return tokens;
 }
 
+/** How jsoup writes text back out. */
+const escapeText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;');
+
 export function truncateHtml(html: string, len: number, end = '...', breakword = false): string {
-  const tokens = htmlTokens(html);
   const open: string[] = [];
   let out = '';
   let count = 0;
-  let truncated = false;
-  for (const t of tokens) {
-    if (t.startsWith('<')) {
-      const m = /^<\s*(\/)?\s*([a-zA-Z0-9-]+)/.exec(t);
-      if (m) {
-        const name = m[2].toLowerCase();
-        // Jinjava re-serialises truncated HTML with jsoup, which puts top-level
-        // block elements on their own lines. (Nested indentation isn't emulated.)
-        if (!m[1] && open.length === 0 && out !== '' && BLOCK_TAGS.has(name)) out += '\n';
-        if (m[1]) { const idx = open.lastIndexOf(name); if (idx >= 0) open.splice(idx, 1); }
-        else if (!VOID_TAGS.has(name) && !t.endsWith('/>')) open.push(name);
-      }
-      out += t;
+  for (const t of htmlTokens(html)) {
+    if (t.kind === 'other') { out += t.raw; continue; }
+    if (t.kind === 'tag') {
+      // HubSpot re-serialises the HTML with jsoup, which puts top-level block
+      // elements on their own lines. (Nested indentation isn't emulated.)
+      if (!t.closing && open.length === 0 && out !== '' && BLOCK_TAGS.has(t.name)) out += '\n';
+      if (t.closing) { const idx = open.lastIndexOf(t.name); if (idx >= 0) open.splice(idx, 1); }
+      else if (!VOID_TAGS.has(t.name) && !t.selfClosing) open.push(t.name);
+      out += t.raw;
       continue;
     }
-    if (count + t.length <= len) { out += t; count += t.length; continue; }
+    if (count + t.text.length <= len) { out += escapeText(t.text); count += t.text.length; continue; }
     let ptr = len - count;
-    if (!breakword) ptr = movePointerToJustBeforeLastWord(ptr, t) - 1;
-    out += t.slice(0, Math.max(0, ptr)) + end;
-    truncated = true;
+    if (!breakword) ptr = movePointerToJustBeforeLastWord(ptr, t.text) - 1;
+    out += escapeText(t.text.slice(0, Math.max(0, ptr))) + end;
     break;
   }
-  if (!truncated) return closeHtml(html);
   for (let i = open.length - 1; i >= 0; i--) out += `</${open[i]}>`;
   return out;
 }
@@ -344,7 +368,10 @@ function applyTest(ctx: RenderContext, item: unknown, testName: unknown, testArg
 function tz(args: Args, kw: Kw, i: number): string | undefined {
   const s = toStr(arg(args, kw, i, 'timezone', null) ?? arg(args, kw, i, 'tz', null));
   if (!s) return undefined;
-  try { new Intl.DateTimeFormat('en-US', { timeZone: s }); return s; } catch { return 'UTC'; }
+  const z = zoneId(s);
+  // HubSpot can't format in a zone Java doesn't know, so the expression renders nothing.
+  if (!z) throw new ExpressionAbort(`Invalid time zone "${s}"; use a region id such as "America/New_York", or "UTC"`);
+  return z;
 }
 
 /** The environment's locale (HubSpot uses the portal's or page's language), as a BCP 47 tag. */
@@ -385,6 +412,20 @@ export function parseLocaleNumber(s: string, loc: string): number {
     else return NaN;
   }
   return seenDigit ? Number(out) : NaN;
+}
+
+/** plus_time / minus_time, with Jinjava's argument checks. */
+function shiftTime(v: unknown, a: unknown[], kw: Record<string, unknown>, ctx: RenderContext, filter: string, sign: 1 | -1): unknown {
+  const rawDiff = arg(a, kw, 0, 'diff', 0);
+  const diffText = rawDiff === null || isUndefined(rawDiff) ? '0' : toStr(rawDiff).trim();
+  if (!/^[-+]?\d+$/.test(diffText)) throw new ExpressionAbort(`${filter}: the amount must be a whole number, got "${diffText}"`);
+  const unit = toStr(arg(a, kw, 1, 'timeunit', 'days'));
+  if (!(TIME_UNITS as readonly string[]).includes(unit.toLowerCase())) {
+    throw new ExpressionAbort(`${filter}: "${unit}" isn't a time unit; use one of ${TIME_UNITS.join(', ')}`);
+  }
+  const d = dateOrWarn(v, ctx, filter);
+  if (!d) return undef(filter);
+  return checkedDate(addTime(d, sign * Number(diffText), unit)!, filter);
 }
 
 /** A date computed by a filter, which may have overflowed the supported range. */
@@ -449,6 +490,8 @@ export const defaultFilters: Record<string, Filter> = {
     const old = toStr(arg(a, kw, 0, 'old', ''));
     const nw = toStr(arg(a, kw, 1, 'new', ''));
     const count = has(a, kw, 2, 'count') ? num(arg(a, kw, 2, 'count', -1)) : -1;
+    // Commons Lang's StringUtils.replace leaves the string alone when the search string is empty.
+    if (old === '') return keepSafe(v, s);
     if (count < 0) return keepSafe(v, s.split(old).join(nw));
     let out = s;
     let from = 0;
@@ -463,7 +506,16 @@ export const defaultFilters: Record<string, Filter> = {
   regex_replace: (v, a, kw) => {
     const pattern = toStr(arg(a, kw, 0, 'regex', ''));
     const repl = toStr(arg(a, kw, 1, 'new', ''));
-    try { return keepSafe(v, toStr(v).replace(new RegExp(pattern, 'g'), repl)); } catch { return v; }
+    // Java regex syntax ((?i), \Q...\E) and Java replacements ($0, \$), as on HubSpot.
+    let re: RegExp;
+    try { re = javaRegex(pattern); } catch (e) {
+      throw new ExpressionAbort(`regex_replace: "${pattern}" isn't a valid regular expression (${(e as Error).message.replace(/^Invalid regular expression: /, '')})`);
+    }
+    let replacer: (...args: unknown[]) => string;
+    try { replacer = javaReplacement(repl, re); } catch (e) {
+      throw new ExpressionAbort(`regex_replace: bad replacement "${repl}": ${(e as Error).message}. Write \\$ for a literal $`);
+    }
+    return keepSafe(v, toStr(v).replace(re, replacer));
   },
   cut: (v, a, kw) => keepSafe(v, toStr(v).split(toStr(arg(a, kw, 0, 'to_remove', ''))).join('')),
   split: (v, a, kw) => {
@@ -499,7 +551,8 @@ export const defaultFilters: Record<string, Filter> = {
   // are built with escaped parts).
   urlize: (v, a, kw) => keepSafe(v, urlize(toStr(v), has(a, kw, 0, 'trim_url_limit') ? num(arg(a, kw, 0, 'trim_url_limit', 0)) : undefined, isTruthy(arg(a, kw, 1, 'nofollow', false)), kw.target !== undefined ? toStr(kw.target) : has(a, kw, 2, 'target') ? toStr(a[2]) : undefined)),
   string: (v) => (v instanceof SafeString ? v : toStr(v)),
-  reverse: (v) => (isString(v) ? keepSafe(v, [...str(v)].reverse().join('')) : [...toList(v)].reverse()),
+  // Strings work in UTF-16 code units, as in Java.
+  reverse: (v) => (isString(v) ? keepSafe(v, str(v).split('').reverse().join('')) : [...toList(v)].reverse()),
 
   // ---- escaping ---------------------------------------------------------
   safe: (v) => markSafe(v),
@@ -539,8 +592,8 @@ export const defaultFilters: Record<string, Filter> = {
     const def = num(arg(a, kw, 0, 'default', 0));
     if (isNum(v)) return Math.trunc(num(v));
     const s = toStr(v).trim();
-    const base = num(arg(a, kw, 1, 'base', 10), 10);
-    if (base !== 10) { const n = parseInt(s, base); return Number.isNaN(n) ? def : n; }
+    // Jinjava's int filter has no base argument: a second argument is ignored.
+    if (has(a, kw, 1, 'base')) ctx.warn('int: HubL ignores the base argument; the value is read as a decimal number');
     const n = parseLocaleNumber(s, defaultLocale(ctx));
     return Number.isNaN(n) ? def : Math.trunc(n);
   },
@@ -622,7 +675,7 @@ export const defaultFilters: Record<string, Filter> = {
   count: (v) => length(v),
   first: (v) => { const l = toList(v); return l.length ? l[0] : undef('first'); },
   last: (v) => { const l = toList(v); return l.length ? l[l.length - 1] : undef('last'); },
-  list: (v) => (isString(v) ? [...str(v)] : [...toList(v)]),
+  list: (v) => (isString(v) ? str(v).split('') : [...toList(v)]),
   join: (v, a, kw) => {
     const sep = toStr(arg(a, kw, 0, 'd', arg(a, kw, 0, 'separator', '')));
     const attr = arg(a, kw, 1, 'attribute', null);
@@ -751,14 +804,9 @@ export const defaultFilters: Record<string, Filter> = {
   sha256: (v) => createHash('sha256').update(toStr(v)).digest('hex'),
   base64encode: (v) => Buffer.from(toStr(v), 'utf8').toString('base64'),
   base64decode: (v) => Buffer.from(toStr(v), 'base64').toString('utf8'),
-  ipaddr: (v, a) => {
-    const s = toStr(v).trim();
-    const kind = toStr(a[0] ?? '');
-    const v4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(\/\d{1,2})?$/.test(s);
-    const v6 = !v4 && /^[0-9a-f:]+(\/\d{1,3})?$/i.test(s) && s.includes(':');
-    if (kind === 'ipv4') return v4;
-    if (kind === 'ipv6') return v6;
-    return v4 || v6;
+  ipaddr: (v, a, kw) => {
+    const fn = arg(a, kw, 0, 'function', null);
+    return ipaddr(isString(v) ? str(v) : v, fn === null || isUndefined(fn) ? null : toStr(fn));
   },
   render: (v, _a, _kw, ctx) => new SafeString(ctx.renderString(toStr(v), `${ctx.template}#render`)),
 
@@ -792,14 +840,8 @@ export const defaultFilters: Record<string, Filter> = {
     return d;
   },
   strtodate: (v, a, kw, ctx) => defaultFilters.strtotime(v, a, kw, ctx),
-  plus_time: (v, a, kw, ctx) => {
-    const d = dateOrWarn(v, ctx, 'plus_time');
-    return d ? checkedDate(addTime(d, num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))), 'plus_time') : undef('plus_time');
-  },
-  minus_time: (v, a, kw, ctx) => {
-    const d = dateOrWarn(v, ctx, 'minus_time');
-    return d ? checkedDate(addTime(d, -num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))), 'minus_time') : undef('minus_time');
-  },
+  plus_time: (v, a, kw, ctx) => shiftTime(v, a, kw, ctx, 'plus_time', 1),
+  minus_time: (v, a, kw, ctx) => shiftTime(v, a, kw, ctx, 'minus_time', -1),
   between_times: (v, a, kw, ctx) => {
     const d1 = dateOrWarn(v, ctx, 'between_times');
     const d2 = dateOrWarn(arg(a, kw, 0, 'end', null), ctx, 'between_times');

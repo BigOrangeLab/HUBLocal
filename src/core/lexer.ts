@@ -25,6 +25,8 @@ export interface LexOptions {
 }
 
 const OPENERS = ['{{', '{%', '{#'] as const;
+const IDENT_START = /[\p{L}\p{Nl}_$]/u;
+const IDENT = /[\p{L}\p{Nl}_$][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}$]*/uy;
 
 function lineAt(src: string, idx: number): number {
   let line = 1;
@@ -232,8 +234,11 @@ export function tokenize(src: string, line = 1, templateName?: string): ExprToke
       continue;
     }
 
-    if (/[A-Za-z_$]/.test(c)) {
-      const m = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(src.slice(i))!;
+    // Java identifiers: any letter (café, 名前), digits after the first character, _ and $.
+    IDENT.lastIndex = i;
+    if (IDENT_START.test(c) || (c >= '\ud800' && c <= '\udbff' && IDENT.test(src))) {
+      IDENT.lastIndex = i;
+      const m = IDENT.exec(src)!;
       toks.push({ type: 'name', value: m[0], pos: i });
       i += m[0].length;
       continue;

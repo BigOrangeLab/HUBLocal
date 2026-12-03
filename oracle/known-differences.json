@@ -4,5 +4,8 @@
   "f_currency": "format_currency_value is a HubSpot-only filter that open-source Jinjava lacks. It is checked against a real portal (npm run oracle -- --against hubspot).",
   "float_context": "Context values come from JSON in this harness, so 2.0 arrives as the integer 2. Real HubSpot values can carry the float type.",
   "f_escapejs": "HubSpot escapes < > & and ' as \\uXXXX in escapejs; open-source Jinjava 2.8.3 doesn't. hublocal follows HubSpot.",
-  "escape_js_json": "HubSpot escapes < > & and ' as \\uXXXX in escapejs; open-source Jinjava 2.8.3 doesn't. hublocal follows HubSpot."
+  "escape_js_json": "HubSpot escapes < > & and ' as \\uXXXX in escapejs; open-source Jinjava 2.8.3 doesn't. hublocal follows HubSpot.",
+  "fx_recursive_macro": "Open-source Jinjava 2.8.3 stops a macro that calls itself ('Cycle detected'). HubSpot runs recursive macros (verified on a portal), and hublocal follows HubSpot.",
+  "fx_truncatehtml_untruncated": "Jinjava 2.8.3's older jsoup indents block elements when it re-serialises truncatehtml's output. HubSpot's doesn't (verified on a portal), and hublocal follows HubSpot.",
+  "fx_long_pow_overflow": "Jinjava casts an integer power to a Java long, so 2 ** 70 saturates at 9223372036854775807. hublocal saturates too, but a JavaScript number can't hold that value exactly and prints 9223372036854775808."
 }

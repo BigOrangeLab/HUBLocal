@@ -7,5 +7,7 @@
   "hs_hubdb_row_repr": "Printing a whole row shows HubSpot's internal Java object (column ids, audit timestamps). Templates print fields, not rows.",
   "hs_hubdb_foreign_repr": "Printing a whole row shows HubSpot's internal Java object (column ids, audit timestamps). Templates print fields, not rows.",
   "hs_hubdb_row_keys": "HubSpot rows are Java objects without keys(); hublocal rows are dicts. Iterate columns from hubdb_table(...).columns instead.",
-  "hs_hubdb_option_attrs": "HubSpot options are Java objects, so `is mapping` is false; hublocal options are dicts. Their fields and printed form match."
+  "hs_hubdb_option_attrs": "HubSpot options are Java objects, so `is mapping` is false; hublocal options are dicts. Their fields and printed form match.",
+  "fx_pattern_Q": "Quarter names (QQQ, QQQQ) are English only: Intl has no localized quarter names. HubSpot prints the portal language's (Serbian here).",
+  "fx_long_pow_overflow": "Jinjava casts an integer power to a Java long, so 2 ** 70 saturates at 9223372036854775807. hublocal saturates too, but a JavaScript number can't hold that value exactly and prints 9223372036854775808."
 }

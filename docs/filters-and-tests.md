@@ -16,12 +16,12 @@ as on HubSpot.
 | `title` | | Capitalise each word. |
 | `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. |
 | `center` | `width=80` | Pad both sides with spaces to `width`. |
-| `replace` | `old, new, count=all` | Replace occurrences. |
-| `regex_replace` | `regex, new` | Replace regex matches (Java/JS regex syntax). `$1` refers to a group. |
+| `replace` | `old, new, count=all` | Replace occurrences. An empty `old` changes nothing. |
+| `regex_replace` | `regex, new` | Replace regex matches, with Java regex syntax: inline flags such as `(?i)` work, and `\Q...\E` quotes. In `new`, `$0` is the whole match, `$1` a group, `${name}` a named group and `\$` a literal `$`. An invalid pattern renders nothing, with a warning. |
 | `cut` | `to_remove` | Remove every occurrence of a substring. |
 | `split` | `separator=" ", limit=0` | Split into a list. **Trims each piece and drops empty ones** (Jinjava): `"a, b,,c"\|split(",")` is `[a, b, c]`. With `limit`, the last piece holds the rest. |
 | `truncate` | `length=255, killwords=false, end="..."` | Shorten to `length`. Without `killwords`, cuts back to the previous space and keeps it: `"The quick brown fox"\|truncate(12)` is `"The quick ..."`. |
-| `truncatehtml` | `length=255, end="...", breakword=false` | Truncate the visible text of HTML and close any tags left open. |
+| `truncatehtml` | `length=255, end="...", breakword=false` | Truncate the visible text of HTML and close any tags left open. Entities count as one character. As on HubSpot, the HTML is re-serialised: text is re-escaped (`<` that starts no tag becomes `&lt;`), and top-level block elements go on their own lines. |
 | `closehtml` | | Close unclosed HTML tags. |
 | `striptags` | | Remove tags and collapse whitespace. |
 | `wordcount` | | Number of words. |
@@ -55,7 +55,7 @@ as on HubSpot.
 
 | Filter | Arguments | Description |
 |---|---|---|
-| `int` | `default=0, base=10` | Convert to an integer, truncating. Strings are parsed with the [locale](fidelity.md#locale), so `"1.5"` is `15` in de-DE. A string that doesn't parse completely gives `default`. |
+| `int` | `default=0` | Convert to an integer, truncating. Strings are parsed with the [locale](fidelity.md#locale), so `"1.5"` is `15` in de-DE. A string that doesn't parse completely gives `default`. HubL has no `base` argument; a second argument is ignored, with a warning. |
 | `float` | `default=0.0` | Convert to a float (prints `2.0`). Strings are parsed with the locale, as for `int`. |
 | `abs` | | Absolute value. |
 | `round` | `precision=0, method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. Keeps the precision as decimals: `9.5\|round(2)` is `9.50`. |
@@ -94,7 +94,7 @@ as on HubSpot.
 | `default`, `d` | `default_value="", boolean=false` | Use the default if the value is undefined or none, or, with `boolean`, if it is falsy. |
 | `pprint` | | Debug output with the Java type: `(String: x)`, `(Long: 3)`, `(SizeLimitingPyList: [1])`. |
 | `render` | | Render a string as a template in the current scope. |
-| `ipaddr` | `"ipv4"`/`"ipv6"` | Boolean: is the value an IP address? |
+| `ipaddr` | `function` | With no argument: is the value an IPv4 or IPv6 address? With `"address"`, `"prefix"`, `"netmask"`, `"network"`, `"broadcast"`, `"gateway"`, `"public"` or `"private"`, that part of a `1.2.3.4/24` address. On a list, keeps the items that pass (or their results). |
 
 There are no `min` and `max` filters in HubL. To get the smallest item, sort and
 take the first: `{{ (items|sort)|first }}`.
@@ -111,12 +111,12 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 | Filter | Arguments | Description |
 |---|---|---|
 | `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone="UTC", locale` | strftime formatting: `%Y %m %d %H %I %M %S %p %a %A %b %B %j %z %Z %U %W %c %x %X`, plus `%-d` (no padding). |
-| `format_date` | `format="medium", timezone, locale` | `short`, `medium`, `long`, `full`, or a Java pattern (`"yyyy/MM/dd EEEE"`). |
+| `format_date` | `format="medium", timezone, locale` | `short`, `medium`, `long`, `full`, or a Java pattern (`"yyyy/MM/dd EEEE"`). Pattern letters include `Y` and `w` (week-based year and week, using the locale's first day of the week), `e` (day of week counted from that first day), `Q` (quarter; names in English only), five letters for narrow names (`MMMMM`), `zzzz` (long zone name), `ZZZZ`/`O` (`GMT+05:30`), and `''` for a quote. |
 | `format_time` | `format="medium", timezone, locale` | Same for times. Preset styles put a narrow no-break space before AM/PM, as Java 21 does. |
 | `format_datetime` | `format="medium", timezone, locale` | Date and time together. |
 | `unixtimestamp` | | Epoch milliseconds. |
-| `strtotime`, `strtodate` | `format, timezone` | Parse with a Java pattern. **The pattern must include a zone** (`Z`, `X`, `z`); without one, the expression renders nothing, as on HubSpot. |
-| `plus_time`, `minus_time` | `diff, timeunit="days"` | Add or subtract `years`, `months`, `weeks`, `days`, `hours`, `minutes`, `seconds` or `millis`. |
+| `strtotime`, `strtodate` | `format, timezone` | Parse with a Java pattern. **The pattern must include a time of day and a zone** (`Z`, `X`, `O`, `z` for a name such as `UTC`, `VV` for an id such as `Europe/Paris`); without them, or with a field out of range (month 13), the expression renders nothing, as on HubSpot. A day past the end of the month (Feb 30) becomes the last day. |
+| `plus_time`, `minus_time` | `diff, timeunit="days"` | Add or subtract a whole number of `millennia`, `centuries`, `decades`, `years`, `months`, `weeks`, `days`, `halfdays`, `hours`, `minutes`, `seconds`, `millis`, `micros` or `nanos` (Java's names; `day` isn't valid). Adding months or years keeps the day if it can, or uses the month's last day (Jan 31 + 1 month is Feb 28). Another unit or a fractional amount renders nothing, with a warning. |
 | `between_times` | `end, timeunit="days"` | Whole units between two dates. |
 
 ## Tests
@@ -125,8 +125,8 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 |---|---|
 | `defined`, `undefined` | Whether the variable exists and isn't `none`. In HubL a `none` value counts as undefined. |
 | `none` (`null`) | The value is none. |
-| `number`, `integer`, `float`, `boolean`, `string`, `mapping`, `sequence`, `iterable`, `list`, `callable`, `macro` | Type checks. |
-| `odd`, `even`, `divisibleby(n)` | Number checks. |
+| `number`, `integer`, `float`, `boolean`, `string`, `mapping`, `sequence`, `iterable`, `list`, `callable`, `macro` | Type checks. `4 / 2` is a float (`2.0`), not an integer. |
+| `odd`, `even`, `divisibleby(n)` | Number checks. A string is never odd or even. |
 | `lower`, `upper` | The string is entirely lower or upper case. |
 | `equalto(x)` / `eq` / `==`, `ne` / `!=`, `lt` / `lessthan`, `le`, `gt` / `greaterthan`, `ge` | Comparisons. |
 | `sameas(x)` | The same object. |

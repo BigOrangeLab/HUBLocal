@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows
   - `if`/`elif`/`unless`, `for`, `set`, `do`, `cycle`, `autoescape`, `ifchanged`, `raw`.
 - About 100 filters, 40 tests, and date formatting (strftime and Java patterns).
 - Behaviour that matches Jinjava, checked by a comparison harness (`oracle/`) that
-  renders test cases with real Jinjava 2.8.0: 147 of 152 cases match, and the
+  renders test cases with real Jinjava 2.8.3: 147 of 152 cases match, and the
   differences are documented.
 - Non-fatal error handling: bad expressions, unknown tags and unknown filters
   produce warnings without stopping the render, as on HubSpot.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, realpathSync } from 'node:fs';
 import { posix, resolve as resolvePath, sep } from 'node:path';
 
 export interface ResolvedTemplate {
@@ -30,7 +30,12 @@ export function joinTemplatePath(name: string, from?: string): string[] {
 /** Loads templates from a directory on disk. */
 export class FileSystemLoader implements Loader {
   readonly root: string;
-  constructor(root: string) { this.root = resolvePath(root); }
+  /** The root with symlinks resolved, for the containment check. */
+  private readonly realRoot: string;
+  constructor(root: string) {
+    this.root = resolvePath(root);
+    try { this.realRoot = realpathSync(this.root); } catch { this.realRoot = this.root; }
+  }
 
   resolve(name: string, from?: string): ResolvedTemplate | null {
     for (const rel of joinTemplatePath(name, from)) {
@@ -38,9 +43,13 @@ export class FileSystemLoader implements Loader {
       const abs = resolvePath(this.root, rel);
       if (abs !== this.root && !abs.startsWith(this.root + sep)) continue;
       try {
-        const st = statSync(abs);
+        // Follow symlinks, then check again: a link inside the root must not
+        // reach files outside it.
+        const real = realpathSync(abs);
+        if (real !== this.realRoot && !real.startsWith(this.realRoot + sep)) continue;
+        const st = statSync(real);
         if (!st.isFile()) continue;
-        return { name: rel, mtime: st.mtimeMs, load: () => readFileSync(abs, 'utf8') };
+        return { name: rel, mtime: st.mtimeMs, load: () => readFileSync(real, 'utf8') };
       } catch { /* try next */ }
     }
     return null;

@@ -29,9 +29,9 @@ export const defaultTests: Record<string, Test> = {
   list: (v) => Array.isArray(v),
   callable: (v) => typeof v === 'function',
   macro: (v) => typeof v === 'function' && !!(v as { [MACRO]?: boolean })[MACRO],
-  // Jinjava's odd/even only accept numbers: '3' is odd is false.
-  odd: (v) => isNum(v) && Math.abs(num(v) % 2) === 1,
-  even: (v) => isNum(v) && num(v) % 2 === 0,
+  // Jinjava's odd/even only accept numbers ('3' is odd is false), and use intValue() (3.5 is odd).
+  odd: (v) => isNum(v) && Math.abs(Math.trunc(num(v)) % 2) === 1,
+  even: (v) => isNum(v) && Math.trunc(num(v)) % 2 === 0,
   divisibleby: (v, [n]) => num(n) !== 0 && num(v) % num(n) === 0,
   sameas: (v, [o]) => v === o || (v === null && o === null),
   lower: (v) => isString(v) && str(v) === str(v).toLowerCase(),

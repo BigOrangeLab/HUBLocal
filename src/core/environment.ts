@@ -201,6 +201,7 @@ class PageFatal extends Error {
  */
 function coerceNumber(v: unknown): number | JDouble {
   const s = str(v);
+  if (s === '') return 0; // JUEL reads an empty string as 0
   if (/[.eE]/.test(s)) {
     if (/^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?[fFdD]?\s*$/.test(s)) {
       const n = Number(s.trim().replace(/[fFdD]$/, ''));
@@ -328,7 +329,13 @@ export class Renderer {
 
       case 'If': {
         for (const b of n.branches) {
-          if (isTruthy(this.eval(b.test))) { this.renderNodes(b.body, out); return; }
+          // A test that fails counts as false, so later branches and the else still run (as in Jinjava).
+          let ok = false;
+          try { ok = isTruthy(this.eval(b.test)); } catch (err) {
+            if (!(err instanceof ExpressionAbort)) throw err;
+            this.ctx.warn(err.message);
+          }
+          if (ok) { this.renderNodes(b.body, out); return; }
         }
         if (n.else) this.renderNodes(n.else, out);
         return;
@@ -633,6 +640,11 @@ export class Renderer {
       // Any string operand means concatenation: '1' + 1 is "11".
       if (isString(l) || isString(r)) return toStr(l) + toStr(r);
     }
+    // Jinjava's ** and // reject string operands outright.
+    if ((e.op === '**' || e.op === '//') && (isString(l) || isString(r))) {
+      this.ctx.warn(`Unsupported operand type(s) for "${e.op}": ${typeName(l)} and ${typeName(r)}`);
+      return undef('');
+    }
     // Strings in arithmetic are read as numbers the strict Java way ('5' * 2 is 10; '1,000' * 2 fails).
     const lc = isString(l) ? coerceNumber(l) : l;
     const rc = isString(r) ? coerceNumber(r) : r;
@@ -652,8 +664,8 @@ export class Renderer {
       case '//': if (b === 0) { this.ctx.warn('Division by zero'); return undef(''); } return wrap(Math.floor(a / b));
       // Java remainder: the sign follows the dividend (-7 % 3 is -1).
       case '%': if (b === 0) { this.ctx.warn('Modulo by zero'); return undef(''); } return wrap(a % b);
-      // Jinjava casts a whole-number power to a long, which saturates at Long.MAX_VALUE.
-      case '**': return float ? dbl(a ** b) : Math.max(Math.min(a ** b, 2 ** 63 - 1), -(2 ** 63));
+      // Jinjava casts a whole-number power to a long: it truncates (2 ** -1 is 0) and saturates at Long.MAX_VALUE.
+      case '**': return float ? dbl(a ** b) : Math.max(Math.min(Math.trunc(a ** b), 2 ** 63 - 1), -(2 ** 63));
     }
     return undef('');
   }

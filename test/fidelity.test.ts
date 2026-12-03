@@ -136,3 +136,21 @@ describe('macros', () => {
     assert.equal(out('{% macro f(n) %}{% if n > 0 %}{{ n }}{{ f(n - 1) }}{% endif %}{% endmacro %}{{ f(3) }}'), '321');
   });
 });
+
+describe('review fixes', () => {
+  test('an empty string is 0 in comparisons and arithmetic', () => {
+    assert.equal(out("{% set lim = '' %}{% if lim > 0 %}y{% else %}n{% endif %}|{% set s = '' %}{{ s * 2 }}|{{ s < 1 }}"), 'n|0|true');
+  });
+  test('an if test that fails counts as false: later branches still run', () => {
+    const res = r("{% set lim = 'abc' %}{% if lim > 0 %}y{% elif true %}e{% else %}n{% endif %}");
+    assert.equal(res.output, 'e');
+    assert.match(res.warnings[0].message, /as a number/);
+  });
+  test('a whole-number power truncates; ** and // reject strings', () => {
+    assert.equal(out('{{ 2 ** (0-1) }}|{{ 7 ** (0-2) }}|{{ 2.0 ** (0-1) }}'), '0|0|0.5');
+    const res = r("[{{ '2' ** 2 }}][{{ '7' // 2 }}]");
+    assert.equal(res.output, '[][]');
+    assert.equal(res.warnings.length, 2);
+  });
+  test('odd and even truncate first', () => assert.equal(out('{{ 3.5 is odd }}|{{ 2.5 is even }}|{{ 4 is even }}'), 'true|true|true'));
+});

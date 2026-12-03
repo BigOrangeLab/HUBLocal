@@ -1224,5 +1224,30 @@
   "context": {
    "s": "😀ab"
   }
+ },
+ {
+  "name": "fx_empty_compare",
+  "template": "{% set lim = '' %}{% if lim > 0 %}y{% else %}n{% endif %}|{% set s = '' %}{{ s * 2 }}|{{ s < 1 }}",
+  "context": {}
+ },
+ {
+  "name": "fx_bad_compare_else",
+  "template": "{% set lim = 'abc' %}{% if lim > 0 %}y{% elif true %}e{% else %}n{% endif %}",
+  "context": {}
+ },
+ {
+  "name": "fx_pow_negative",
+  "template": "{{ 2 ** (0-1) }}|{{ 7 ** (0-2) }}|{{ 2.0 ** (0-1) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_pow_floordiv_string",
+  "template": "[{{ '2' ** 2 }}][{{ '7' // 2 }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_odd_even_float",
+  "template": "{{ 3.5 is odd }}|{{ 2.5 is even }}|{{ 4 is even }}",
+  "context": {}
  }
 ]

@@ -6,7 +6,7 @@ import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarni
 import { replaceLoneSurrogates } from './java.ts';
 import {
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
-  isTruthy, toStr, toNumber, looseEquals, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
+  isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, escapeHtml, markSafe, splitKwargs, isString, str, length,
   MapEntry, JDouble, dbl, isNum, isFloat,
 } from './runtime.ts';
@@ -664,14 +664,14 @@ export class Renderer {
             else if (isString(b) && isNum(a)) b = coerceNumber(b);
           }
           switch (op) {
-            case '==': ok = looseEquals(left, right); break;
-            case '!=': ok = !looseEquals(left, right); break;
+            case '==': ok = elEquals(left, right); break;
+            case '!=': ok = !elEquals(left, right); break;
             case '<': ok = compare(a, b) < 0; break;
             case '>': ok = compare(a, b) > 0; break;
             case '<=': ok = compare(a, b) <= 0; break;
             case '>=': ok = compare(a, b) >= 0; break;
-            case 'in': ok = contains(right, left); break;
-            case 'notin': ok = !contains(right, left); break;
+            case 'in': ok = elContains(right, left); break;
+            case 'notin': ok = !elContains(right, left); break;
             default: ok = false;
           }
           if (!ok) return false;

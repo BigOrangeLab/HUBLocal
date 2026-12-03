@@ -151,8 +151,9 @@ export function isTruthy(v: unknown): boolean {
   if (isUndefined(v) || v === null || v === false) return false;
   if (typeof v === 'number') return v !== 0 && !Number.isNaN(v);
   if (v instanceof JDouble) return v.value !== 0;
-  if (typeof v === 'string') return v.length > 0;
-  if (v instanceof SafeString) return v.value.length > 0;
+  // Jinjava: the string "false", in any case, is false too.
+  if (typeof v === 'string') return v.length > 0 && v.toLowerCase() !== 'false';
+  if (v instanceof SafeString) return v.value.length > 0 && v.value.toLowerCase() !== 'false';
   if (Array.isArray(v)) return v.length > 0;
   if (v instanceof Map || v instanceof Set) return v.size > 0;
   if (isDict(v)) return Object.keys(v).length > 0;
@@ -271,6 +272,120 @@ export function looseEquals(a: unknown, b: unknown, depth = 0): boolean {
   }
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
   return a === b;
+}
+
+/** The Java class Jinjava gives a value, as far as JUEL's coercion rules care. */
+function jClass(v: unknown): 'long' | 'double' | 'boolean' | 'string' | 'other' {
+  if (v instanceof JDouble) return 'double';
+  if (typeof v === 'number') return Number.isInteger(v) ? 'long' : 'double';
+  if (typeof v === 'boolean') return 'boolean';
+  if (isString(v)) return 'string';
+  return 'other';
+}
+
+function describe(v: unknown): string {
+  return isString(v) ? `"${str(v)}"` : typeof v === 'boolean' ? 'a boolean' : toStr(v) || 'this value';
+}
+
+/** JUEL's coercion to Long: "" and none are 0, a string must be a whole number as written. */
+function coerceLong(v: unknown): number {
+  if (isNone(v) || (isString(v) && str(v) === '')) return 0;
+  if (v instanceof JDouble) return Math.trunc(v.value);
+  if (typeof v === 'number') return Math.trunc(v);
+  if (isString(v) && /^[-+]?\d+$/.test(str(v))) return Number(str(v));
+  throw new ExpressionAbort(`Cannot compare ${describe(v)} with a whole number: HubSpot can't read it as one. Compare it with a string instead, or convert it with |int`);
+}
+
+/** JUEL's coercion to Double: "" and none are 0, a string must be a number (Java's Double.valueOf). */
+function coerceDouble(v: unknown): number {
+  if (isNone(v) || (isString(v) && str(v) === '')) return 0;
+  if (v instanceof JDouble) return v.value;
+  if (typeof v === 'number') return v;
+  if (isString(v)) {
+    const s = str(v).replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
+    if (/^[-+]?(NaN|Infinity|(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?[fFdD]?)$/.test(s)) return Number(s.replace(/[fFdD]$/, ''));
+  }
+  throw new ExpressionAbort(`Cannot compare ${describe(v)} with a number: HubSpot can't read it as one. Compare it with a string instead, or convert it with |float`);
+}
+
+/**
+ * Java's equals(), for values inside lists and dicts: no coercion, so 1, 1.0
+ * and "1" all differ.
+ */
+export function javaEquals(a: unknown, b: unknown, depth = 0): boolean {
+  if (a === b) return true;
+  if (depth > MAX_NESTING) throw new ExpressionAbort(`Cannot compare values nested more than ${MAX_NESTING} levels deep (or containing themselves)`);
+  if (isNone(a) || isNone(b)) return isNone(a) && isNone(b);
+  const ca = jClass(a);
+  if (ca !== jClass(b)) return false;
+  if (ca === 'long' || ca === 'double') return Object.is(coerceDouble(a), coerceDouble(b));
+  if (ca === 'string') return str(a) === str(b);
+  if (ca === 'boolean') return false;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => javaEquals(x, b[i], depth + 1));
+  if (a instanceof Set || b instanceof Set) {
+    return a instanceof Set && b instanceof Set && a.size === b.size && [...a].every((x) => [...b].some((y) => javaEquals(x, y, depth + 1)));
+  }
+  if (isDict(a) && isDict(b)) {
+    const ka = dictKeys(a);
+    const kb = dictKeys(b);
+    return ka.length === kb.length && ka.every((k) => kb.includes(k) && javaEquals(dictGet(a, k), dictGet(b, k), depth + 1));
+  }
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  return false;
+}
+
+/**
+ * The == operator and the equalto test (JUEL's eq): if either side is a
+ * decimal both are read as decimals, else if either is a whole number both
+ * are whole numbers, else booleans (by truthiness), else strings. So "" == 0
+ * and "1" == 1 are true, "false" == false is true, and "abc" == 0 aborts the
+ * expression because "abc" isn't a number.
+ */
+export function elEquals(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (isNone(a) || isNone(b)) return isNone(a) && isNone(b);
+  const ca = jClass(a);
+  const cb = jClass(b);
+  if (ca === 'double' || cb === 'double') return Object.is(coerceDouble(a), coerceDouble(b));
+  if (ca === 'long' || cb === 'long') return coerceLong(a) === coerceLong(b);
+  if (ca === 'boolean' || cb === 'boolean') return isTruthy(a) === isTruthy(b);
+  if (ca === 'string' || cb === 'string') return toStr(a) === toStr(b);
+  return javaEquals(a, b);
+}
+
+/** Convert a value to another value's Java class, as Jinjava's type converter does. */
+function convertLike(v: unknown, like: unknown): unknown {
+  switch (jClass(like)) {
+    case 'long': return coerceLong(v);
+    case 'double': return new JDouble(coerceDouble(v));
+    case 'boolean': return isTruthy(v);
+    case 'string': return toStr(v);
+    default: return v;
+  }
+}
+
+/**
+ * The `in` operator and the in/containing tests. For a list, HubSpot converts
+ * the value to each item's type in turn and compares without further
+ * coercion: "1" in [1] and 1 in ["1"] are true, "1.0" in [1] is false, and a
+ * value that can't be converted (like "x" for a number) just doesn't match.
+ */
+export function elContains(container: unknown, item: unknown): boolean {
+  if (Array.isArray(container) || container instanceof Set) {
+    for (const x of container) {
+      if (isNone(x)) {
+        if (isNone(item)) return true;
+        continue;
+      }
+      try {
+        if (javaEquals(convertLike(item, x), x)) return true;
+      } catch (e) {
+        if (!(e instanceof ExpressionAbort)) throw e;
+      }
+    }
+    return false;
+  }
+  return contains(container, item);
 }
 
 export function compare(a: unknown, b: unknown): number {

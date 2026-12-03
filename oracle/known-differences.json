@@ -12,5 +12,7 @@
   "dv_escape_js": "escape_js (with an underscore) is a HubSpot filter that open-source Jinjava 2.8.3 lacks. hublocal follows HubSpot (verified on a portal): \\xNN for quotes, & and control characters, and \\/ and \\- .",
   "dv_escape_js_chars": "escape_js (with an underscore) is a HubSpot filter that open-source Jinjava 2.8.3 lacks. hublocal follows HubSpot (verified on a portal): \\xNN for quotes, & and control characters, and \\/ and \\- .",
   "dv_escape_js_ctrl": "escape_js (with an underscore) is a HubSpot filter that open-source Jinjava 2.8.3 lacks. hublocal follows HubSpot (verified on a portal): \\xNN for quotes, & and control characters, and \\/ and \\- .",
-  "dv_regex_re2": "HubSpot's newer RE2/J accepts (?<name>...) groups; Jinjava 2.8.3's only accepts (?P<name>...). hublocal follows HubSpot (verified on a portal)."
+  "dv_regex_re2": "HubSpot's newer RE2/J accepts (?<name>...) groups; Jinjava 2.8.3's only accepts (?P<name>...). hublocal follows HubSpot (verified on a portal).",
+  "es_in_mixed_list": "HubSpot's newer Jinjava compares `in` against every item of a list, converting the value to each item's type in turn. Open-source Jinjava 2.8.3 converts only to the first item's type. hublocal follows HubSpot (oracle/hubspot-results.json).",
+  "es_in_per_element": "HubSpot's newer Jinjava compares `in` against every item of a list, converting the value to each item's type in turn. Open-source Jinjava 2.8.3 converts only to the first item's type. hublocal follows HubSpot (oracle/hubspot-results.json)."
 }

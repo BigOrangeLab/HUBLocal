@@ -1260,5 +1260,93 @@
  {
   "name": "dv_cycle_as",
   "output": "[o, e][o, e][o, e]"
+ },
+ {
+  "name": "es_eq_zero",
+  "output": "true|true|false|true|true"
+ },
+ {
+  "name": "es_eq_var",
+  "output": "true|false|y"
+ },
+ {
+  "name": "es_eq_other",
+  "output": "true||false|true|false"
+ },
+ {
+  "name": "es_lt_zero",
+  "output": "true|true|true|true"
+ },
+ {
+  "name": "es_in_list",
+  "output": "true|false"
+ },
+ {
+  "name": "es_eq_nonnum",
+  "output": "[]"
+ },
+ {
+  "name": "es_ne_nonnum",
+  "output": "[]"
+ },
+ {
+  "name": "es_eq_decimal_long",
+  "output": "[]"
+ },
+ {
+  "name": "es_eq_decimal_double",
+  "output": "true|true|true"
+ },
+ {
+  "name": "es_eq_str_bool",
+  "output": "false|true|true|true|true"
+ },
+ {
+  "name": "es_in_mixed",
+  "output": "true|true|true|true"
+ },
+ {
+  "name": "es_in_nonnum",
+  "output": "[false]"
+ },
+ {
+  "name": "es_in_mixed_list",
+  "output": "true|true|true"
+ },
+ {
+  "name": "tv_false_string",
+  "output": "nnyn"
+ },
+ {
+  "name": "tv_false_string_ops",
+  "output": "true|x|false|2"
+ },
+ {
+  "name": "tv_false_string_filters",
+  "output": "[a]|[false]|d"
+ },
+ {
+  "name": "tv_false_string_safe",
+  "output": "n"
+ },
+ {
+  "name": "tv_false_string_test",
+  "output": "false"
+ },
+ {
+  "name": "es_in_per_element",
+  "output": "true|false|true|true|false"
+ },
+ {
+  "name": "es_in_none",
+  "output": "true|true|true|true|false"
+ },
+ {
+  "name": "es_eq_trim",
+  "output": "true|true|[]"
+ },
+ {
+  "name": "es_eq_lists",
+  "output": "false|false|true|true"
  }
 ]

@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@3a604ce7   x ",
+  "output" : "[Ljava.lang.String;@64caccb6   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@2dcc339b",
+  "output" : "cba [Ljava.lang.Object;@40563be8",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -610,4 +610,32 @@
   "name" : "defined_null",
   "output" : "[false][false][false][true][true]",
   "errors" : [ ]
+}, {
+  "name" : "rb_wordwrap_width",
+  "output" : "a\nb\nc\nd|ab|ab cd ef|ab\ncd\nef",
+  "errors" : [ ]
+}, {
+  "name" : "rb_indent_negative",
+  "output" : "[a\nb]",
+  "errors" : [ ]
+}, {
+  "name" : "rb_round_scale",
+  "output" : "1.500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000|0.10000000000000000000|2.50000",
+  "errors" : [ ]
+}, {
+  "name" : "rb_unescape_bad_entity",
+  "output" : "",
+  "errors" : [ "FATAL: java.lang.IllegalArgumentException: Not a valid Unicode code point: 0x5F5E0FF" ]
+}, {
+  "name" : "rb_center_width",
+  "output" : "[                                       ab                                       ][  ab  ][                                       ab                                       ]",
+  "errors" : [ ]
+}, {
+  "name" : "rb_slice_batch_large",
+  "output" : "[[1, 2, 3]]|[[1, 2, 3, null, null]]|[[1, 2], [3, 0]]",
+  "errors" : [ "WARNING: The value of the 'slices' parameter is greater than 1000. It's been reduced to 1000" ]
+}, {
+  "name" : "rb_bad_expr_local",
+  "output" : "before  after",
+  "errors" : [ "FATAL: Error parsing 'a @ b': lexical error at position 12, encountered invalid character '@', expected expression token" ]
 } ]

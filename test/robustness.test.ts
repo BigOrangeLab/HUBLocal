@@ -11,7 +11,7 @@ const render = (src: string, vars: Record<string, unknown> = {}) => env.fromStri
 
 describe('filter and test errors become warnings', () => {
   for (const src of [
-    '{{ "a"|indent(1e9) }}', '{{ none|center(9999999999) }}', '{{ "("|batch(9999999999) }}',
+    '{{ "a"|indent(1e9) }}', '{{ "a"|center(2000000000) }}', '{{ "("|batch(9999999999) }}',
     '{{ [1,2,3]|slice(1e10, "x") }}', '{{ none|format_number("(") }}', '{{ 1e400|datetimeformat }}',
     '{{ none|plus_time(9999999999) }}', '{{ 0|datetimeformat("%a", "UTC", "@@bad") }}',
   ]) {
@@ -29,11 +29,22 @@ describe('filter and test errors become warnings', () => {
 describe('inputs Java handles gracefully are handled the same way', () => {
   test('wordwrap with a width below 1 wraps at 1 instead of looping', () => {
     assert.equal(render('{{ "ab cd"|wordwrap(0) }}').output, 'a\nb\nc\nd');
-    assert.equal(render('{{ "ab"|wordwrap(none) }}').output, 'a\nb');
   });
+  test('wordwrap and center use their default width when it is not a whole int', () => {
+    assert.equal(render('{{ "ab"|wordwrap(none) }}|{{ "ab cd ef"|wordwrap(2.5) }}').output, 'ab|ab cd ef');
+    assert.equal(render('[{{ "ab"|center(9999999999) }}][{{ none|center(9) }}]').output, `[${' '.repeat(39)}ab${' '.repeat(39)}][]`);
+  });
+  test('slice without fill_with takes any size; with it, the size is bounded', () => {
+    assert.equal(render('{{ [1,2,3]|slice(200000) }}').output, '[[1, 2, 3]]');
+  });
+  test('round past 15 places pads with zeros, as BigDecimal does', () => assert.equal(render('{{ 0.1|round(20) }}').output, '0.10000000000000000000'));
   test('indent with a negative width indents by nothing', () => assert.equal(render('{{ "a\nb"|indent(-1, true) }}').output, 'a\nb'));
   test('round keeps a large scale', () => assert.equal(render('{{ 5|round(120) }}').output, '5.' + '0'.repeat(120)));
-  test('an invalid numeric entity is left as written', () => assert.equal(render('{{ "&#99999999;|&#65;"|unescape_html }}').output, '&#99999999;|A'));
+  test('an invalid numeric entity fails the expression, as in Jinjava', () => {
+    const res = render('[{{ "&#99999999;|&#65;"|unescape_html }}][{{ "&#65;"|unescape_html }}]');
+    assert.equal(res.output, '[][A]');
+    assert.match(res.warnings[0].message, /not a valid character reference/);
+  });
   test('urlencode writes a lone surrogate as "?" (Java URLEncoder)', () => {
     assert.equal(render('{{ s|urlencode }}|{{ s|escape_url }}', { s: '\uD83Dx' }).output, '%3Fx|%3Fx');
   });

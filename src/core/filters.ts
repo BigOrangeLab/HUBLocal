@@ -51,6 +51,14 @@ export function getPath(obj: unknown, path: unknown): unknown {
  */
 const MAX_SIZE = 100_000;
 
+/** Apache NumberUtils.toInt: a whole number in int range, or the default (none, 2.5, 'x', 9999999999). */
+function javaInt(v: unknown, dflt: number): number {
+  const s = typeof v === 'string' ? v : isNum(v) ? toStr(v) : '';
+  if (!/^[-+]?\d+$/.test(s)) return dflt;
+  const n = Number(s);
+  return n >= -(2 ** 31) && n < 2 ** 31 ? n : dflt;
+}
+
 function bounded(n: number, what: string): number {
   if (!Number.isFinite(n) || n > MAX_SIZE) throw new ExpressionAbort(`${what} ${toStr(n)} is too large (the limit is ${MAX_SIZE})`);
   return n;
@@ -86,8 +94,9 @@ function unescapeHtml(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e: string) => {
     if (e[0] === '#') {
       const cp = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      // Not a Unicode code point: leave the entity as written.
-      return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+      // Not a Unicode code point: Jinjava fails, and the expression renders nothing.
+      if (!(cp >= 0 && cp <= 0x10ffff)) throw new ExpressionAbort(`unescape_html: "${m}" is not a valid character reference (the highest code point is &#x10FFFF;)`);
+      return String.fromCodePoint(cp);
     }
     return named[e.toLowerCase()] ?? m;
   });
@@ -358,8 +367,9 @@ export const defaultFilters: Record<string, Filter> = {
     return keepSafe(v, toStr(v).replace(new RegExp(`^[${set}]+|[${set}]+$`, 'g'), ''));
   },
   center: (v, a, kw) => {
+    if (v === null || isUndefined(v)) return ''; // Jinjava returns null before reading the width
     const s = toStr(v);
-    const w = bounded(num(arg(a, kw, 0, 'width', 80)), 'center: width');
+    const w = bounded(javaInt(arg(a, kw, 0, 'width', 80), 80), 'center: width');
     if (s.length >= w) return s;
     const left = Math.floor((w - s.length) / 2);
     return ' '.repeat(left) + s + ' '.repeat(w - s.length - left);
@@ -402,7 +412,7 @@ export const defaultFilters: Record<string, Filter> = {
   closehtml: (v) => new SafeString(closeHtml(toStr(v))),
   striptags: (v) => striptags(toStr(v)),
   wordcount: (v) => (toStr(v).match(/\S+/g) ?? []).length,
-  wordwrap: (v, a, kw) => wordwrap(toStr(v), num(arg(a, kw, 0, 'width', 79)), isTruthy(arg(a, kw, 1, 'break_long_words', true)), toStr(arg(a, kw, 2, 'wrapstring', '\n'))),
+  wordwrap: (v, a, kw) => wordwrap(toStr(v), javaInt(arg(a, kw, 0, 'width', 79), 79), isTruthy(arg(a, kw, 1, 'break_long_words', true)), toStr(arg(a, kw, 2, 'wrapstring', '\n'))),
   indent: (v, a, kw) => {
     const w = arg(a, kw, 0, 'width', 4);
     // A negative width indents by nothing, as StringUtils.repeat does.
@@ -587,11 +597,15 @@ export const defaultFilters: Record<string, Filter> = {
   },
   // Jinjava's slice splits into chunks of N items (not N chunks, as Jinja2 does).
   slice: (v, a, kw) => {
-    const n = Math.max(1, Math.trunc(bounded(num(arg(a, kw, 0, 'slices', 3)), 'slice: size')));
-    const out: unknown[][] = [];
     const items = toList(v);
+    const fills = has(a, kw, 1, 'fill_with');
+    let size = num(arg(a, kw, 0, 'slices', 3));
+    // Without fill_with, chunks larger than the list are just the list (Jinjava caps the size at 1000).
+    if (!fills && size > items.length) size = Math.max(1, items.length);
+    const n = Math.max(1, Math.trunc(bounded(size, 'slice: size')));
+    const out: unknown[][] = [];
     for (let i = 0; i < items.length; i += n) out.push(items.slice(i, i + n));
-    if (has(a, kw, 1, 'fill_with') && out.length) {
+    if (fills && out.length) {
       const fill = arg(a, kw, 1, 'fill_with', null);
       const last = out[out.length - 1];
       while (last.length < n) last.push(fill);

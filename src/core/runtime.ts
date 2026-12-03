@@ -68,6 +68,13 @@ export class JDouble {
   valueOf(): number { return this.value; }
   toString(): string {
     if (this.scale !== undefined) {
+      // Jinjava builds a BigDecimal from Double.toString, so past ~15 digits the extra
+      // places are zeros, not the double's binary expansion (0.1|round(20) is 0.1000...0).
+      const short = String(this.value);
+      if (this.scale > 15 && !/e/i.test(short)) {
+        const [int, frac = ''] = short.split('.');
+        if (frac.length <= this.scale) return `${int}.${frac.padEnd(this.scale, '0')}`;
+      }
       // toFixed stops at 100 digits; a BigDecimal doesn't.
       return this.scale <= 100 ? this.value.toFixed(this.scale) : this.value.toFixed(100) + '0'.repeat(this.scale - 100);
     }

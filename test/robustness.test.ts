@@ -11,8 +11,8 @@ const render = (src: string, vars: Record<string, unknown> = {}) => env.fromStri
 
 describe('filter and test errors become warnings', () => {
   for (const src of [
-    '{{ "a"|indent(1e9) }}', '{{ "a"|center(2000000000) }}', '{{ "("|batch(9999999999) }}',
-    '{{ [1,2,3]|slice(1e10, "x") }}', '{{ none|format_number("(") }}', '{{ 1e400|datetimeformat }}',
+    '{{ "a\nb"|indent(1e9) }}', '{{ "a"|center(2000000000) }}', '{{ [1]|batch(2000000000) }}',
+    '{{ [1,2,3]|slice(0) }}', '{{ none|format_number("(") }}', '{{ 1e400|datetimeformat }}',
     '{{ none|plus_time(9999999999) }}', '{{ 0|datetimeformat("%a", "UTC", "@@bad") }}',
   ]) {
     test(src, () => {
@@ -22,7 +22,7 @@ describe('filter and test errors become warnings', () => {
     });
   }
   test('inside a macro, only the failing expression is lost', () => {
-    assert.equal(render('{% macro m() %}before{{ "a"|indent(1e9) }}after{% endmacro %}[{{ m() }}]').output, '[beforeafter]');
+    assert.equal(render('{% macro m() %}before{{ "a\nb"|indent(1e9) }}after{% endmacro %}[{{ m() }}]').output, '[beforeafter]');
   });
 });
 
@@ -34,8 +34,17 @@ describe('inputs Java handles gracefully are handled the same way', () => {
     assert.equal(render('{{ "ab"|wordwrap(none) }}|{{ "ab cd ef"|wordwrap(2.5) }}').output, 'ab|ab cd ef');
     assert.equal(render('[{{ "ab"|center(9999999999) }}][{{ none|center(9) }}]').output, `[${' '.repeat(39)}ab${' '.repeat(39)}][]`);
   });
-  test('slice without fill_with takes any size; with it, the size is bounded', () => {
-    assert.equal(render('{{ [1,2,3]|slice(200000) }}').output, '[[1, 2, 3]]');
+  test('slice and batch read their size as Java does', () => {
+    const res = render("{{ [1,2,3]|slice(200000) }}|{{ [1,2,3,4,5]|slice(2.5) }}|{{ ([1,2,3]|slice(2000,'x'))[0]|length }}");
+    assert.equal(res.output, '[[1, 2, 3]]|[[1, 2, 3], [4, 5]]|1000');
+    assert.equal(res.warnings.length, 2);
+    assert.equal(render("[{{ '('|batch(9999999999) }}][{{ [1,2,3]|batch(-1) }}][{{ [1,2,3]|batch(2.5) }}]").output, '[[]][[[1, 2, 3]]][[]]');
+  });
+  test('round keeps the digits BigDecimal would', () => {
+    assert.equal(render('{{ 1.0000000000000002|round(16) }}|{{ 0.00012345678901234567|round(18) }}|{{ 0.1|round(2.5) }}').output, '1.0000000000000002|0.000123456789012346|0');
+  });
+  test('unescape_html leaves an entity too large for a Java int as written', () => {
+    assert.equal(render("{{ '&#99999999999;x'|unescape_html }}").output, '&#99999999999;x');
   });
   test('round past 15 places pads with zeros, as BigDecimal does', () => assert.equal(render('{{ 0.1|round(20) }}').output, '0.10000000000000000000'));
   test('indent with a negative width indents by nothing', () => assert.equal(render('{{ "a\nb"|indent(-1, true) }}').output, 'a\nb'));

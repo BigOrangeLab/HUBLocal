@@ -901,7 +901,7 @@
  },
  {
   "name": "rb_unescape_bad_entity",
-  "template": "{{ '&#99999999;x&#xZZ;y&#65;'|unescape_html }}",
+  "template": "{{ '&#99999999;x&#xZZ;y&#65;'|unescape_html }}|{{ '&#99999999999;x&#x80000000;'|unescape_html }}",
   "context": {}
  },
  {
@@ -917,6 +917,31 @@
  {
   "name": "rb_bad_expr_local",
   "template": "before {{ a @ b }} after",
+  "context": {}
+ },
+ {
+  "name": "rb_slice_sizes",
+  "template": "{{ [1,2,3]|slice(1e10, 'x') }}|{{ [1,2,3,4,5]|slice(2.5) }}|{{ ([1,2,3]|slice(2000,'x'))[0]|length }}",
+  "context": {}
+ },
+ {
+  "name": "rb_slice_zero",
+  "template": "[{{ [1,2,3]|slice(0) }}]",
+  "context": {}
+ },
+ {
+  "name": "rb_batch_sizes",
+  "template": "[{{ '('|batch(9999999999) }}][{{ [1,2,3]|batch(-1) }}][{{ [1,2,3]|batch(2.5) }}]",
+  "context": {}
+ },
+ {
+  "name": "rb_round_digits",
+  "template": "{{ 1.23456789012345678|round(16) }}|{{ 1.0000000000000002|round(16) }}|{{ 0.00012345678901234567|round(18) }}|{{ 0.1|round(2.5) }}|{{ 2.345|round(2) }}",
+  "context": {}
+ },
+ {
+  "name": "rb_indent_one_line",
+  "template": "{{ 'a'|indent(1000000000)|length }}",
   "context": {}
  }
 ]

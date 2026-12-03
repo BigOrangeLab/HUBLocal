@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@64caccb6   x ",
+  "output" : "[Ljava.lang.String;@54ba5e14   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@40563be8",
+  "output" : "cba [Ljava.lang.Object;@30fa47cf",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -624,7 +624,7 @@
   "errors" : [ ]
 }, {
   "name" : "rb_unescape_bad_entity",
-  "output" : "",
+  "output" : "|&#99999999999;x&#x80000000;",
   "errors" : [ "FATAL: java.lang.IllegalArgumentException: Not a valid Unicode code point: 0x5F5E0FF" ]
 }, {
   "name" : "rb_center_width",
@@ -638,4 +638,24 @@
   "name" : "rb_bad_expr_local",
   "output" : "before  after",
   "errors" : [ "FATAL: Error parsing 'a @ b': lexical error at position 12, encountered invalid character '@', expected expression token" ]
+}, {
+  "name" : "rb_slice_sizes",
+  "output" : "[[1, 2, 3]]|[[1, 2, 3], [4, 5]]|1000",
+  "errors" : [ "WARNING: The value of the 'slices' parameter is greater than 1000. It's been reduced to 1000" ]
+}, {
+  "name" : "rb_slice_zero",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'slice': 1st argument with value 0 must be a positive number" ]
+}, {
+  "name" : "rb_batch_sizes",
+  "output" : "[[]][[[1, 2, 3]]][[]]",
+  "errors" : [ ]
+}, {
+  "name" : "rb_round_digits",
+  "output" : "1.2345678901234567|1.0000000000000002|0.000123456789012346|0|2.35",
+  "errors" : [ ]
+}, {
+  "name" : "rb_indent_one_line",
+  "output" : "1",
+  "errors" : [ ]
 } ]

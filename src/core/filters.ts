@@ -81,8 +81,30 @@ function roundTo(n: number, precision: number, method = 'common'): number {
   if (method === 'ceil') return Math.ceil(n * f) / f;
   if (method === 'floor') return Math.floor(n * f) / f;
   // round half away from zero, avoiding binary float surprises
-  const r = Math.round((Math.abs(n) * f) + Number.EPSILON * f) / f;
+  // (The nudge only helps at small scales; at 1e15 it would move the result.)
+  const r = Math.round((Math.abs(n) * f) + (f <= 1e6 ? Number.EPSILON * f : 0)) / f;
   return n < 0 ? -r : r;
+}
+
+/** Round a plain decimal string ("-0.000123...") to `p` places: HALF_UP, or CEILING/FLOOR for ceil/floor. */
+function roundDecimal(s: string, p: number, method: string): string {
+  const neg = s.startsWith('-');
+  const [int, frac = ''] = (neg ? s.slice(1) : s).split('.');
+  if (frac.length <= p) return s;
+  const rest = frac.slice(p);
+  const up = method === 'ceil' ? !neg && /[1-9]/.test(rest)
+    : method === 'floor' ? neg && /[1-9]/.test(rest)
+    : rest[0] >= '5';
+  let digits = int + frac.slice(0, p);
+  if (up) {
+    const arr = digits.split('');
+    let i = arr.length - 1;
+    while (i >= 0 && arr[i] === '9') arr[i--] = '0';
+    if (i >= 0) arr[i] = String(Number(arr[i]) + 1); else arr.unshift('1');
+    digits = arr.join('');
+  }
+  const head = digits.slice(0, digits.length - p) || '0';
+  return `${neg ? '-' : ''}${head}.${digits.slice(digits.length - p)}`;
 }
 
 function striptags(s: string): string {
@@ -95,6 +117,8 @@ function unescapeHtml(s: string): string {
     if (e[0] === '#') {
       const cp = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       // Not a Unicode code point: Jinjava fails, and the expression renders nothing.
+      // Too large for a Java int: Jinjava's unescaper leaves it as written.
+      if (cp > 0x7fffffff) return m;
       if (!(cp >= 0 && cp <= 0x10ffff)) throw new ExpressionAbort(`unescape_html: "${m}" is not a valid character reference (the highest code point is &#x10FFFF;)`);
       return String.fromCodePoint(cp);
     }
@@ -416,9 +440,11 @@ export const defaultFilters: Record<string, Filter> = {
   indent: (v, a, kw) => {
     const w = arg(a, kw, 0, 'width', 4);
     // A negative width indents by nothing, as StringUtils.repeat does.
-    const pad = typeof w === 'string' ? w : ' '.repeat(Math.max(0, Math.trunc(bounded(num(w, 4), 'indent: width'))));
     const first = isTruthy(arg(a, kw, 1, 'indentfirst', isTruthy(kw.first)));
     const lines = toStr(v).split('\n');
+    // Only bound the width when some line will actually be indented.
+    if (!first && lines.length < 2) return toStr(v);
+    const pad = typeof w === 'string' ? w : ' '.repeat(Math.max(0, Math.trunc(bounded(num(w, 4), 'indent: width'))));
     return lines.map((l, i) => ((i === 0 && !first) || l === '' ? l : pad + l)).join('\n');
   },
   format: (v, a) => pyFormat(toStr(v), a),
@@ -482,10 +508,19 @@ export const defaultFilters: Record<string, Filter> = {
   abs: (v) => (isFloat(v) ? dbl(Math.abs(num(v))) : Math.abs(num(v))),
   round: (v, a, kw) => {
     // Jinjava returns a BigDecimal with the requested scale: 9.5|round(2) is "9.50", 2.5|round is "3".
-    const precision = Math.max(0, Math.trunc(num(arg(a, kw, 0, 'precision', 0))));
+    const precision = Math.max(0, javaInt(arg(a, kw, 0, 'precision', 0), 0));
+    // Jinjava rounds BigDecimal(Double.toString(v)): when that already has no more
+    // decimals than asked for, nothing changes (1.0000000000000002|round(16)).
+    const short = String(num(v));
+    if (precision > 0 && !/e/i.test(short) && (short.split('.')[1] ?? '').length <= precision) {
+      return new JDouble(num(v), bounded(precision, 'round: precision'));
+    }
+    const method = toStr(arg(a, kw, 1, 'method', 'common'));
+    // Past 15 decimals a double can't hold the result, so round the decimal string itself.
+    if (precision > 15 && !/e/i.test(short)) return new JDouble(Number(roundDecimal(short, precision, method)), bounded(precision, 'round: precision'));
     // Doubles carry ~15 significant digits, so round with at most 15 decimals;
     // the printed scale is still the requested one, as for a BigDecimal.
-    const r = roundTo(num(v), Math.min(precision, 15), toStr(arg(a, kw, 1, 'method', 'common')));
+    const r = roundTo(num(v), Math.min(precision, 15), method);
     return precision === 0 ? r : new JDouble(r, bounded(precision, 'round: precision'));
   },
   add: (v, a, kw) => num(v) + num(arg(a, kw, 0, 'addend', 0)),
@@ -586,23 +621,29 @@ export const defaultFilters: Record<string, Filter> = {
     return items.some(isFloat) || isFloat(start) ? dbl(total) : total;
   },
   batch: (v, a, kw) => {
-    const size = Math.trunc(bounded(num(arg(a, kw, 0, 'linecount', 0)), 'batch: linecount'));
-    if (size <= 0) return [];
+    // Read like NumberUtils.toInt (2.5 or a value past int range is 0); a negative size is one unpadded row.
+    const size = javaInt(arg(a, kw, 0, 'linecount', 0), 0);
+    const items = toList(v);
+    if (size === 0) return [];
+    if (size < 0) return items.length ? [items] : [];
+    bounded(size, 'batch: linecount');
     const fill = arg(a, kw, 1, 'fill_with', null);
     const out: unknown[][] = [];
-    const items = toList(v);
     for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
     if (out.length) { const last = out[out.length - 1]; while (last.length < size) last.push(fill); }
     return out;
   },
   // Jinjava's slice splits into chunks of N items (not N chunks, as Jinja2 does).
-  slice: (v, a, kw) => {
+  slice: (v, a, kw, ctx) => {
     const items = toList(v);
     const fills = has(a, kw, 1, 'fill_with');
-    let size = num(arg(a, kw, 0, 'slices', 3));
-    // Without fill_with, chunks larger than the list are just the list (Jinjava caps the size at 1000).
-    if (!fills && size > items.length) size = Math.max(1, items.length);
-    const n = Math.max(1, Math.trunc(bounded(size, 'slice: size')));
+    // Read like NumberUtils.toInt (2.5 is the default, 3); must be positive; capped at 1000, as in Jinjava.
+    let n = javaInt(arg(a, kw, 0, 'slices', 3), 3);
+    if (n <= 0) throw new ExpressionAbort(`slice: 1st argument with value ${n} must be a positive number`);
+    if (n > 1000) {
+      ctx.warn(`The value of the 'slices' parameter is greater than 1000. It's been reduced to 1000`);
+      n = 1000;
+    }
     const out: unknown[][] = [];
     for (let i = 0; i < items.length; i += n) out.push(items.slice(i, i + n));
     if (fills && out.length) {

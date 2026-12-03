@@ -37,7 +37,8 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `regex_replace: "..." isn't a valid regular expression` | The pattern is invalid in Java regex syntax. | Fix the pattern; escape `(` `[` `.` with `\\`. |
 | `plus_time: "day" isn't a time unit` | Units are Java's plural names. | Use `days`, `months`, ... |
 | `Invalid time zone "..."` | Java doesn't know the zone, so the expression renders nothing. | Use a region id such as `Europe/Paris`, or `UTC`. |
-| `Unknown test "lte"` | The test doesn't exist, so the expression renders nothing (as on HubSpot). | Comparison tests are `lt`, `le`, `gt`, `ge`, `eq`, `ne`. |
+| `Unknown test "lte"` | The test doesn't exist, so the expression renders nothing (as on HubSpot). In an `{% if %}` the test counts as false, so the `else` renders. | Comparison tests are `lt`, `le`, `gt`, `ge`, `eq`, `ne`. |
+| `The "equalto" test needs a value to compare with` | A comparison test got no value, for example `reject('equalto', value=2)`: `select` and `reject` ignore keyword arguments. | Pass it by position: `reject('equalto', 2)`. |
 | `regex_replace: "..." isn't a valid regular expression (RE2 syntax has no ...)` | HubSpot uses RE2, which has no backreferences or lookaround. | Rewrite the pattern without them, or use several `replace`/`regex_replace` steps. |
 | `default: there's no argument named "..."` | `default` only knows `default_value` and `truthy`. | `default(value, true)`. |
 | `Column "x__range" does not exist: HubDB has no "range" operator` | HubSpot has no `range` or `not_in` operator. | `x__gte=1&x__lte=5`; `x__nin=a,b`. |

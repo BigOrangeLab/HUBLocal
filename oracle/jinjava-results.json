@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@3da1b661   x ",
+  "output" : "[Ljava.lang.String;@366e33c4   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@6bc727e1",
+  "output" : "cba [Ljava.lang.Object;@20787053",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1102,4 +1102,36 @@
   "name" : "dv_for_if_wrap",
   "output" : "none",
   "errors" : [ ]
+}, {
+  "name" : "dv_if_unknown_test",
+  "output" : "aNb",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_in_macro",
+  "output" : "A1B",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_not_rendered",
+  "output" : "ab",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_unicode_escapes",
+  "output" : "aXc|X",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_posix",
+  "output" : "XXX1|a_b_c",
+  "errors" : [ ]
+}, {
+  "name" : "dv_cycle_as",
+  "output" : "[o, e][o, e][o, e]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_strftime_dash",
+  "output" : "2024-03-05 00:00:00|2024-03-05 00:00:00",
+  "errors" : [ ]
+}, {
+  "name" : "dv_reject_kwarg",
+  "output" : "[]",
+  "errors" : [ "FATAL: Syntax error in 'equalto': requires 1 argument (other object to check equality against)" ]
 } ]

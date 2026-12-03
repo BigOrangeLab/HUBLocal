@@ -25,6 +25,10 @@ describe('loops', () => {
     const res = r('a{% break %}b');
     assert.equal(res.output, '');
   });
+  test('the loop check happens when break renders: in a macro called from a loop, or never reached', () => {
+    assert.equal(out('A{% macro m() %}{% break %}{% endmacro %}{% for i in [1,2,3] %}{{ i }}{{ m() }}{% endfor %}B'), 'A1B');
+    assert.equal(out('a{% if false %}{% break %}{% continue %}{% endif %}b'), 'ab');
+  });
   test('for ... else: the else is part of the body, not an empty-list branch', () => {
     assert.equal(out('{% for x in [] %}x{% else %}empty{% endfor %}|{% for x in [1] %}x{% else %}E{% endfor %}'), '|xE');
   });
@@ -42,6 +46,14 @@ describe('namespace', () => {
 });
 
 describe('tests', () => {
+  test('an unknown test in an if makes the test false: the else renders', () => {
+    assert.equal(out('a{% if 1 is lte 2 %}Y{% else %}N{% endif %}b'), 'aNb');
+  });
+  test('a comparison test with nothing to compare with fails the expression', () => {
+    const res = r("[{{ [1,2,3]|reject('equalto', value=2)|list }}]");
+    assert.equal(res.output, '[]');
+    assert.match(res.warnings[0].message, /needs a value to compare with/);
+  });
   test('true and false are tests', () => assert.equal(out("{{ true is true }} {{ 1 is true }} {{ false is false }} {{ 'false' is false }}"), 'true false true false'));
   test('an unknown test renders nothing, with a warning', () => {
     const res = r('[{{ 1 is lte 2 }}][{{ 1 is le 2 }}]');
@@ -78,6 +90,9 @@ describe('filters', () => {
     assert.equal(res.output, '[][][][][]');
     assert.equal(res.warnings.length, 5);
     assert.match(res.warnings[0].message, /RE2 syntax has no backreferences/);
+    // Escaped punctuation still works once \p turns on JavaScript's unicode mode; POSIX classes are translated.
+    assert.equal(out("{{ 'ab-c'|regex_replace('\\\\pL\\\\-', 'X') }}|{{ 'a-bé'|regex_replace('\\\\Qa-b\\\\E\\\\pL', 'X') }}"), 'aXc|X');
+    assert.equal(out("{{ 'abc1'|regex_replace('[[:alpha:]]','X') }}|{{ 'a b-c'|regex_replace('[[:punct:][:space:]]','_') }}"), 'XXX1|a_b_c');
     // Octal escapes are RE2 syntax, not backreferences.
     assert.equal(out("{{ 'a'|regex_replace('\\\\141', 'x') }}"), 'x');
   });
@@ -91,6 +106,9 @@ describe('strtodate and strtotime', () => {
   test('strtodate parses a date alone, at midnight UTC, as a function or a filter', () => {
     assert.equal(out("{{ strtodate('2025-12-01', 'yyyy-MM-dd') }}|{{ strtodate('2025-12-01 10:30', 'yyyy-MM-dd HH:mm') }}|{{ '2025-12-01'|strtodate('yyyy-MM-dd')|unixtimestamp }}"),
       `2025-12-01 00:00:00|2025-12-01 00:00:00|${Date.UTC(2025, 11, 1)}`);
+  });
+  test('%- drops one letter from the pattern, as Jinjava does', () => {
+    assert.equal(out("{{ 'Mar 05 2024'|strtodate('%-B %d %Y') }}|{{ '5/3/2024'|strtodate('%-d/%-m/%Y') }}"), '2024-03-05 00:00:00|2024-03-05 00:00:00');
   });
   test('strftime formats work too', () => {
     assert.equal(out("{{ strtodate('01/12/2025', '%d/%m/%Y') }}|{{ strtotime('2025-12-01T10:30Z', '%Y-%m-%dT%H:%M%z')|unixtimestamp }}"), `2025-12-01 00:00:00|${Date.UTC(2025, 11, 1, 10, 30)}`);
@@ -119,7 +137,8 @@ describe('today and cycle', () => {
   });
   test('cycle values must not have spaces between them: a space blanks the page', () => {
     assert.equal(out("{% for x in range(3) %}{% cycle 'o','e' %}{% endfor %}"), 'oeo');
-    assert.equal(out("{% for x in range(3) %}{% cycle 'o','e' as c %}{{ c }}{% endfor %}"), 'oeo');
+    // `as c` stores the whole list and prints nothing, as in Jinjava.
+    assert.equal(out("{% for x in range(3) %}{% cycle 'o','e' as c %}{{ c }}{% endfor %}"), '[o, e][o, e][o, e]');
     assert.equal(out("before{% for x in range(3) %}{% cycle 'o', 'e' %}{% endfor %}"), '');
   });
 });

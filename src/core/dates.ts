@@ -347,7 +347,8 @@ export function strftimeToJava(format: string): string | null {
     const p = STRFTIME_TO_JAVA[c];
     if (!p) return null;
     flush();
-    out += strip ? p.replace(/(.)\1+/, '$1') : p;
+    // Like Jinjava's StrftimeFormatter, %- drops one letter from the pattern (%-d is d, %-B is MMM).
+    out += strip ? p.slice(1) : p;
   }
   flush();
   return out;

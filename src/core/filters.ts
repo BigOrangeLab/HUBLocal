@@ -29,7 +29,7 @@ type Kw = Record<string, unknown>;
 export const POSITIONAL_KWARG_FILTERS: ReadonlySet<string> = new Set((
   'abs add attr batch bool capitalize center closehtml count cut date datetimeformat dictsort divisible e escape ' +
   'escape_jinjava escapejs escapejson filesizeformat first float forceescape fromjson fromyaml groupby int ipaddr ' +
-  'ipv4 ipv6 join last length list log lower md5 pprint random regex_replace reject render replace reverse root ' +
+  'ipv4 ipv6 join last length list log lower md5 pprint random regex_replace render replace reverse root ' +
   'round safe shuffle slice sort split string striptags strtodate strtotime title tojson toyaml trim truncate ' +
   'unescape_html unique unixtimestamp upper urldecode urlencode urlize wordcount wordwrap xmlattr'
 ).split(' '));

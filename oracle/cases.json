@@ -1573,5 +1573,40 @@
   "name": "dv_reject_kwarg",
   "template": "[{{ [1,2,3]|reject('equalto', value=2)|list }}]",
   "context": {}
+ },
+ {
+  "name": "dv_break_render_in_loop",
+  "template": "A{% for i in [1,2,3] %}{{ i }}{{ '{% break %}'|render }}{% endfor %}B|A{% for i in [1,2,3] %}{{ i }}{{ '{% continue %}'|render }}x{% endfor %}B",
+  "context": {}
+ },
+ {
+  "name": "dv_break_macro_no_loop",
+  "template": "A{% macro m() %}{% break %}{% endmacro %}{{ m() }}B{% if m() %}Y{% else %}N{% endif %}",
+  "context": {}
+ },
+ {
+  "name": "dv_break_caller",
+  "template": "A{% macro w() %}[{{ caller() }}]{% endmacro %}{% call w() %}{% break %}{% endcall %}B",
+  "context": {}
+ },
+ {
+  "name": "dv_break_render_no_loop",
+  "template": "A{{ '{% break %}'|render }}B",
+  "context": {}
+ },
+ {
+  "name": "dv_break_set_block",
+  "template": "A{% set s %}{% break %}{% endset %}B",
+  "context": {}
+ },
+ {
+  "name": "dv_divisibleby_value_first",
+  "template": "{{ 'a' is divisibleby }}|{{ 3.5 is divisibleby }}|{{ 6 is divisibleby 3 }}|{{ 6.0 is divisibleby 3 }}",
+  "context": {}
+ },
+ {
+  "name": "dv_regex_posix_unknown",
+  "template": "[{{ 'a:b'|regex_replace('[[:foo:]]','X') }}]",
+  "context": {}
  }
 ]

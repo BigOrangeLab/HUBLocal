@@ -29,6 +29,13 @@ describe('loops', () => {
     assert.equal(out('A{% macro m() %}{% break %}{% endmacro %}{% for i in [1,2,3] %}{{ i }}{{ m() }}{% endfor %}B'), 'A1B');
     assert.equal(out('a{% if false %}{% break %}{% continue %}{% endif %}b'), 'ab');
   });
+  test('|render inside a loop can break it; without a loop, a macro call or |render fails on its own', () => {
+    assert.equal(out("A{% for i in [1,2,3] %}{{ i }}{{ '{% break %}'|render }}{% endfor %}B"), 'A1B');
+    assert.equal(out('A{% macro m() %}{% break %}{% endmacro %}{{ m() }}B{% if m() %}Y{% else %}N{% endif %}'), 'ABN');
+    assert.equal(out('A{% macro w() %}[{{ caller() }}]{% endmacro %}{% call w() %}{% break %}{% endcall %}B'), 'A[]B');
+    assert.equal(out("A{{ '{% break %}'|render }}B"), 'AB');
+    assert.equal(out('A{% set s %}{% break %}{% endset %}B'), '');
+  });
   test('for ... else: the else is part of the body, not an empty-list branch', () => {
     assert.equal(out('{% for x in [] %}x{% else %}empty{% endfor %}|{% for x in [1] %}x{% else %}E{% endfor %}'), '|xE');
   });
@@ -48,6 +55,9 @@ describe('namespace', () => {
 describe('tests', () => {
   test('an unknown test in an if makes the test false: the else renders', () => {
     assert.equal(out('a{% if 1 is lte 2 %}Y{% else %}N{% endif %}b'), 'aNb');
+  });
+  test('divisibleby looks at the value before the argument', () => {
+    assert.equal(out("{{ 'a' is divisibleby }}|{{ 3.5 is divisibleby }}|{{ 6 is divisibleby 3 }}|{{ 6.0 is divisibleby 3 }}"), 'false|false|true|true');
   });
   test('a comparison test with nothing to compare with fails the expression', () => {
     const res = r("[{{ [1,2,3]|reject('equalto', value=2)|list }}]");

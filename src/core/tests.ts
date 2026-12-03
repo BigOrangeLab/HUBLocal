@@ -41,7 +41,8 @@ export const defaultTests: Record<string, Test> = {
   // Jinjava's odd/even only accept numbers ('3' is odd is false), and use intValue() (3.5 is odd).
   odd: (v) => isNum(v) && Math.abs(Math.trunc(num(v)) % 2) === 1,
   even: (v) => isNum(v) && Math.trunc(num(v)) % 2 === 0,
-  divisibleby: one('divisibleby', (v, n) => num(n) !== 0 && num(v) % num(n) === 0),
+  // Jinjava checks the value first: 'a' is divisibleby is false, with no error.
+  divisibleby: (v, args, ctx) => isNum(v) && Number.isInteger(num(v)) && one('divisibleby', (x, n) => num(n) !== 0 && num(x) % num(n) === 0)(v, args, ctx),
   sameas: one('sameas', (v, o) => v === o || (v === null && o === null)),
   lower: (v) => isString(v) && str(v) === str(v).toLowerCase(),
   upper: (v) => isString(v) && str(v) === str(v).toUpperCase(),
@@ -60,8 +61,8 @@ export const defaultTests: Record<string, Test> = {
   within: (v, [seq]) => contains(seq, v),
   containing: (v, [x]) => contains(v, x),
   containingall: (v, [xs]) => toList(xs).every((x) => contains(v, x)),
-  string_containing: (v, [x]) => isString(v) && str(v).includes(str(x)),
-  string_startingwith: (v, [x]) => isString(v) && str(v).startsWith(str(x)),
+  string_containing: one('string_containing', (v, x) => isString(v) && str(v).includes(str(x))),
+  string_startingwith: one('string_startingwith', (v, x) => isString(v) && str(v).startsWith(str(x))),
   truthy: (v) => isTruthy(v),
   escaped: (v) => v instanceof SafeString,
   safe: (v) => v instanceof SafeString,

@@ -73,7 +73,8 @@ export function re2Regex(pattern: string): RegExp {
       if (c === '[' && pattern[i + 1] === ':') {
         // RE2's POSIX classes, such as [[:alpha:]], are only valid inside brackets.
         const m = /^\[:(\^?)([a-z]+):\]/.exec(pattern.slice(i));
-        if (m && POSIX_CLASSES[m[2]] !== undefined) {
+        if (m && POSIX_CLASSES[m[2]] === undefined) throw new SyntaxError(`[:${m[2]}:] is not a POSIX class`);
+        if (m) {
           if (m[1]) throw new SyntaxError(`negated POSIX classes such as [:^${m[2]}:] aren't supported here`);
           out += POSIX_CLASSES[m[2]];
           i += m[0].length - 1;

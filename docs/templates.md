@@ -104,7 +104,8 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 Either one skips the rest of the loop body's own tags, but the tag around it
 still finishes: in `{% if x %}{% continue %}after{% endif %}`, `after` prints.
 If one runs outside a loop, the whole page is blank, as on HubSpot. In a
-macro called from inside a loop, it acts on that loop.
+macro, `caller()` or `|render` called from inside a loop, it acts on that loop;
+with no loop around them, only that call renders nothing.
 
 **Not supported by HubL:**
 - `{% else %}` inside `for` is ignored: its content becomes part of the loop body.

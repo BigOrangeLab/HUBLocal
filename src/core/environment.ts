@@ -89,6 +89,8 @@ export class RenderContext {
   depth = 0;
   line = 0;
   ifChanged = new WeakMap<object, string>();
+  /** The for loops being rendered, innermost last, for break and continue (shared by macros and |render). */
+  readonly loops: Array<{ skipRest: boolean; stop: boolean }> = [];
 
   constructor(env: Environment, template: string, scope: Scope) {
     this.env = env;
@@ -196,6 +198,9 @@ function asExpressionError(e: unknown, what: string): unknown {
   return new ExpressionAbort(`${what} failed: ${msg}`);
 }
 
+/** break/continue outside a loop: an ordinary error to macro calls and filters, page-fatal at the top. */
+class NotInLoop extends Error {}
+
 /** Thrown when a template HubSpot can't render at all is reached; see TemplateAST.fatal. */
 class PageFatal extends Error {
   readonly ast: TemplateAST;
@@ -221,8 +226,6 @@ function coerceNumber(v: unknown): number | JDouble {
 
 export class Renderer {
   readonly ctx: RenderContext;
-  /** The for loops being rendered, innermost last, for break and continue. */
-  readonly loops: Array<{ skipRest: boolean; stop: boolean }> = [];
   constructor(ctx: RenderContext) { this.ctx = ctx; }
 
   get scope(): Scope { return this.ctx.scope; }
@@ -363,11 +366,11 @@ export class Renderer {
 
       case 'Break':
       case 'Continue': {
-        const loop = this.loops[this.loops.length - 1];
+        const loop = this.ctx.loops[this.ctx.loops.length - 1];
         // Jinjava checks for an enclosing loop when the tag renders, and fails the whole page without one.
-        if (!loop) {
-          throw new PageFatal({ name: this.ctx.template, body: [], fatal: [{ message: `"${n.type.toLowerCase()}" is only allowed inside a for loop`, line: n.line }] });
-        }
+        // Jinjava checks for an enclosing loop when the tag renders. Without one, the
+        // error fails the macro call or |render it's in, or else the whole page.
+        if (!loop) throw new NotInLoop(`"${n.type.toLowerCase()}" is only allowed inside a for loop`);
         loop.skipRest = true;
         if (n.type === 'Break') loop.stop = true;
         return;
@@ -509,7 +512,7 @@ export class Renderer {
     let lastChanged: unknown = Symbol('none');
     const loopScope = this.scope.child();
     const control = { skipRest: false, stop: false };
-    this.loops.push(control);
+    this.ctx.loops.push(control);
     try {
     for (let i = 0; i < len && !control.stop; i++) {
       const loop = {
@@ -539,7 +542,7 @@ export class Renderer {
         }
       });
     }
-    } finally { this.loops.pop(); }
+    } finally { this.ctx.loops.pop(); }
   }
 
   /**
@@ -846,6 +849,10 @@ export class Template {
     try {
       new Renderer(ctx).renderTemplate(this.ast, out);
     } catch (e) {
+      if (e instanceof NotInLoop) {
+        ctx.warn(`${e.message}. HubSpot renders nothing at all for a page with this error`);
+        return { output: '', warnings: ctx.warnings, extras: ctx.extras };
+      }
       if (!(e instanceof PageFatal)) throw e;
       // HubSpot serves an empty page for these, so we render nothing too.
       for (const f of e.ast.fatal ?? []) {

@@ -27,7 +27,7 @@ as on HubSpot.
 | `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. |
 | `center` | `width=80` | Pad both sides with spaces to `width`. |
 | `replace` | `old, new, count=all` | Replace occurrences. An empty `old` changes nothing. |
-| `regex_replace` | `regex, new` | Replace regex matches, with RE2 syntax (as on HubSpot): inline flags such as `(?i)` work, `\Q...\E` quotes, `(?P<name>...)` and `(?<name>...)` name groups, and `\pL` / `\p{Greek}` are Unicode classes. There are no backreferences, lookahead, lookbehind, atomic groups, possessive quantifiers or `\Z`. In `new`, `$0` is the whole match, `$1` a group, `${name}` a named group and `\$` a literal `$`. An invalid pattern renders nothing, with a warning. |
+| `regex_replace` | `regex, new` | Replace regex matches, with RE2 syntax (as on HubSpot): inline flags such as `(?i)` work, `\Q...\E` quotes, `(?P<name>...)` and `(?<name>...)` name groups, `\pL` / `\p{Greek}` are Unicode classes, and POSIX classes such as `[[:alpha:]]` work inside brackets. There are no backreferences, lookahead, lookbehind, atomic groups, possessive quantifiers or `\Z`. In `new`, `$0` is the whole match, `$1` a group, `${name}` a named group and `\$` a literal `$`. An invalid pattern renders nothing, with a warning. |
 | `cut` | `to_remove` | Remove every occurrence of a substring. |
 | `split` | `separator=" ", limit=0` | Split into a list. **Trims each piece and drops empty ones** (Jinjava): `"a, b,,c"\|split(",")` is `[a, b, c]`. With `limit`, the last piece holds the rest. |
 | `truncate` | `length=255, killwords=false, end="..."` | Shorten to `length`. Without `killwords`, cuts back to the previous space and keeps it: `"The quick brown fox"\|truncate(12)` is `"The quick ..."`. `killwords` is read as Java reads a boolean: `true`, `yes`, `on`, `y`, `t` or `1`; anything else, such as `"…"`, is false. To change `end`, pass all three: `truncate(5, false, "…")`. |
@@ -121,7 +121,7 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 
 | Filter | Arguments | Description |
 |---|---|---|
-| `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone="UTC", locale` | strftime formatting: `%Y %m %d %H %I %M %S %p %a %A %b %B %j %z %Z %U %W %c %x %X`, plus `%-d` (no padding). |
+| `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone="UTC", locale` | strftime formatting: `%Y %m %d %H %I %M %S %p %a %A %b %B %j %z %Z %U %W %c %x %X`, plus `%-d` (no padding). Like Jinjava, `%-` drops one letter from the Java pattern, so `%-B` is the short month name. |
 | `format_date` | `format="medium", timezone, locale` | `short`, `medium`, `long`, `full`, or a Java pattern (`"yyyy/MM/dd EEEE"`). Pattern letters include `Y` and `w` (week-based year and week, using the locale's first day of the week), `e` (day of week counted from that first day), `Q` (quarter; names in English only), five letters for narrow names (`MMMMM`), `zzzz` (long zone name), `ZZZZ`/`O` (`GMT+05:30`), and `''` for a quote. |
 | `format_time` | `format="medium", timezone, locale` | Same for times. Preset styles put a narrow no-break space before AM/PM, as Java 21 does. |
 | `format_datetime` | `format="medium", timezone, locale` | Date and time together. |

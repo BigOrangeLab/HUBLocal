@@ -12,14 +12,14 @@ There are two references, and CI checks both on every push:
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real Jinjava 2.8.3 (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
-   same cases with **HubL**ocal and reports every difference. Today 245 of 259
+   same cases with **HubL**ocal and reports every difference. Today 265 of 279
    cases match. The other 14 are listed in `oracle/known-differences.json`;
    most are places where HubSpot itself differs from open-source Jinjava.
 2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
    plus HubSpot-only ones (`oracle/hubspot-cases.json`: HubDB, locales,
    includes, `format_currency_value`), on a test portal and records the output
    in `oracle/hubspot-results.json`. `npm run oracle:hubspot` compares against
-   it. Today 297 of 310 match. The 13 differences are listed in
+   it. Today 305 of 318 match. The 13 differences are listed in
    `oracle/hubspot/known-differences.json`: Java-object internals, a currency
    symbol, and HTML that HubSpot rewrites after rendering. See
    [oracle/hubspot/README.md](../oracle/hubspot/README.md).
@@ -193,7 +193,9 @@ too, with a warning:
 
 - `{% set a, b = [1, 2] %}`: more names than values.
 - `{% ifchanged %}` without a variable.
-- `{% break %}` or `{% continue %}` outside a `for` loop.
+- `{% break %}` or `{% continue %}` that runs outside a `for` loop. The check
+  happens when the tag runs: inside a macro called from a loop it's fine, and
+  one under `{% if false %}` never runs.
 - `{% cycle 'a', 'b' %}` with a space after the comma. Write `{% cycle 'a','b' %}`.
 
 This applies to any template involved, including one pulled in with

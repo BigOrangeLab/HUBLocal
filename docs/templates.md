@@ -103,7 +103,8 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 `{% break %}` leaves the loop and `{% continue %}` goes on to the next item.
 Either one skips the rest of the loop body's own tags, but the tag around it
 still finishes: in `{% if x %}{% continue %}after{% endif %}`, `after` prints.
-Outside a loop they blank the whole page, as on HubSpot.
+If one runs outside a loop, the whole page is blank, as on HubSpot. In a
+macro called from inside a loop, it acts on that loop.
 
 **Not supported by HubL:**
 - `{% else %}` inside `for` is ignored: its content becomes part of the loop body.
@@ -208,6 +209,8 @@ discarded.
 
 Write `cycle` values with **no spaces** between them: `{% cycle 'odd', 'even' %}`
 is a syntax error that blanks the whole page on HubSpot (and in **HubL**ocal).
+`{% cycle 'odd','even' as c %}` prints nothing and sets `c` to the whole list
+(`[odd, even]`), not the current value.
 
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
 

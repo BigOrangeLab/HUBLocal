@@ -1533,5 +1533,45 @@
   "name": "dv_for_if_wrap",
   "template": "{% set items = [] %}{% if items %}{% for i in items %}{{ i }}{% endfor %}{% else %}none{% endif %}",
   "context": {}
+ },
+ {
+  "name": "dv_if_unknown_test",
+  "template": "a{% if 1 is lte 2 %}Y{% else %}N{% endif %}b",
+  "context": {}
+ },
+ {
+  "name": "dv_break_in_macro",
+  "template": "A{% macro m() %}{% break %}{% endmacro %}{% for i in [1,2,3] %}{{ i }}{{ m() }}{% endfor %}B",
+  "context": {}
+ },
+ {
+  "name": "dv_break_not_rendered",
+  "template": "a{% if false %}{% break %}{% continue %}{% endif %}b",
+  "context": {}
+ },
+ {
+  "name": "dv_regex_unicode_escapes",
+  "template": "{{ 'ab-c'|regex_replace('\\\\pL\\\\-', 'X') }}|{{ 'a-bé'|regex_replace('\\\\Qa-b\\\\E\\\\pL', 'X') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_regex_posix",
+  "template": "{{ 'abc1'|regex_replace('[[:alpha:]]','X') }}|{{ 'a b-c'|regex_replace('[[:punct:][:space:]]','_') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_cycle_as",
+  "template": "{% for x in range(3) %}{% cycle 'o','e' as c %}{{ c }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_strftime_dash",
+  "template": "{{ 'Mar 05 2024'|strtodate('%-B %d %Y') }}|{{ '5/3/2024'|strtodate('%-d/%-m/%Y') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_reject_kwarg",
+  "template": "[{{ [1,2,3]|reject('equalto', value=2)|list }}]",
+  "context": {}
  }
 ]

@@ -262,5 +262,25 @@
   "name": "dv_today_zone",
   "template": "{{ (today()|unixtimestamp) % 86400000 }}|{{ today()|format_datetime('HH:mm') }}",
   "context": {}
+ },
+ {
+  "name": "dv_if_unknown_test",
+  "template": "a{% if 1 is lte 2 %}Y{% else %}N{% endif %}b",
+  "context": {}
+ },
+ {
+  "name": "dv_break_in_macro",
+  "template": "A{% macro m() %}{% break %}{% endmacro %}{% for i in [1,2,3] %}{{ i }}{{ m() }}{% endfor %}B",
+  "context": {}
+ },
+ {
+  "name": "dv_break_not_rendered",
+  "template": "a{% if false %}{% break %}{% continue %}{% endif %}b",
+  "context": {}
+ },
+ {
+  "name": "dv_cycle_as",
+  "template": "{% for x in range(3) %}{% cycle 'o','e' as c %}{{ c }}{% endfor %}",
+  "context": {}
  }
 ]

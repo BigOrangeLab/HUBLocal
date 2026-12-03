@@ -8,8 +8,15 @@ import {
   isUndefined, isTruthy, isDict, isString, str, toNumber, looseEquals, compare, contains, toList, MACRO, SafeString,
   isNum, isFloat,
 } from './runtime.ts';
+import { ExpressionAbort } from './errors.ts';
 
 const num = (v: unknown) => toNumber(v);
+
+/** Jinjava's comparison tests fail the expression when the value to compare with is missing. */
+const one = (name: string, fn: (v: unknown, o: unknown) => boolean): Test => (v, args) => {
+  if (!args.length) throw new ExpressionAbort(`The "${name}" test needs a value to compare with, as in "x is ${name} 2"`);
+  return fn(v, args[0]);
+};
 
 export const defaultTests: Record<string, Test> = {
   // Jinjava treats a null value the same as a missing one.
@@ -34,21 +41,21 @@ export const defaultTests: Record<string, Test> = {
   // Jinjava's odd/even only accept numbers ('3' is odd is false), and use intValue() (3.5 is odd).
   odd: (v) => isNum(v) && Math.abs(Math.trunc(num(v)) % 2) === 1,
   even: (v) => isNum(v) && Math.trunc(num(v)) % 2 === 0,
-  divisibleby: (v, [n]) => num(n) !== 0 && num(v) % num(n) === 0,
-  sameas: (v, [o]) => v === o || (v === null && o === null),
+  divisibleby: one('divisibleby', (v, n) => num(n) !== 0 && num(v) % num(n) === 0),
+  sameas: one('sameas', (v, o) => v === o || (v === null && o === null)),
   lower: (v) => isString(v) && str(v) === str(v).toLowerCase(),
   upper: (v) => isString(v) && str(v) === str(v).toUpperCase(),
-  equalto: (v, [o]) => looseEquals(v, o),
-  eq: (v, [o]) => looseEquals(v, o),
-  '==': (v, [o]) => looseEquals(v, o),
-  ne: (v, [o]) => !looseEquals(v, o),
-  '!=': (v, [o]) => !looseEquals(v, o),
-  lt: (v, [o]) => compare(v, o) < 0,
-  lessthan: (v, [o]) => compare(v, o) < 0,
-  le: (v, [o]) => compare(v, o) <= 0,
-  gt: (v, [o]) => compare(v, o) > 0,
-  greaterthan: (v, [o]) => compare(v, o) > 0,
-  ge: (v, [o]) => compare(v, o) >= 0,
+  equalto: one('equalto', (v, o) => looseEquals(v, o)),
+  eq: one('eq', (v, o) => looseEquals(v, o)),
+  '==': one('==', (v, o) => looseEquals(v, o)),
+  ne: one('ne', (v, o) => !looseEquals(v, o)),
+  '!=': one('!=', (v, o) => !looseEquals(v, o)),
+  lt: one('lt', (v, o) => compare(v, o) < 0),
+  lessthan: one('lessthan', (v, o) => compare(v, o) < 0),
+  le: one('le', (v, o) => compare(v, o) <= 0),
+  gt: one('gt', (v, o) => compare(v, o) > 0),
+  greaterthan: one('greaterthan', (v, o) => compare(v, o) > 0),
+  ge: one('ge', (v, o) => compare(v, o) >= 0),
   in: (v, [seq]) => contains(seq, v),
   within: (v, [seq]) => contains(seq, v),
   containing: (v, [x]) => contains(v, x),

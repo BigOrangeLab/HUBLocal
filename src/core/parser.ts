@@ -399,7 +399,6 @@ export class Parser {
   template: string;
   extensionTags: Map<string, ExtensionTagSpec>;
   /** How many `for` bodies enclose the tag being parsed (for break and continue). */
-  loopDepth = 0;
 
   constructor(segs: Segment[], template: string, extensionTags?: Map<string, ExtensionTagSpec>) {
     this.segs = segs;
@@ -532,17 +531,14 @@ export class Parser {
           p.expectEnd();
           return e;
         });
-        this.loopDepth++;
-        let r: ReturnType<Parser['parseBody']>;
-        try { r = this.parseBody(['endfor'], line, 'for'); } finally { this.loopDepth--; }
+        const r = this.parseBody(['endfor'], line, 'for');
         return { type: 'For', targets, iter, body: r.body, line };
       }
 
       case 'break':
       case 'continue': {
         p.expectEnd();
-        // Jinjava fails the whole render when break or continue isn't in a loop.
-        if (this.loopDepth === 0) this.fatal.push({ message: `"${seg.name}" is only allowed inside a for loop`, line });
+        // Whether it's inside a loop is checked when it renders (a macro may be called from one).
         return { type: seg.name === 'break' ? 'Break' : 'Continue', line };
       }
 

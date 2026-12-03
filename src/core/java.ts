@@ -6,6 +6,19 @@
 
 const RE2_UNSUPPORTED = 'RE2 syntax has no';
 
+const hexEscape = (ch: string) => {
+  const n = ch.charCodeAt(0);
+  if (n >= 0xd800 && n <= 0xdfff) return ch; // half of a surrogate pair: not punctuation
+  return n <= 0xff ? '\\x' + n.toString(16).padStart(2, '0') : '\\u' + n.toString(16).padStart(4, '0');
+};
+
+/** RE2's ASCII POSIX classes, as the inside of a JavaScript character class. */
+const POSIX_CLASSES: Record<string, string> = {
+  alnum: '0-9A-Za-z', alpha: 'A-Za-z', ascii: '\\x00-\\x7f', blank: '\\t ', cntrl: '\\x00-\\x1f\\x7f',
+  digit: '0-9', graph: '!-~', lower: 'a-z', print: ' -~', punct: '!-\\/:-@\\[-`{-~',
+  space: '\\t\\n\\v\\f\\r ', upper: 'A-Z', word: '0-9A-Za-z_', xdigit: '0-9A-Fa-f',
+};
+
 /**
  * Translate an RE2 pattern (Jinjava's regex_replace uses Google's RE2/J) to a
  * JavaScript one. Handles inline flags such as (?i) (JavaScript only has scoped
@@ -45,17 +58,28 @@ export function re2Regex(pattern: string): RegExp {
       if (n === 'Q') {
         const end = pattern.indexOf('\\E', i + 2);
         const lit = pattern.slice(i + 2, end === -1 ? undefined : end);
-        out += lit.replace(/[\\^$.*+?()[\]{}|\/-]/g, '\\$&');
+        out += lit.replace(/[\\^$.*+?()[\]{}|\/-]/g, hexEscape);
         i = end === -1 ? pattern.length : end + 1;
         continue;
       }
       if (!inClass && n === 'A') { out += '(?<![\\s\\S])'; i++; continue; }
       if (!inClass && n === 'z') { out += '(?![\\s\\S])'; i++; continue; }
-      out += c + n;
+      // Escaped punctuation (\-, \#): JavaScript's unicode mode rejects some of it, so write it as \xNN.
+      out += /[a-zA-Z0-9]/.test(n) ? c + n : hexEscape(n);
       i++;
       continue;
     }
     if (inClass) {
+      if (c === '[' && pattern[i + 1] === ':') {
+        // RE2's POSIX classes, such as [[:alpha:]], are only valid inside brackets.
+        const m = /^\[:(\^?)([a-z]+):\]/.exec(pattern.slice(i));
+        if (m && POSIX_CLASSES[m[2]] !== undefined) {
+          if (m[1]) throw new SyntaxError(`negated POSIX classes such as [:^${m[2]}:] aren't supported here`);
+          out += POSIX_CLASSES[m[2]];
+          i += m[0].length - 1;
+          continue;
+        }
+      }
       if (c === ']') inClass = false;
       out += c;
       continue;

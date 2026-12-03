@@ -364,7 +364,10 @@ export class Renderer {
       case 'Break':
       case 'Continue': {
         const loop = this.loops[this.loops.length - 1];
-        if (!loop) { this.ctx.warn(`"${n.type.toLowerCase()}" is only allowed inside a for loop`); return; }
+        // Jinjava checks for an enclosing loop when the tag renders, and fails the whole page without one.
+        if (!loop) {
+          throw new PageFatal({ name: this.ctx.template, body: [], fatal: [{ message: `"${n.type.toLowerCase()}" is only allowed inside a for loop`, line: n.line }] });
+        }
         loop.skipRest = true;
         if (n.type === 'Break') loop.stop = true;
         return;
@@ -454,7 +457,8 @@ export class Renderer {
         const idx = loop && !(loop instanceof Undefined) && typeof loop.index0 === 'number' ? loop.index0 : 0;
         const vals = n.values.length === 1 ? toList(this.eval(n.values[0])) : n.values.map((v) => this.eval(v));
         const v = vals.length ? vals[idx % vals.length] : '';
-        if (n.alias) this.scope.set(n.alias, v);
+        // `cycle ... as c` stores the whole list, as Jinjava does, and prints nothing.
+        if (n.alias) this.scope.set(n.alias, vals);
         else this.output(v, out);
         return;
       }

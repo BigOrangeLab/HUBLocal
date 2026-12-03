@@ -1244,5 +1244,21 @@
  {
   "name": "dv_for_if_wrap",
   "output": "none"
+ },
+ {
+  "name": "dv_if_unknown_test",
+  "output": "aNb"
+ },
+ {
+  "name": "dv_break_in_macro",
+  "output": "A1B"
+ },
+ {
+  "name": "dv_break_not_rendered",
+  "output": "ab"
+ },
+ {
+  "name": "dv_cycle_as",
+  "output": "[o, e][o, e][o, e]"
  }
 ]

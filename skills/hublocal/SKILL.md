@@ -31,7 +31,8 @@ hublocal render templates/page.html --root . --locale de-DE --currency EUR
 hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit 1 on any warning
 ```
 
-- `--root` must be the folder that HubSpot paths start from. Includes follow
+- `--root` must be the folder that HubSpot paths start from. The template path
+  can be given relative to `--root`. Includes follow
   HubSpot's rules: `./x` and `../x` are relative to the current template;
   **`x` and `/x` both start at the root** (never next to the template).
 - `--context` is a JSON object of template variables (`{"content": {...}}`).
@@ -47,12 +48,18 @@ Templates call `hubdb_table_rows("table", "query")` and friends against
 `./hublocal.sqlite` (or `--db FILE`).
 
 ```console
+hublocal hubdb pull --all --account <hs-account>       # every table, real ids, via the hs CLI login
+hublocal hubdb pull team --account <hs-account>        # one table
+HUBSPOT_ACCESS_TOKEN=... hublocal hubdb pull team      # with a service key instead
 hublocal hubdb import team.csv --name team --type Department=SELECT --type Skills=MULTISELECT
-hs hubdb fetch <table-id> team.json && hublocal hubdb import team.json      # real schema and rows
-HUBSPOT_ACCESS_TOKEN=... hublocal hubdb pull team                           # straight from the API
 hublocal hubdb list
 hublocal hubdb query team "department=Engineering&orderBy=-years&limit=5"
 ```
+
+Prefer `pull`. Files from `hs hubdb fetch` import, but have **no table or row
+ids**, so `hubdb_table_rows(<numeric id>)`, `hubdb_table_row(t, <id>)` and
+FOREIGN_ID columns won't find anything (the import warns). `--id` fixes only
+the table id.
 
 The query language matches HubSpot's: `col__gt=`, `__in=`, `__contains=`,
 `orderBy=-col`, `limit=`, `offset=`, `geo_distance(...)`. See `docs/hubdb.md`.

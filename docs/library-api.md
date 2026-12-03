@@ -6,7 +6,7 @@ Everything is exported from the package root:
 import {
   createHublEnvironment, Environment, Template,
   FileSystemLoader, MemoryLoader,
-  SqliteHubDb, importJson, importCsv, pullTable,
+  SqliteHubDb, importJson, importCsv, pullTable, pullAllTables, hsCliApi,
   TemplateError, TemplateSyntaxError, TemplateNotFoundError,
 } from 'hublocal';
 ```
@@ -194,10 +194,15 @@ db.dropTable('events');
 Import helpers:
 
 ```ts
-importJson(db, JSON.parse(fs.readFileSync('team.json', 'utf8')), { replace: true });
+importJson(db, JSON.parse(fs.readFileSync('team.json', 'utf8')), { replace: true, onWarning: console.warn });
 importCsv(db, fs.readFileSync('team.csv', 'utf8'), { name: 'team', types: { Department: 'SELECT' } });
 await pullTable(db, 'team', { token: process.env.HUBSPOT_ACCESS_TOKEN! });
+await pullAllTables(db, { get: hsCliApi('my-portal') });    // through the HubSpot CLI's login
 ```
+
+Imports run in one transaction (`db.transaction(fn)`, which nests), so a bad
+table or row leaves the database unchanged. `new SqliteHubDb(path, { readOnly: true })`
+opens an existing file without writing to it.
 
 See the [HubDB guide](hubdb.md) for value formats.
 

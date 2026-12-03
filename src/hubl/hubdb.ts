@@ -55,7 +55,12 @@ function valueView(c: HubDbColumn, v: unknown, tables: TableLookup): unknown {
 }
 
 export function rowView(row: HubDbRow, table: HubDbTable, tables: TableLookup): Record<string, unknown> {
-  const view: Record<string, unknown> = { ...row, hs_child_table_id: row.hs_child_table_id ?? 0 };
+  // Copy without reading FOREIGN_ID columns: spreading the row would run the
+  // provider's lazy getters (and recurse forever through self-referencing tables).
+  const foreign = new Set(table.columns.filter((c) => c.type === 'FOREIGN_ID').map((c) => c.name));
+  const view: Record<string, unknown> = {};
+  for (const k of Object.keys(row)) if (!foreign.has(k)) view[k] = row[k];
+  view.hs_child_table_id = row.hs_child_table_id ?? 0;
   for (const c of table.columns) {
     if (c.type === 'FOREIGN_ID') {
       // Keep foreign rows lazy, as the provider does.

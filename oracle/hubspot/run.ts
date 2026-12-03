@@ -48,6 +48,11 @@ if (!opts.account) {
   process.exit(2);
 }
 const account = opts.account;
+const concurrency = Number(opts.concurrency);
+if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 32) {
+  console.error(`--concurrency must be a whole number from 1 to 32, got "${opts.concurrency}"`);
+  process.exit(2);
+}
 const portal = JSON.parse(readFileSync(join(dir, 'portal.json'), 'utf8')) as { folder: string };
 const folder = portal.folder;
 
@@ -153,7 +158,7 @@ async function main() {
       process.stderr.write(results[i].output === null ? 'x' : '.');
     }
   };
-  await Promise.all(Array.from({ length: Number(opts.concurrency) }, worker));
+  await Promise.all(Array.from({ length: concurrency }, worker));
   process.stderr.write('\n');
 
   const outPath = join(oracleDir, 'hubspot-results.json');

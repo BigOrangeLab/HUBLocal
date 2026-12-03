@@ -51,9 +51,8 @@ npm link            # puts `hublocal` on your PATH
 ## Quick start
 
 ```console
-# 1. Load HubDB data (from `hs hubdb fetch`, CSV, or the live API)
-hs hubdb fetch 1234567 team.json
-hublocal hubdb import team.json
+# 1. Load HubDB data, with HubSpot's ids (uses your `hs` login; CSV and JSON files work too)
+hublocal hubdb pull --all --account my-portal
 
 # 2. Render a template from your theme
 hublocal render my-theme/templates/team.html --root my-theme --context vars.json
@@ -111,7 +110,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (147/153 cases) and a real HubSpot portal (186/195); the rest are documented |
 | HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values checked against a real portal |
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
-| HubDB import (`hs hubdb fetch` JSON, API JSON, CSV) and `hubdb pull` | ✅ |
+| HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |
 | HubL globals (`today`, `local_dt`, `require_css`, `menu`, `blog_*`, ...) | 🚧 next |
 | Theme modules, `dnd_area`, dev server with live reload | 🗓 planned |
 | CRM objects, blog posts, menus, forms (local stand-ins) | 🗓 planned |

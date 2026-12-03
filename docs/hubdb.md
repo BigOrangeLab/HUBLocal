@@ -7,9 +7,9 @@ same HubL functions and query strings as on HubSpot.
 ## Overview
 
 ```
- hs hubdb fetch ──┐
- CSV ─────────────┼──▶  hublocal hubdb import / pull  ──▶  hublocal.sqlite  ──▶  hubdb_table_rows(...) in templates
- HubDB API ───────┘
+ HubDB API ───────┐
+ hs hubdb fetch ──┼──▶  hublocal hubdb pull / import  ──▶  hublocal.sqlite  ──▶  hubdb_table_rows(...) in templates
+ CSV ─────────────┘
 ```
 
 `hublocal render` uses `./hublocal.sqlite` unless you pass `--db`. In code,
@@ -115,7 +115,7 @@ A query is a URL-style string of `key=value` pairs joined with `&`. A leading
 | `eq` (default) | all | Equals. For SELECT, matches an option's name or id. For MULTISELECT, `a,b` matches exactly that set. |
 | `ne` | all | Not equal; also matches empty cells. |
 | `contains` | text types | Substring, case-sensitive. For MULTISELECT/FOREIGN_ID: has **all** of the comma-separated values. |
-| `icontains` | text types | Substring, case-insensitive. |
+| `icontains` | text types | Substring, case-insensitive (including non-ASCII letters). |
 | `startswith` | text types | Prefix. |
 | `like`, `not_like` | text types | SQL `LIKE` (`%` and `_` wildcards; write `%25` for `%` in a URL-encoded query). |
 | `lt`, `lte`, `gt`, `gte` | number, currency, date, datetime, text | Comparisons. Dates accept `YYYY-MM-DD`, ISO datetimes or epoch milliseconds. |
@@ -166,7 +166,13 @@ hublocal hubdb import team.json
 ```
 
 This file format (`name`, `label`, `columns`, `rows[]` with `path`, `name` and
-`values`) can be imported unchanged.
+`values`) can be imported unchanged, but **it has no table id and no row ids**.
+HUBLocal makes new ones up, and warns. That breaks templates that look tables
+or rows up by HubSpot id (`hubdb_table_rows(1234567)`, `hubdb_table_row(t, 42)`),
+FOREIGN_ID columns (they hold the target rows' HubSpot ids) and
+`hs_child_table_id`. `--id 1234567` sets the table id, but row ids are still
+missing. For themes that use ids, use [`hubdb pull`](#pulling-from-hubspot)
+or API JSON instead.
 
 ### From HubDB API JSON
 
@@ -183,8 +189,9 @@ hublocal hubdb import products.csv --name products --type Category=SELECT --type
 
 - The first row is the header. Header text becomes the column label, and its
   lowercased, `snake_case` form becomes the column name (`On Sale` → `on_sale`).
-- Columns named `hs_path`, `hs_name` or `hs_id` (or `path`, `name`, `id`) fill
-  the system fields. If there's a `hs_path` or `path` column, the table is marked
+- Columns named `hs_path`, `hs_name` or `hs_id` (in any case), or `path`, `name`
+  or `id` (lower case only, since `Name` is often a data column), fill the
+  system fields. Two headers that make the same column name are an error. If there's a `hs_path` or `path` column, the table is marked
   `useForPages`.
 - If you don't set a type with `--type`, it is inferred from the values in that
   column:
@@ -192,7 +199,7 @@ hublocal hubdb import products.csv --name products --type Category=SELECT --type
 | Values | Inferred type |
 |---|---|
 | all `true`/`false` | `BOOLEAN` |
-| all numbers | `NUMBER` |
+| all numbers, none with a leading zero | `NUMBER` (`02134` stays `TEXT`) |
 | all `YYYY-MM-DD` | `DATE` |
 | all `YYYY-MM-DD HH:MM...` | `DATETIME` |
 | all image URLs (`.png`, `.jpg`, ...) | `IMAGE` |
@@ -212,7 +219,7 @@ When importing JSON or calling `insertRows`, these value forms are accepted:
 | `SELECT` | option name, label or id, or `{id}` / `{name}` |
 | `MULTISELECT` | array of those, or a comma-separated string |
 | `IMAGE` | URL string, or `{url, width, height, altText}` |
-| `LOCATION` | `"lat,long"`, or `{lat, long}` (also `lon` or `lng`) |
+| `LOCATION` | `"lat,long"`, or `{lat, long}` (also `lon` or `lng`). Both numbers are required. |
 | `FOREIGN_ID` | array of row ids or `{id, name}`, or a comma-separated string |
 | `DATE`, `DATETIME` | epoch milliseconds, `YYYY-MM-DD`, an ISO string or a `Date` |
 | `BOOLEAN` | `true`/`false`, `1`/`0`, `"yes"`/`"no"` |
@@ -223,13 +230,17 @@ because at the top level of a row those words mean the system fields.
 ## Pulling from HubSpot
 
 ```console
-HUBSPOT_ACCESS_TOKEN=pat-na1-... hublocal hubdb pull team
+hublocal hubdb pull --all --account my-portal          # every table, with the HubSpot CLI's login
+hublocal hubdb pull team --account my-portal
 HUBSPOT_ACCESS_TOKEN=pat-na1-... hublocal hubdb pull 1234567 --draft
 ```
 
 This fetches the table schema and every row page by page, then replaces the
-local copy. The token needs the `hubdb` scope. In code: `await pullTable(db,
-'team', { token })`. The `fetch` option lets you inject a mock for tests.
+local copy, keeping HubSpot's ids. With `--account`, requests go through
+`hs api`, so HUBLocal never handles a key; otherwise the token needs the `hubdb`
+scope. In code: `await pullTable(db, 'team', { token })`,
+`await pullAllTables(db, { get: hsCliApi('my-portal') })`, or pass your own
+`get(path)` function (handy for tests).
 
 ## Storage layout
 

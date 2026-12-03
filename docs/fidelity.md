@@ -54,6 +54,10 @@ behave differently there.
 | `{{ x % 3 }}` with x = -7 | `2` | `-1` (Java remainder) |
 | `{{ true == 1 }}` | `True` | error (renders nothing) |
 | `{{ -7 }}` | `-7` | `7`: the leading `-` inside `{{` is dropped |
+| `{{ (-2\|abs) }}` | `2` | `-2`: filters bind tighter than unary minus |
+| `{{ '5' * 2 }}`, `{{ '2.5' * 2 }}` | error | `10`, `5.0`: the string is read as a number |
+| `{{ '1,000' * 2 }}`, `{{ ' 5' * 2 }}`, `{{ 'abc' > 5 }}` | error | error (renders nothing): no commas or spaces |
+| `{{ 2 ** 70 }}` | `1180591620717411303424` | `9223372036854775807` (a Java long saturates) |
 
 ### Numbers
 
@@ -69,6 +73,9 @@ prints with a decimal point:
 | `{{ [1.5, 2.5]\|sum }}` | `4.0` | `4.0` |
 | `{{ 9.5\|round(2) }}` | `9.5` | `9.50` (a BigDecimal keeps its scale) |
 | `{{ 2.0\|int }}` | `2` | `2` |
+| `{{ 100000000000000000000.0 }}`, `{{ 0.0001 }}` | `1e+20`, `0.0001` | `1.0E20`, `1.0E-4` (Java's `Double.toString`: scientific below 0.001 and from 10 million up) |
+| `{{ (4 / 2) is float }}`, `is integer` | `True`, `False` | `true`, `false` |
+| `{{ '3' is odd }}` | error | `false`: only numbers are odd or even |
 
 In JavaScript, `2.0` and `2` are the same number, so HUBLocal wraps integral
 floats in a `JDouble`. Numbers from JSON variables lose the distinction.
@@ -81,6 +88,19 @@ floats in a `JDouble`. Numbers from JSON variables lose the distinction.
 | `{{ {'a': 1} }}` | `{'a': 1}` | `{a=1}` |
 | `{{ true }}` | `True` | `true` |
 | `{{ d.items() }}` | `dict_items([...])` | `[a=1]` |
+
+### Strings
+
+Strings are Java strings: indexes and lengths count UTF-16 code units, so an
+emoji counts as 2. Half of a pair, cut off by a slice or `truncate`, is
+written to the page as `?`.
+
+| Template | Jinja2 | HubL |
+|---|---|---|
+| `{{ 'abc'[1] }}` | `b` | nothing, with a warning: strings can't be indexed. Slice instead: `'abc'[1:2]` |
+| `{{ '😀abc'\|length }}` | `4` | `5` |
+| `{{ '😀abc'[0:1] }}` | `😀` | `?` |
+| `{% set café = 1 %}` | works | works (identifiers can use any letters) |
 
 ### Syntax that doesn't exist in HubL
 
@@ -108,6 +128,13 @@ floats in a `JDouble`. Numbers from JSON variables lose the distinction.
 | `[3,1]\|max`, `\|min` | `3`, `1` | not filters (render nothing) |
 | unknown filter | error | renders nothing |
 | `"2026-12-03"\|strtotime("yyyy-MM-dd")` | — | error: the pattern needs a zone |
+| `"2026-12-03 +0000"\|strtotime("yyyy-MM-dd Z")` | — | error: the pattern needs a time of day too |
+| `"abc"\|replace("", "-")` | `-a-b-c-` | `abc` |
+| `"ff"\|int(0, 16)` | `255` | `0`: there's no base argument |
+| `"Hi"\|regex_replace("(?i)h", "$0!")` | — | `H!i`: Java regex and replacement syntax |
+| `x\|plus_time(1, "day")` | — | error: units are Java names (`days`, `months`, `halfdays`, ...) |
+| `"a < b"\|truncatehtml(10)` | — | `a &lt; b`: the HTML is re-serialised |
+| a macro that calls itself | works | works on HubSpot (open-source Jinjava 2.8.3 stops it) |
 
 ### Locale
 

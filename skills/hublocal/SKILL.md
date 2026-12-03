@@ -106,6 +106,9 @@ When a template looks right but renders wrong, it's usually one of these
 | `{{ 1 < x < 5 }}` | syntax error | `{{ 1 < x and x < 5 }}` |
 | `"s".upper()`, `.startswith()` | no Python string methods | `|upper`, or Java's `.startsWith()` |
 | `list.0`, `list[::-1]` | not supported | `list[0]`, `list|reverse` |
+| `s[0]` on a string | renders nothing | `s[0:1]`, or `s|first` for a list |
+| `x|plus_time(1, 'day')` | renders nothing | plural Java units: `'days'`, `'months'` |
+| `'1,000' * 2` | renders nothing | `('1,000'|int) * 2` |
 | `{% set a, b = pair %}` | **blanks the whole page** | `{% set a, b = x, y %}` |
 | `{% filter %}`, `{% with %}` | not HubL; tags ignored | a macro, or `set` |
 | `|min`, `|max` | not filters; renders nothing | `|sort|first`, `|sort|last` |

@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Behaviour checked against open-source Jinjava and a HubSpot portal (see the
+// fx_* cases in oracle/cases.json). These tests pin it without either.
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { Environment } from '../src/index.ts';
+
+const env = new Environment();
+const r = (tpl: string, ctx: Record<string, unknown> = {}) => env.fromString(tpl).renderWithDetails(ctx);
+const out = (tpl: string, ctx: Record<string, unknown> = {}) => r(tpl, ctx).output;
+const D = Date.UTC(2026, 0, 2, 15, 4, 5);
+
+describe('numbers', () => {
+  test('a whole float is a float, not an integer', () => {
+    assert.equal(out('{{ (4/2) is float }} {{ (4/2) is integer }} {{ (4/2) is number }} {{ 2 is float }}'), 'true false true false');
+  });
+  test('odd and even only accept numbers', () => assert.equal(out("{{ '3' is odd }} {{ 3 is odd }} {{ 2.0 is even }}"), 'false true true'));
+  test('doubles print like Java', () => {
+    assert.equal(out('{{ 100000000000000000000.0 }} {{ 1.5 * 10000000 }} {{ 0.0001 }} {{ 0.001 }} {{ 12345678.9 }}'), '1.0E20 1.5E7 1.0E-4 0.001 1.23456789E7');
+  });
+  test('integer powers saturate at the long range', () => assert.equal(out('{{ 2 ** 70 }}'), '9223372036854775808'));
+  test('strings in arithmetic are read strictly', () => {
+    assert.equal(out("{{ '5' * 2 }} {{ '2.5' * 2 }} {{ '5' > 3 }} {{ '1e2' * 1 }}"), '10 5.0 true 100.0');
+    const bad = r("[{{ '1,000' * 2 }}][{{ ' 5' * 2 }}][{{ 'abc' > 5 }}]");
+    assert.equal(bad.output, '[][][]');
+    assert.equal(bad.warnings.length, 3);
+    assert.match(bad.warnings[0].message, /Cannot use "1,000" as a number/);
+  });
+  test('int has no base argument', () => {
+    const res = r("{{ 'ff'|int(0, 16) }} {{ '12'|int(0, 16) }}");
+    assert.equal(res.output, '0 12');
+    assert.match(res.warnings[0].message, /ignores the base/);
+  });
+  test('unary minus applies after filters', () => assert.equal(out("{% set x = -2|abs %}{{ x }} {{ (-'ab'|length) }}"), '-2 -2'));
+});
+
+describe('strings', () => {
+  test('replace with an empty search string changes nothing', () => assert.equal(out("{{ 'abc'|replace('', '-') }}"), 'abc'));
+  test('strings can be sliced but not indexed', () => {
+    const res = r("[{{ 'abc'[1] }}][{{ 'abc'[1:] }}]");
+    assert.equal(res.output, '[][bc]');
+    assert.match(res.warnings[0].message, /can't index strings/);
+  });
+  test('UTF-16 code units, with half a surrogate pair written as "?"', () => {
+    assert.equal(out('{{ s[0:2] }}|{{ s[0:1] }}|{{ s|reverse }}|{{ s|list|length }}|{{ s|truncate(2) }}', { s: '😀abc' }), '😀|?|cba??|5|?...');
+  });
+  test('Unicode identifiers', () => assert.equal(out('{% set café = 1 %}{% set 名前 = 2 %}{{ café }}{{ 名前 }}'), '12'));
+});
+
+describe('regex_replace', () => {
+  test('Java syntax: inline flags, $0, \\$, greedy group numbers', () => {
+    assert.equal(out("{{ 'Hello'|regex_replace('(?i)h', 'J') }}"), 'Jello');
+    assert.equal(out("{{ 'AbA'|regex_replace('(?i)a(?-i)b', 'x') }}"), 'xA');
+    assert.equal(out("{{ 'abc'|regex_replace('b', '[$0]') }}"), 'a[b]c');
+    assert.equal(out("{{ 'a-b'|regex_replace('-', '\\\\$') }}"), 'a$b');
+    assert.equal(out("{{ 'ab'|regex_replace('(a)(b)', '$2$1$12') }}"), 'baa2');
+    assert.equal(out("{{ 'a.b'|regex_replace('\\\\Q.\\\\E', '!') }}"), 'a!b');
+  });
+  test('an invalid pattern or replacement renders nothing, with a warning', () => {
+    const res = r("[{{ 'abc'|regex_replace('(', 'x') }}][{{ 'abc'|regex_replace('b', '$3') }}]");
+    assert.equal(res.output, '[][]');
+    assert.match(res.warnings[0].message, /isn't a valid regular expression/);
+    assert.match(res.warnings[1].message, /No group 3/);
+  });
+});
+
+describe('truncatehtml', () => {
+  test('entities count as one character and are written back escaped', () => {
+    assert.equal(out("{{ '<p>a &amp; b &amp; c d e</p>'|truncatehtml(5) }}"), '<p>a &amp;...</p>');
+  });
+  test('a "<" that starts no tag is text', () => {
+    assert.equal(out("{{ 'a < b and c'|truncatehtml(7) }}|{{ 'x < y <i>zz</i>'|truncatehtml(20) }}"), 'a &lt; b...|x &lt; y <i>zz</i>');
+  });
+  test('untruncated HTML is re-serialised too', () => {
+    assert.equal(out("{{ '<div>a &amp; b</div><p>c</p>'|truncatehtml(100) }}"), '<div>a &amp; b</div>\n<p>c</p>');
+  });
+});
+
+describe('ipaddr', () => {
+  test('validity, functions and lists', () => {
+    assert.equal(out("{{ '192.168.0.1'|ipaddr }} {{ '::1'|ipaddr }} {{ '1.2.3'|ipaddr }} [{{ '1.2.3.4'|ipaddr('ipv6') }}]"), 'true true false []');
+    assert.equal(out("{{ '192.168.1.5/24'|ipaddr('network') }} {{ '192.168.1.5/24'|ipaddr('netmask') }} {{ '192.168.1.5/24'|ipaddr('broadcast') }} {{ '192.168.1.5/24'|ipaddr('gateway') }} {{ '192.168.1.5/24'|ipaddr('prefix') }}"),
+      '192.168.1.0 255.255.255.0 192.168.1.255 192.168.1.1 24');
+    assert.equal(out("{{ '192.168.1.5'|ipaddr('private') }} {{ '8.8.8.8'|ipaddr('public') }} {{ ['1.2.3.4', 'x', '::1']|ipaddr }}"), 'true true [1.2.3.4, ::1]');
+    assert.equal(out("{{ '2001:db8::1/32'|ipaddr('network') }} {{ '2001:db8::1/32'|ipaddr('broadcast') }}"), '2001:db8:: 2001:db8:ffff:ffff:ffff:ffff:ffff:ffff');
+  });
+});
+
+describe('dates', () => {
+  test('plus_time clamps the day and takes ChronoUnit names only', () => {
+    assert.equal(out("{{ d|plus_time(1, 'months')|datetimeformat('%Y-%m-%d') }} {{ l|plus_time(1, 'years')|datetimeformat('%Y-%m-%d') }}", { d: Date.UTC(2026, 0, 31), l: Date.UTC(2024, 1, 29) }), '2026-02-28 2025-02-28');
+    assert.equal(out("{{ d|plus_time(2, 'halfdays')|unixtimestamp }}", { d: 0 }), String(86400000));
+    const res = r("[{{ d|plus_time(1, 'day') }}][{{ d|plus_time(1.5, 'days') }}]", { d: 0 });
+    assert.equal(res.output, '[][]');
+    assert.match(res.warnings[0].message, /isn't a time unit/);
+    assert.match(res.warnings[1].message, /whole number/);
+  });
+  test('Java pattern letters', () => {
+    const f = (p: string, ctx: Record<string, unknown> = { d: D }) => out(`{{ d|format_date("${p}") }}`, ctx);
+    assert.equal(f("h 'o''clock' a"), "3 o'clock PM");
+    assert.equal(out("{{ d|format_date('YYYY ww') }} {{ e|format_date('YYYY ww') }}", { d: D, e: Date.UTC(2026, 11, 31) }), '2026 01 2027 01');
+    assert.equal(f('Q QQ QQQ QQQQ'), '1 01 Q1 1st quarter');
+    assert.equal(f('MMMMM EEEEE'), 'J F');
+    assert.equal(f('e ee eee eeee'), '6 06 Fri Friday');
+    assert.equal(out("{{ d|format_datetime('zzzz', 'America/New_York') }}|{{ d|format_datetime('ZZZZ ZZZZZ O', 'Asia/Kolkata') }}", { d: D }), 'Eastern Standard Time|GMT+05:30 +05:30 GMT+5:30');
+  });
+  test('the week starts on the locale\'s first day', () => {
+    const de = new Environment({ locale: 'de-DE' });
+    assert.equal(de.fromString("{{ d|format_date('e') }}").render({ d: D }), '5');
+  });
+  test('an unknown time zone renders nothing, with a warning', () => {
+    const res = r("[{{ 0|datetimeformat('%H', 'Mars/Base') }}][{{ 0|format_datetime('HH', 'UTC+2') }}]");
+    assert.equal(res.output, '[][02]');
+    assert.match(res.warnings[0].message, /Invalid time zone "Mars\/Base"/);
+  });
+  test('strtotime: zones, adjacent fields, and Java\'s checks', () => {
+    const t = (s: string, p: string) => out(`[{{ '${s}'|strtotime('${p}')|unixtimestamp }}]`);
+    const ms = String(Date.UTC(2026, 0, 2, 15, 4));
+    assert.equal(t('20260102 1504 +0000', 'yyyyMMdd HHmm Z'), `[${ms}]`);
+    assert.equal(t('2026-01-02 15:04 UTC', 'yyyy-MM-dd HH:mm z'), `[${ms}]`);
+    assert.equal(t('2026-01-02 15:04 Europe/Paris', 'yyyy-MM-dd HH:mm VV'), `[${Date.UTC(2026, 0, 2, 14, 4)}]`);
+    assert.equal(t('2026-01-02 15:04 GMT+2', 'yyyy-MM-dd HH:mm O'), `[${Date.UTC(2026, 0, 2, 13, 4)}]`);
+    assert.equal(t('2026-01-02 15:04 +02', 'yyyy-MM-dd HH:mm X'), `[${Date.UTC(2026, 0, 2, 13, 4)}]`);
+    assert.equal(t('0026-01-02 15:04 +0000', 'yyyy-MM-dd HH:mm Z'), '[-61346537760000]');
+    assert.equal(t('2026-02-30 15:04 +0000', 'yyyy-MM-dd HH:mm Z'), `[${Date.UTC(2026, 1, 28, 15, 4)}]`);
+    // No time of day, or a field out of range: Java can't build a ZonedDateTime.
+    assert.equal(t('2026-01-02 +0000', 'yyyy-MM-dd Z'), '[]');
+    assert.equal(t('2026-13-02 15:04 +0000', 'yyyy-MM-dd HH:mm Z'), '[]');
+    assert.equal(t('2026-01-02 25:04 +0000', 'yyyy-MM-dd HH:mm Z'), '[]');
+  });
+});
+
+describe('macros', () => {
+  test('macros may call themselves, as on HubSpot', () => {
+    assert.equal(out('{% macro f(n) %}{% if n > 0 %}{{ n }}{{ f(n - 1) }}{% endif %}{% endmacro %}{{ f(3) }}'), '321');
+  });
+});

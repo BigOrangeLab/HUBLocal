@@ -72,7 +72,7 @@ export function dateParts(d: Date, tz = 'UTC'): DateParts {
   return parts;
 }
 
-function names(locale: string, kind: 'month' | 'weekday', width: 'long' | 'short'): string[] {
+function names(locale: string, kind: 'month' | 'weekday', width: 'long' | 'short' | 'narrow'): string[] {
   const f = new Intl.DateTimeFormat(locale, { [kind]: width, timeZone: 'UTC' });
   if (kind === 'month') return Array.from({ length: 12 }, (_, i) => f.format(new Date(Date.UTC(2021, i, 15))));
   // 2021-08-01 was a Sunday
@@ -125,35 +125,142 @@ export function strftime(d: Date, fmt: string, tz = 'UTC', locale = 'en-US'): st
   });
 }
 
-/** Format with a Java DateTimeFormatter-style pattern (yyyy-MM-dd HH:mm, EEEE, MMMM, a, ...). */
+// ---- Java pattern letters -------------------------------------------------
+
+/**
+ * A Java ZoneId as an Intl time zone, or null if Java wouldn't accept it:
+ * region ids (Europe/Paris), UTC/GMT/UT/Z, offsets (+02:00) and UTC+2 forms.
+ */
+export function zoneId(s: string): string | null {
+  const z = s.trim();
+  if (z === 'Z') return 'UTC';
+  const off = /^(?:UTC|GMT|UT)?([+-])(\d{1,2})(?::?(\d{2}))?$/.exec(z);
+  if (off && (/^[+-]/.test(z) ? off[2].length === 2 : true)) {
+    const h = Number(off[2]);
+    const m = Number(off[3] ?? 0);
+    if (h > 18 || m > 59) return null;
+    return `${off[1]}${pad(h)}:${pad(m)}`;
+  }
+  if (!/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(z)) return null;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch { return null; }
+}
+
+// CLDR regions whose first week of the year needs 4 days (ISO style); elsewhere 1.
+const MIN_DAYS_4 = new Set('AD AN AT AX BE BG CH CZ DE DK EE ES FI FJ FO FR GB GF GG GI GP GR HU IE IM IS IT JE LI LT LU MC MQ NL NO PL PT RE RU SE SJ SK SM VA'.split(' '));
+
+/** Java's WeekFields.of(locale): first day of the week (0 = Sunday) and minimal days in week 1. */
+function weekFields(locale: string): { firstDay: number; minDays: number } {
+  try {
+    const loc = new Intl.Locale(locale);
+    const info = (loc as unknown as { getWeekInfo?: () => { firstDay: number; minimalDays?: number } }).getWeekInfo?.();
+    const region = loc.maximize().region ?? '';
+    return { firstDay: (info?.firstDay ?? 7) % 7, minDays: info?.minimalDays ?? (MIN_DAYS_4.has(region) ? 4 : 1) };
+  } catch { return { firstDay: 0, minDays: 1 }; }
+}
+
+/** Week-based year and week number (pattern letters Y and w). */
+function weekOfYear(p: DateParts, locale: string): { year: number; week: number } {
+  const { firstDay, minDays } = weekFields(locale);
+  const dayNo = (y: number, m: number, d: number) => Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  const week1Start = (y: number) => {
+    const jan1 = dayNo(y, 1, 1);
+    const offset = (new Date(jan1 * 86400000).getUTCDay() - firstDay + 7) % 7;
+    return 7 - offset >= minDays ? jan1 - offset : jan1 - offset + 7;
+  };
+  const today = dayNo(p.year, p.month, p.day);
+  let year = p.year;
+  if (today < week1Start(year)) year--;
+  else if (today >= week1Start(year + 1)) year++;
+  return { year, week: Math.floor((today - week1Start(year)) / 7) + 1 };
+}
+
+function zoneName(d: Date, tz: string, locale: string, width: 'short' | 'long'): string {
+  // ICU falls back to the region's default script for zone names (sr-Cyrl-ME gives
+  // Latin), so with an explicit script, ask for language + script.
+  let loc = locale;
+  try { const l = new Intl.Locale(locale); if (l.script) loc = `${l.language}-${l.script}`; } catch { /* keep it */ }
+  const p = new Intl.DateTimeFormat(loc, { timeZone: tz, timeZoneName: width }).formatToParts(d);
+  return p.find((x) => x.type === 'timeZoneName')?.value ?? tz;
+}
+
+/** Java's localized offset: "GMT", "GMT+5", "GMT+5:30" (short) or "GMT+05:00" (full). */
+function gmtOffset(mins: number, full: boolean): string {
+  if (mins === 0) return 'GMT';
+  const sign = mins > 0 ? '+' : '-';
+  const h = Math.floor(Math.abs(mins) / 60);
+  const m = Math.abs(mins) % 60;
+  return full ? `GMT${sign}${pad(h)}:${pad(m)}` : `GMT${sign}${h}${m ? ':' + pad(m) : ''}`;
+}
+
+const QUARTER_WORDS = ['1st', '2nd', '3rd', '4th'];
+
+type PatternToken = { lit: string } | { letter: string; n: number };
+
+/** Split a DateTimeFormatter pattern into letters and literal text ('' is a quote, inside or outside quotes). */
+function patternTokens(pattern: string): PatternToken[] {
+  const out: PatternToken[] = [];
+  let i = 0;
+  const lit = (s: string) => {
+    const last = out[out.length - 1];
+    if (last && 'lit' in last) last.lit += s; else out.push({ lit: s });
+  };
+  while (i < pattern.length) {
+    const c = pattern[i];
+    if (c === "'") {
+      if (pattern[i + 1] === "'") { lit("'"); i += 2; continue; }
+      let j = i + 1;
+      let s = '';
+      while (j < pattern.length) {
+        if (pattern[j] === "'") {
+          if (pattern[j + 1] === "'") { s += "'"; j += 2; continue; }
+          break;
+        }
+        s += pattern[j++];
+      }
+      lit(s);
+      i = j + 1;
+      continue;
+    }
+    if (!/[A-Za-z]/.test(c)) { lit(c); i++; continue; }
+    let n = 1;
+    while (pattern[i + n] === c) n++;
+    out.push({ letter: c, n });
+    i += n;
+  }
+  return out;
+}
+
+/** Format with a Java DateTimeFormatter pattern (yyyy-MM-dd HH:mm, EEEE, MMMM, a, ...). */
 export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en-US'): string {
   // With no zone given, HubSpot formats in ZoneOffset.UTC, whose short name is "Z".
   const tz = zone ?? 'UTC';
   const p = dateParts(d, tz);
+  const text = (kind: 'month' | 'weekday', n: number) => {
+    const idx = kind === 'month' ? p.month - 1 : p.weekday;
+    if (n === 5) return names(locale, kind, 'narrow')[idx];
+    return names(locale, kind, n >= 4 ? 'long' : 'short')[idx];
+  };
   let out = '';
-  let i = 0;
-  while (i < pattern.length) {
-    const c = pattern[i];
-    if (c === "'") {
-      const end = pattern.indexOf("'", i + 1);
-      if (end === i + 1) { out += "'"; i += 2; continue; }
-      out += pattern.slice(i + 1, end === -1 ? undefined : end);
-      i = end === -1 ? pattern.length : end + 1;
-      continue;
-    }
-    if (!/[A-Za-z]/.test(c)) { out += c; i++; continue; }
-    let n = 1;
-    while (pattern[i + n] === c) n++;
-    i += n;
+  for (const t of patternTokens(pattern)) {
+    if ('lit' in t) { out += t.lit; continue; }
+    const { letter: c, n } = t;
     switch (c) {
       case 'y': case 'u': out += n === 2 ? pad(p.year % 100) : String(p.year).padStart(n, '0'); break;
-      case 'M': case 'L':
-        out += n >= 4 ? names(locale, 'month', 'long')[p.month - 1] : n === 3 ? names(locale, 'month', 'short')[p.month - 1] : pad(p.month, n);
+      case 'Y': { const y = weekOfYear(p, locale).year; out += n === 2 ? pad(y % 100) : String(y).padStart(n, '0'); break; }
+      case 'w': out += pad(weekOfYear(p, locale).week, n); break;
+      case 'Q': case 'q': {
+        const q = Math.floor((p.month - 1) / 3);
+        out += n <= 2 ? pad(q + 1, n) : n === 3 ? `Q${q + 1}` : n === 4 ? `${QUARTER_WORDS[q]} quarter` : String(q + 1);
         break;
+      }
+      case 'M': case 'L': out += n >= 3 ? text('month', n) : pad(p.month, n); break;
       case 'd': out += pad(p.day, n); break;
       case 'D': out += pad(dayOfYear(p), n); break;
-      case 'E': out += n >= 4 ? names(locale, 'weekday', 'long')[p.weekday] : names(locale, 'weekday', 'short')[p.weekday]; break;
-      case 'e': out += String(p.weekday === 0 ? 7 : p.weekday); break;
+      case 'E': out += text('weekday', n); break;
+      case 'e': case 'c':
+        // Localized day of week: 1 is the locale's first day (Sunday in en-US, Monday in most of Europe).
+        out += n >= 3 ? text('weekday', n) : pad(((p.weekday - weekFields(locale).firstDay + 7) % 7) + 1, n);
+        break;
       case 'a': out += p.hour < 12 ? 'AM' : 'PM'; break;
       case 'H': out += pad(p.hour, n); break;
       case 'k': out += pad(p.hour || 24, n); break;
@@ -162,20 +269,23 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
       case 'm': out += pad(p.minute, n); break;
       case 's': out += pad(p.second, n); break;
       case 'S': out += pad(p.ms, 3).slice(0, n).padEnd(n, '0'); break;
-      case 'z': out += zone === undefined ? 'Z' : n >= 4 ? tz : shortTzName(d, tz, locale); break;
-      case 'Z': out += offsetString(p.offsetMinutes, n >= 4); break;
-      case 'X': case 'x': out += p.offsetMinutes === 0 && c === 'X' ? 'Z' : offsetString(p.offsetMinutes, n >= 3); break;
+      case 'z': out += zone === undefined ? 'Z' : zoneName(d, tz, locale, n >= 4 ? 'long' : 'short'); break;
+      case 'Z':
+        out += n <= 3 ? offsetString(p.offsetMinutes) : n === 4 ? gmtOffset(p.offsetMinutes, true) : p.offsetMinutes === 0 ? 'Z' : offsetString(p.offsetMinutes, true);
+        break;
+      case 'O': out += gmtOffset(p.offsetMinutes, n >= 4); break;
+      case 'X': case 'x': {
+        if (c === 'X' && p.offsetMinutes === 0) { out += 'Z'; break; }
+        const s = offsetString(p.offsetMinutes, n === 3 || n === 5);
+        out += n === 1 && p.offsetMinutes % 60 === 0 ? s.slice(0, 3) : s;
+        break;
+      }
       case 'V': out += tz; break;
       case 'G': out += p.year > 0 ? 'AD' : 'BC'; break;
       default: out += c.repeat(n);
     }
   }
   return out;
-}
-
-function shortTzName(d: Date, tz: string, locale: string): string {
-  const p = new Intl.DateTimeFormat(locale, { timeZone: tz, timeZoneName: 'short' }).formatToParts(d);
-  return p.find((x) => x.type === 'timeZoneName')?.value ?? tz;
 }
 
 type Style = 'short' | 'medium' | 'long' | 'full';
@@ -190,72 +300,123 @@ export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format
   if (kind !== 'date') opts.timeStyle = f as Style;
   // Keeps the narrow no-break space before AM/PM, which Java 20+ also emits.
   const out = new Intl.DateTimeFormat(locale.replace('_', '-'), opts).format(d);
-  return kind === 'date' ? out : out.replace(/[ \u00a0\u202f](AM|PM)\b/g, '\u202f$1');
+  return kind === 'date' ? out : out.replace(/[   ](AM|PM)\b/g, ' $1');
 }
 
-/** Parse a date string with a Java-style pattern (used by strtotime / strtodate). */
+// US zone abbreviations Java's zone-text parser accepts, as region ids.
+const ZONE_ABBR: Record<string, string> = {
+  EST: 'America/New_York', EDT: 'America/New_York', CST: 'America/Chicago', CDT: 'America/Chicago',
+  MST: 'America/Denver', MDT: 'America/Denver', PST: 'America/Los_Angeles', PDT: 'America/Los_Angeles',
+  CET: 'CET', CEST: 'CET', EET: 'EET', EEST: 'EET', WET: 'WET', WEST: 'WET', BST: 'Europe/London',
+};
+
+/**
+ * Parse a date string with a Java DateTimeFormatter pattern, as strtotime
+ * does on HubSpot: the result must be a full ZonedDateTime, so the pattern
+ * needs a date, a time of day and a zone, and every field must be in range.
+ * Returns null where Java would fail to parse.
+ */
 export function parseWithPattern(s: string, pattern: string, tz = 'UTC'): Date | null {
   if (!pattern) return toDate(s);
-  const fields: string[] = [];
+  type Field = { letter: string; n: number };
+  const fields: Field[] = [];
   let re = '';
-  let i = 0;
-  while (i < pattern.length) {
-    const c = pattern[i];
-    if (c === "'") {
-      const end = pattern.indexOf("'", i + 1);
-      re += escapeRe(pattern.slice(i + 1, end === -1 ? undefined : end));
-      i = end === -1 ? pattern.length : end + 1;
-      continue;
+  for (const t of patternTokens(pattern)) {
+    if ('lit' in t) { re += escapeRe(t.lit); continue; }
+    const { letter: c, n } = t;
+    fields.push(t);
+    switch (c) {
+      // Fixed widths where Java uses them, so adjacent fields (yyyyMMdd) split as Java splits them.
+      case 'y': case 'u': case 'Y': re += n === 2 ? '(\\d{2})' : n >= 4 ? `([-+]?\\d{${n},19})` : '([-+]?\\d{1,19})'; break;
+      case 'M': case 'L': re += n >= 3 ? '(\\p{L}+\\.?)' : n === 2 ? '(\\d{2})' : '(\\d{1,19})'; break;
+      case 'E': case 'G': re += '(\\p{L}+\\.?)'; break;
+      case 'a': re += '(AM|PM|am|pm)'; break;
+      case 'S': re += `(\\d{${n}})`; break;
+      case 'X': case 'x': case 'Z': re += '(Z|[+-]\\d{2}(?::?\\d{2})?(?::?\\d{2})?|GMT(?:[+-]\\d{1,2}(?::?\\d{2})?)?)'; break;
+      case 'O': re += '(GMT(?:[+-]\\d{1,2}(?::?\\d{2})?)?)'; break;
+      case 'z': case 'V': re += '([A-Za-z][A-Za-z0-9_+\\-/]*)'; break;
+      default: re += n === 1 ? '(\\d{1,19})' : `(\\d{${n}})`;
     }
-    if (!/[A-Za-z]/.test(c)) { re += escapeRe(c); i++; continue; }
-    let n = 1;
-    while (pattern[i + n] === c) n++;
-    i += n;
-    fields.push(c.repeat(n));
-    if (c === 'M' && n >= 3) re += '([A-Za-z]+)';
-    else if (c === 'E') re += '[A-Za-z]+';
-    else if (c === 'a') re += '(AM|PM|am|pm)';
-    else if (c === 'X' || c === 'Z' || c === 'x') re += '(Z|[+-]\\d{2}:?\\d{2})';
-    else re += '(\\d+)';
-    if (c === 'E') fields.pop();
   }
-  const m = new RegExp('^' + re + '$').exec(s.trim());
+  const m = new RegExp('^' + re + '$', 'u').exec(s);
   if (!m) return null;
-  let year = 1970, month = 1, day = 1, hour = 0, minute = 0, second = 0, ms = 0;
+  const v: Record<string, number> = {};
   let pm: boolean | null = null;
   let offset: number | null = null;
-  fields.forEach((f, idx) => {
-    const v = m[idx + 1];
-    switch (f[0]) {
-      case 'y': case 'u': year = f.length === 2 ? 2000 + Number(v) : Number(v); break;
+  let zone: string | null = null;
+  const monthNames = [names('en-US', 'month', 'long'), names('en-US', 'month', 'short')].map((l) => l.map((x) => x.toLowerCase()));
+  for (const [idx, f] of fields.entries()) {
+    const raw = m[idx + 1];
+    switch (f.letter) {
+      case 'y': case 'u': v.year = f.n === 2 ? 2000 + Number(raw) : Number(raw); break;
       case 'M': case 'L':
-        if (f.length >= 3) {
-          const longN = names('en-US', 'month', 'long').map((x) => x.toLowerCase());
-          const shortN = names('en-US', 'month', 'short').map((x) => x.toLowerCase());
-          const k = v.toLowerCase();
-          month = (longN.indexOf(k) + 1) || (shortN.indexOf(k) + 1) || 1;
-        } else month = Number(v);
+        if (f.n >= 3) {
+          const k = raw.toLowerCase().replace(/\.$/, '');
+          const mi = Math.max(monthNames[0].indexOf(k), monthNames[1].indexOf(k));
+          if (mi < 0) return null;
+          v.month = mi + 1;
+        } else v.month = Number(raw);
         break;
-      case 'd': day = Number(v); break;
-      case 'H': case 'k': hour = Number(v); break;
-      case 'h': case 'K': hour = Number(v) % 12; break;
-      case 'm': minute = Number(v); break;
-      case 's': second = Number(v); break;
-      case 'S': ms = Number(v.slice(0, 3).padEnd(3, '0')); break;
-      case 'a': pm = v.toLowerCase() === 'pm'; break;
-      case 'X': case 'Z': case 'x':
-        if (v === 'Z') offset = 0;
-        else { const mm = /([+-])(\d{2}):?(\d{2})/.exec(v)!; offset = (mm[1] === '-' ? -1 : 1) * (Number(mm[2]) * 60 + Number(mm[3])); }
+      case 'd': v.day = Number(raw); break;
+      case 'D': v.dayOfYear = Number(raw); break;
+      case 'H': v.hour = Number(raw); break;
+      case 'k': v.hour = Number(raw) % 24; if (Number(raw) < 1 || Number(raw) > 24) return null; break;
+      case 'h': v.clockHour = Number(raw); if (v.clockHour < 1 || v.clockHour > 12) return null; break;
+      case 'K': v.clockHour = Number(raw); if (v.clockHour > 11) return null; break;
+      case 'm': v.minute = Number(raw); break;
+      case 's': v.second = Number(raw); break;
+      case 'S': v.ms = Number(raw.slice(0, 3).padEnd(3, '0')); break;
+      case 'a': pm = raw.toLowerCase() === 'pm'; break;
+      case 'X': case 'x': case 'Z': case 'O': {
+        if (raw === 'Z' || raw === 'GMT') { offset = 0; break; }
+        const mm = /([+-])(\d{1,2}):?(\d{2})?/.exec(raw)!;
+        offset = (mm[1] === '-' ? -1 : 1) * (Number(mm[2]) * 60 + Number(mm[3] ?? 0));
         break;
+      }
+      case 'z': case 'V': {
+        const id = f.letter === 'z' ? (ZONE_ABBR[raw] ?? zoneId(raw)) : zoneId(raw);
+        if (!id || (f.letter === 'V' && !raw.includes('/') && !/^(UTC|GMT|UT|Z)$/.test(raw))) return null;
+        zone = id;
+        break;
+      }
     }
-  });
-  if (pm) hour += 12;
-  const utc = Date.UTC(year, month - 1, day, hour, minute, second, ms);
+  }
+  // ZonedDateTime needs a date (year with month and day, or day of year), a time of day and a zone.
+  if (v.year === undefined || (v.dayOfYear === undefined && (v.month === undefined || v.day === undefined))) return null;
+  if (v.hour === undefined) {
+    if (v.clockHour === undefined || pm === null) return null;
+    v.hour = (v.clockHour % 12) + (pm ? 12 : 0);
+  }
+  // Out-of-range fields are errors (the SMART resolver only fixes day 29-31 for short months).
+  const { year, hour } = v;
+  const minute = v.minute ?? 0, second = v.second ?? 0, ms = v.ms ?? 0;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  let month: number, day: number;
+  if (v.dayOfYear !== undefined) {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    if (v.dayOfYear < 1 || v.dayOfYear > (leap ? 366 : 365)) return null;
+    const t = new Date(0);
+    t.setUTCFullYear(year, 0, v.dayOfYear);
+    month = t.getUTCMonth() + 1;
+    day = t.getUTCDate();
+  } else {
+    month = v.month;
+    day = v.day;
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const last = new Date(0);
+    last.setUTCFullYear(year, month, 0);
+    day = Math.min(day, last.getUTCDate());
+  }
+  const local = new Date(0);
+  local.setUTCFullYear(year, month - 1, day);
+  local.setUTCHours(hour, minute, second, ms);
+  const utc = local.getTime();
   if (offset !== null) return new Date(utc - offset * 60000);
-  // interpret in tz
-  const guess = new Date(utc);
-  const off = dateParts(guess, tz).offsetMinutes;
-  return new Date(utc - off * 60000);
+  const z = zone ?? tz;
+  const off = dateParts(new Date(utc), z).offsetMinutes;
+  // Re-check the offset at the resulting instant, for times near a DST change.
+  const off2 = dateParts(new Date(utc - off * 60000), z).offsetMinutes;
+  return new Date(utc - off2 * 60000);
 }
 
 function escapeRe(s: string): string {
@@ -264,20 +425,32 @@ function escapeRe(s: string): string {
 
 export type TimeUnit = 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' | 'seconds' | 'millis';
 
-export function addTime(d: Date, amount: number, unit: string): Date {
-  const u = unit.toLowerCase().replace(/s$/, '');
-  const r = new Date(d.getTime());
-  switch (u) {
-    case 'year': r.setUTCFullYear(r.getUTCFullYear() + amount); break;
-    case 'month': r.setUTCMonth(r.getUTCMonth() + amount); break;
-    case 'week': r.setTime(r.getTime() + amount * 7 * 86400000); break;
-    case 'day': r.setTime(r.getTime() + amount * 86400000); break;
-    case 'hour': r.setTime(r.getTime() + amount * 3600000); break;
-    case 'minute': r.setTime(r.getTime() + amount * 60000); break;
-    case 'second': r.setTime(r.getTime() + amount * 1000); break;
-    case 'milli': case 'millisecond': r.setTime(r.getTime() + amount); break;
-  }
-  return r;
+/**
+ * The units plus_time and minus_time accept: Java's ChronoUnit names, lower
+ * case. Singular forms ("day") aren't valid on HubSpot either.
+ */
+export const TIME_UNITS = ['nanos', 'micros', 'millis', 'seconds', 'minutes', 'hours', 'halfdays', 'days', 'weeks', 'months', 'years', 'decades', 'centuries', 'millennia'] as const;
+const UNIT_MS: Record<string, number> = { nanos: 1e-6, micros: 1e-3, millis: 1, seconds: 1000, minutes: 60000, hours: 3600000, halfdays: 43200000, days: 86400000, weeks: 604800000 };
+const UNIT_MONTHS: Record<string, number> = { months: 1, years: 12, decades: 120, centuries: 1200, millennia: 12000 };
+
+/** Java's plusMonths: the day of month is clamped (Jan 31 + 1 month is Feb 28). */
+function addMonths(d: Date, months: number): Date {
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth() + months;
+  const target = new Date(d.getTime());
+  target.setUTCDate(1);
+  target.setUTCFullYear(y + Math.floor(m / 12), ((m % 12) + 12) % 12, 1);
+  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d.getUTCDate(), last));
+  return target;
+}
+
+/** Add `amount` of a ChronoUnit (see TIME_UNITS) in UTC. Returns null for an unknown unit. */
+export function addTime(d: Date, amount: number, unit: string): Date | null {
+  const u = unit.toLowerCase();
+  if (u in UNIT_MONTHS) return addMonths(d, amount * UNIT_MONTHS[u]);
+  if (u in UNIT_MS) return new Date(d.getTime() + Math.trunc(amount * UNIT_MS[u]));
+  return null;
 }
 
 export function diffTime(a: Date, b: Date, unit: string): number {

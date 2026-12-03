@@ -178,8 +178,9 @@ export class ExprParser {
       return { type: 'Unary', op: 'not', operand: this.parseUnary(true) };
     }
     if (this.isOp('-') || this.isOp('+')) {
+      // Filters bind tighter than unary minus in Jinjava: -2|abs is -(2|abs), which is -2.
       const op = this.next().value as '-' | '+';
-      expr = { type: 'Unary', op, operand: this.parseUnary(false) };
+      return { type: 'Unary', op, operand: this.parseUnary(true) };
     } else {
       expr = this.parsePostfix(this.parsePrimary());
     }

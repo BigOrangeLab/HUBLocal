@@ -3,6 +3,7 @@
 import type { Expr, Node, TemplateAST, MacroParam } from './ast.ts';
 import { parse, type ExtensionTagSpec } from './parser.ts';
 import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarning } from './errors.ts';
+import { replaceLoneSurrogates } from './java.ts';
 import {
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
   isTruthy, toStr, toNumber, looseEquals, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
@@ -191,6 +192,22 @@ function asExpressionError(e: unknown, what: string): unknown {
 class PageFatal extends Error {
   readonly ast: TemplateAST;
   constructor(ast: TemplateAST) { super(`Template ${ast.name} has a page-fatal error`); this.ast = ast; }
+}
+
+
+/**
+ * JUEL's coercion of a string to a number: Double.valueOf if it contains
+ * "." or an exponent, otherwise Long.valueOf (no spaces, no grouping commas).
+ */
+function coerceNumber(v: unknown): number | JDouble {
+  const s = str(v);
+  if (/[.eE]/.test(s)) {
+    if (/^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?[fFdD]?\s*$/.test(s)) {
+      const n = Number(s.trim().replace(/[fFdD]$/, ''));
+      return Number.isInteger(n) ? new JDouble(n) : n;
+    }
+  } else if (/^[-+]?\d+$/.test(s)) return Number(s);
+  throw new ExpressionAbort(`Cannot use "${s}" as a number`);
 }
 
 export class Renderer {
@@ -574,13 +591,19 @@ export class Renderer {
             return undef('');
           }
           let ok: boolean;
+          // Ordering a string against a number reads the string as a number, or fails (JUEL).
+          let a = left, b = right;
+          if (op !== '==' && op !== '!=' && op !== 'in' && op !== 'notin') {
+            if (isString(a) && isNum(b)) a = coerceNumber(a);
+            else if (isString(b) && isNum(a)) b = coerceNumber(b);
+          }
           switch (op) {
             case '==': ok = looseEquals(left, right); break;
             case '!=': ok = !looseEquals(left, right); break;
-            case '<': ok = compare(left, right) < 0; break;
-            case '>': ok = compare(left, right) > 0; break;
-            case '<=': ok = compare(left, right) <= 0; break;
-            case '>=': ok = compare(left, right) >= 0; break;
+            case '<': ok = compare(a, b) < 0; break;
+            case '>': ok = compare(a, b) > 0; break;
+            case '<=': ok = compare(a, b) <= 0; break;
+            case '>=': ok = compare(a, b) >= 0; break;
             case 'in': ok = contains(right, left); break;
             case 'notin': ok = !contains(right, left); break;
             default: ok = false;
@@ -610,13 +633,16 @@ export class Renderer {
       // Any string operand means concatenation: '1' + 1 is "11".
       if (isString(l) || isString(r)) return toStr(l) + toStr(r);
     }
-    const a = isUndefined(l) || l === null ? 0 : toNumber(l);
-    const b = isUndefined(r) || r === null ? 0 : toNumber(r);
+    // Strings in arithmetic are read as numbers the strict Java way ('5' * 2 is 10; '1,000' * 2 fails).
+    const lc = isString(l) ? coerceNumber(l) : l;
+    const rc = isString(r) ? coerceNumber(r) : r;
+    const a = isUndefined(lc) || lc === null ? 0 : toNumber(lc);
+    const b = isUndefined(rc) || rc === null ? 0 : toNumber(rc);
     if (Number.isNaN(a) || Number.isNaN(b) || typeof l === 'boolean' || typeof r === 'boolean') {
       this.ctx.warn(`Cannot apply "${e.op}" to ${typeName(l)} and ${typeName(r)}`);
       return undef('');
     }
-    const float = isFloat(l) || isFloat(r);
+    const float = isFloat(lc) || isFloat(rc);
     const wrap = (x: number) => (float ? dbl(x) : x);
     switch (e.op) {
       case '+': return wrap(a + b);
@@ -626,7 +652,8 @@ export class Renderer {
       case '//': if (b === 0) { this.ctx.warn('Division by zero'); return undef(''); } return wrap(Math.floor(a / b));
       // Java remainder: the sign follows the dividend (-7 % 3 is -1).
       case '%': if (b === 0) { this.ctx.warn('Modulo by zero'); return undef(''); } return wrap(a % b);
-      case '**': return wrap(a ** b);
+      // Jinjava casts a whole-number power to a long, which saturates at Long.MAX_VALUE.
+      case '**': return float ? dbl(a ** b) : Math.max(Math.min(a ** b, 2 ** 63 - 1), -(2 ** 63));
     }
     return undef('');
   }
@@ -660,8 +687,13 @@ export class Renderer {
 
   getItem(obj: unknown, key: unknown): unknown {
     if (isUndefined(obj) || obj === null) return undef(toStr(key));
-    if (Array.isArray(obj) || isString(obj)) {
-      const seq: unknown[] | string = Array.isArray(obj) ? obj : str(obj);
+    if (isString(obj) && !Number.isNaN(toNumber(key))) {
+      // Jinjava can't index a string; slicing works.
+      this.ctx.warn(`Cannot resolve property "${toStr(key)}" on a string; HubL can't index strings, so use a slice such as s[${toStr(key)}:${Math.trunc(toNumber(key)) + 1}]`);
+      return undef(toStr(key));
+    }
+    if (Array.isArray(obj)) {
+      const seq = obj;
       let i = toNumber(key);
       if (Number.isNaN(i)) return this.getAttr(obj, toStr(key));
       i = Math.trunc(i);
@@ -673,7 +705,8 @@ export class Renderer {
 
   slice(obj: unknown, start: unknown, stop: unknown, step: unknown): unknown {
     const isStr = isString(obj);
-    const seq = isStr ? [...str(obj)] : toList(obj);
+    // Strings slice by UTF-16 code unit, as in Java ("😀"[0:1] is half an emoji, printed as "?").
+    const seq = isStr ? str(obj).split('') : toList(obj);
     const n = seq.length;
     const st = isUndefined(step) || step === null ? 1 : toNumber(step);
     if (st === 0) { this.ctx.warn('Slice step cannot be zero'); return isStr ? '' : []; }
@@ -760,7 +793,8 @@ export class Template {
       }
       return { output: '', warnings: ctx.warnings, extras: ctx.extras };
     }
-    return { output: out.join(''), warnings: ctx.warnings, extras: ctx.extras };
+    // Java strings are UTF-16; half of a surrogate pair is written to the page as "?".
+    return { output: replaceLoneSurrogates(out.join('')), warnings: ctx.warnings, extras: ctx.extras };
   }
 }
 

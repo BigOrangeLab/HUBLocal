@@ -32,6 +32,11 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `hubdb_table_rows: HubDB table "1234567" does not exist`, but the table was imported | It was imported from `hs hubdb fetch`, whose files have no ids, so it got a new id. | `hublocal hubdb pull <table> --account <hs-account>`, or import with `--id`. |
 | `Table "x" has no table id or row ids (files from "hs hubdb fetch" don't)` | Import warning: ids were made up. | As above. |
 | `no HubDB database at hublocal.sqlite` | `hubdb query`, `hubdb list` or `render --db` was pointed at a file that doesn't exist. They never create one. | Import or pull first, or fix `--db`. |
+| `Cannot use "1,000" as a number` | Arithmetic or `<`/`>` on a string that isn't a plain number. HubSpot fails the same way. | Convert first: `x\|int` or `x\|float` read the locale's separators. |
+| `Cannot resolve property "1" on a string` | `s[1]`: HubL can't index strings. | Slice: `s[1:2]`. |
+| `regex_replace: "..." isn't a valid regular expression` | The pattern is invalid in Java regex syntax. | Fix the pattern; escape `(` `[` `.` with `\\`. |
+| `plus_time: "day" isn't a time unit` | Units are Java's plural names. | Use `days`, `months`, ... |
+| `Invalid time zone "..."` | Java doesn't know the zone, so the expression renders nothing. | Use a region id such as `Europe/Paris`, or `UTC`. |
 | `Unexpected character "x"` | A character HubL can't read in an expression, such as curly quotes pasted from a document, or `@`. Only that expression renders nothing. | Retype the quotes as `"` or `'`. |
 | `Filter "x" failed: ...` | The filter couldn't handle its input, for example `format_number` with a locale that doesn't exist. The expression renders nothing. | Check the filter's arguments in [filters-and-tests.md](filters-and-tests.md). |
 | `...: width 1000000 is too large (the limit is 100000)` | A width, count or precision so large that building the result would exhaust memory (Java would fail too). | Use a sensible value. |

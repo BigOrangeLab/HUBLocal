@@ -7,6 +7,7 @@
 //   undefined values render as "", booleans render as "true"/"false".
 
 import { ExpressionAbort } from './errors.ts';
+import { javaDouble } from './java.ts';
 
 /** How deep printing and comparison go before giving up (cyclic or absurdly nested data). */
 const MAX_NESTING = 200;
@@ -78,7 +79,7 @@ export class JDouble {
       // toFixed stops at 100 digits; a BigDecimal doesn't.
       return this.scale <= 100 ? this.value.toFixed(this.scale) : this.value.toFixed(100) + '0'.repeat(this.scale - 100);
     }
-    return formatNumber(this.value) + (Number.isInteger(this.value) ? '.0' : '');
+    return javaDouble(this.value);
   }
   toJSON(): number { return this.value; }
 }
@@ -158,10 +159,11 @@ export function isTruthy(v: unknown): boolean {
   return true;
 }
 
+/** Whole numbers are Java Longs; anything else is a Double, printed as Java prints it (1.5E7). */
 function formatNumber(n: number): string {
-  if (Number.isInteger(n)) return String(n);
-  if (!Number.isFinite(n)) return n > 0 ? 'Infinity' : n < 0 ? '-Infinity' : 'NaN';
-  return String(n);
+  // A whole number is a Java long, printed in full (JS would switch to 1e+21 notation).
+  if (Number.isInteger(n)) return Number.isSafeInteger(n) ? String(n) : BigInt(n).toString();
+  return javaDouble(n);
 }
 
 /** Render a value to output text. */

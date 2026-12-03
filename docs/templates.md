@@ -45,9 +45,9 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 | `==` `!=` `<` `>` `<=` `>=`, `in`, `not in`, `eq ne lt gt le ge` | **One comparison per expression**: `a < b < c` is an error. `1 == "1"` is true. |
 | `~` | String concatenation. |
 | `+` `-` | `+` concatenates if either side is a string, so `'1' + 1` is `"11"`. Lists can be added together. |
-| `*` `/` `//` `%` `div` `mod` | `/` always gives a float. `//` floors. `%` keeps the dividend's sign (`-7 % 3` is `-1`). |
+| `*` `/` `//` `%` `div` `mod` | `/` always gives a float. `//` floors. `%` keeps the dividend's sign (`-7 % 3` is `-1`). A string operand is read as a number (`'5' * 2` is `10`); one that isn't a plain number, such as `'1,000'`, makes the expression render nothing. |
 | `**` | Power. |
-| `not`, `!`, unary `-` / `+` | `not` binds tighter than comparisons: `not a == b` means `(not a) == b`. |
+| `not`, `!`, unary `-` / `+` | `not` binds tighter than comparisons: `not a == b` means `(not a) == b`. Filters bind tighter than unary minus: `-2\|abs` is `-(2\|abs)`, which is `-2`. |
 | `\|filter`, `is test` | Filters bind tighter than `not`: `not x\|length` means `not (x\|length)`. |
 | `.attr`, `[key]`, `[a:b]`, `(args)` | Attribute access, subscripts, slices, calls. |
 

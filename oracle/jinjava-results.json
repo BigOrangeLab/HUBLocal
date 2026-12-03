@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@54ba5e14   x ",
+  "output" : "[Ljava.lang.String;@124b0f31   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@30fa47cf",
+  "output" : "cba [Ljava.lang.Object;@7eb3757",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -657,5 +657,205 @@
 }, {
   "name" : "rb_indent_one_line",
   "output" : "1",
+  "errors" : [ ]
+}, {
+  "name" : "fx_is_number_double",
+  "output" : "true true false true false false",
+  "errors" : [ ]
+}, {
+  "name" : "fx_plus_months_clamp",
+  "output" : "2026-02-28 2025-02-28",
+  "errors" : [ ]
+}, {
+  "name" : "fx_plus_unknown_unit",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'plus_time': 2nd argument with value fortnights must be a valid temporal unit" ]
+}, {
+  "name" : "fx_strtotime_adjacent",
+  "output" : "1767366240000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_z",
+  "output" : "1767366240000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_V",
+  "output" : "1767362640000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_O",
+  "output" : "1767359040000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_X1",
+  "output" : "1767359040000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_bad_field",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-13-45 15:04 +0000 with datetime format yyyy-MM-dd HH:mm Z" ]
+}, {
+  "name" : "fx_strtotime_yy",
+  "output" : "1767366240000 -61346537760000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_quote",
+  "output" : "3 o'clock PM",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_Y_w",
+  "output" : "2026 01 2027 01",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_Q",
+  "output" : "1 01 Q1 1st quarter",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_narrow",
+  "output" : "J F",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_zone_long",
+  "output" : "Eastern Standard Time",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_X",
+  "output" : "+0530 +0530 +05:30 Z",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_ZZZZ",
+  "output" : "GMT+05:30 +05:30",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_eee",
+  "output" : "6 06 Fri Friday",
+  "errors" : [ ]
+}, {
+  "name" : "fx_regex_flags",
+  "output" : "Jello",
+  "errors" : [ ]
+}, {
+  "name" : "fx_regex_group0",
+  "output" : "a[b]c",
+  "errors" : [ ]
+}, {
+  "name" : "fx_regex_invalid",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value ( must be valid regex" ]
+}, {
+  "name" : "fx_truncatehtml_entity",
+  "output" : "<p>a &amp;...</p>",
+  "errors" : [ ]
+}, {
+  "name" : "fx_truncatehtml_lt",
+  "output" : "a &lt; b...|x &lt; y <i>zz</i>",
+  "errors" : [ ]
+}, {
+  "name" : "fx_split_limit",
+  "output" : "[a, b,c,d] [a, b,c]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_ipaddr",
+  "output" : "true true false  false ",
+  "errors" : [ ]
+}, {
+  "name" : "fx_int_base",
+  "output" : "0 7 12 12 3",
+  "errors" : [ ]
+}, {
+  "name" : "fx_float_trim",
+  "output" : "0.0 9.0",
+  "errors" : [ ]
+}, {
+  "name" : "fx_replace_empty",
+  "output" : "abc",
+  "errors" : [ ]
+}, {
+  "name" : "fx_odd_even",
+  "output" : "true false false true true true",
+  "errors" : [ ]
+}, {
+  "name" : "fx_odd_none",
+  "output" : "[false]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_bad_timezone",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid timezone: Mars/Base" ]
+}, {
+  "name" : "fx_bad_timezone_fd",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid time zone: Nope/Nope" ]
+}, {
+  "name" : "fx_unicode_ident",
+  "output" : "[1]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_divisibleby_neg",
+  "output" : " true",
+  "errors" : [ "FATAL: Syntax error in 'divisibleby': requires 1 argument (name of expression test to filter by)" ]
+}, {
+  "name" : "fx_unary_minus_filter",
+  "output" : "-2 -2 -2",
+  "errors" : [ ]
+}, {
+  "name" : "fx_recursive_macro",
+  "output" : "3",
+  "errors" : [ "WARNING: Cycle detected for macro 'f'" ]
+}, {
+  "name" : "fx_double_exp",
+  "output" : "1.0E20 1.5E7 1.0E-4 0.001 1234567.0 1.23456789E7",
+  "errors" : [ ]
+}, {
+  "name" : "fx_double_exp2",
+  "output" : "1.0E20 9.5367431640625E-7",
+  "errors" : [ ]
+}, {
+  "name" : "fx_long_pow_overflow",
+  "output" : "9223372036854775807",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_dateonly",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-01-02 +0000 with datetime format yyyy-MM-dd Z" ]
+}, {
+  "name" : "fx_string_subscript",
+  "output" : "[][]",
+  "errors" : [ "WARNING: Cannot resolve property '1' in 'abc'", "WARNING: Cannot resolve property '0' in 'xyz'" ]
+}, {
+  "name" : "fx_regex_more",
+  "output" : "a$b$c baa2 xA",
+  "errors" : [ ]
+}, {
+  "name" : "fx_ipaddr_functions",
+  "output" : "192.168.1.0 255.255.255.0 192.168.1.255 192.168.1.1 24 192.168.1.5 true true [1.2.3.4, ::1]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_truncatehtml_untruncated",
+  "output" : "<div>\n a &amp; b\n</div>\n<p>c</p>|a&nbsp;b &lt; c",
+  "errors" : [ ]
+}, {
+  "name" : "fx_comma_numbers",
+  "output" : "1000 1000.0 false 1,0001",
+  "errors" : [ ]
+}, {
+  "name" : "fx_comma_numbers2",
+  "output" : " ",
+  "errors" : [ "FATAL: Cannot coerce '1,000' of class java.lang.String to class java.lang.Long (incompatible value)", "FATAL: Cannot coerce '1,000' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_string_arith",
+  "output" : "10 5.0 true  4 true",
+  "errors" : [ "FATAL: Cannot coerce ' 5' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_string_arith_bad",
+  "output" : "[][][100.0]",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)", "FATAL: Cannot coerce 'x' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_utf16_index",
+  "output" : "|5|?...|😀|cba??|😀abc|5",
+  "errors" : [ "WARNING: Cannot resolve property '1' in '😀abc'" ]
+}, {
+  "name" : "fx_utf16_center",
+  "output" : "[ 😀ab ] 1 😀AB",
   "errors" : [ ]
 } ]

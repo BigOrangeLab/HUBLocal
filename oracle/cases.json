@@ -943,5 +943,286 @@
   "name": "rb_indent_one_line",
   "template": "{{ 'a'|indent(1000000000)|length }}",
   "context": {}
+ },
+ {
+  "name": "fx_is_number_double",
+  "template": "{{ 2.5 is number }} {{ 2.5 is float }} {{ 2 is float }} {{ (4/2) is float }} {{ (4/2) is integer }} {{ 2.5 is integer }}",
+  "context": {}
+ },
+ {
+  "name": "fx_plus_months_clamp",
+  "template": "{{ d|plus_time(1,'months')|datetimeformat('%Y-%m-%d') }} {{ l|plus_time(1,'years')|datetimeformat('%Y-%m-%d') }}",
+  "context": {
+   "d": 1769817600000,
+   "l": 1709164800000
+  }
+ },
+ {
+  "name": "fx_plus_unknown_unit",
+  "template": "[{{ d|plus_time(1,'fortnights')|unixtimestamp }}]",
+  "context": {
+   "d": 1769817600000
+  }
+ },
+ {
+  "name": "fx_strtotime_adjacent",
+  "template": "{{ '20260102 1504 +0000'|strtotime('yyyyMMdd HHmm Z')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "fx_strtotime_z",
+  "template": "{{ '2026-01-02 15:04 UTC'|strtotime('yyyy-MM-dd HH:mm z')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "fx_strtotime_V",
+  "template": "{{ '2026-01-02 15:04 Europe/Paris'|strtotime('yyyy-MM-dd HH:mm VV')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "fx_strtotime_O",
+  "template": "{{ '2026-01-02 15:04 GMT+2'|strtotime('yyyy-MM-dd HH:mm O')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "fx_strtotime_X1",
+  "template": "{{ '2026-01-02 15:04 +02'|strtotime('yyyy-MM-dd HH:mm X')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "fx_strtotime_bad_field",
+  "template": "[{{ s|strtotime(f)|unixtimestamp }}]",
+  "context": {
+   "s": "2026-13-45 15:04 +0000",
+   "f": "yyyy-MM-dd HH:mm Z"
+  }
+ },
+ {
+  "name": "fx_strtotime_yy",
+  "template": "{{ '26-01-02 15:04 +0000'|strtotime('yy-MM-dd HH:mm Z')|unixtimestamp }} {{ '0026-01-02 15:04 +0000'|strtotime('yyyy-MM-dd HH:mm Z')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "fx_pattern_quote",
+  "template": "{{ d|format_date(\"h 'o''clock' a\") }}",
+  "context": {
+   "d": 1767366245000
+  }
+ },
+ {
+  "name": "fx_pattern_Y_w",
+  "template": "{{ d|format_date('YYYY ww') }} {{ e|format_date('YYYY ww') }}",
+  "context": {
+   "d": 1767366245000,
+   "e": 1798675200000
+  }
+ },
+ {
+  "name": "fx_pattern_Q",
+  "template": "{{ d|format_date('Q QQ QQQ QQQQ') }}",
+  "context": {
+   "d": 1767366245000
+  }
+ },
+ {
+  "name": "fx_pattern_narrow",
+  "template": "{{ d|format_date('MMMMM EEEEE') }}",
+  "context": {
+   "d": 1767366245000
+  }
+ },
+ {
+  "name": "fx_pattern_zone_long",
+  "template": "{{ d|format_datetime('zzzz', 'America/New_York') }}",
+  "context": {
+   "d": 1767366245000
+  }
+ },
+ {
+  "name": "fx_pattern_X",
+  "template": "{{ d|format_datetime('X XX XXX', 'Asia/Kolkata') }} {{ d|format_datetime('X', 'UTC') }}",
+  "context": {
+   "d": 1767366245000
+  }
+ },
+ {
+  "name": "fx_pattern_ZZZZ",
+  "template": "{{ d|format_datetime('ZZZZ ZZZZZ', 'Asia/Kolkata') }}",
+  "context": {
+   "d": 1767366245000
+  }
+ },
+ {
+  "name": "fx_pattern_eee",
+  "template": "{{ d|format_date('e ee eee eeee') }}",
+  "context": {
+   "d": 1767366245000
+  }
+ },
+ {
+  "name": "fx_regex_flags",
+  "template": "{{ 'Hello'|regex_replace('(?i)h', 'J') }}",
+  "context": {}
+ },
+ {
+  "name": "fx_regex_group0",
+  "template": "{{ 'abc'|regex_replace('b', '[$0]') }}",
+  "context": {}
+ },
+ {
+  "name": "fx_regex_invalid",
+  "template": "[{{ 'abc'|regex_replace('(', 'x') }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_truncatehtml_entity",
+  "template": "{{ '<p>a &amp; b &amp; c d e</p>'|truncatehtml(5) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_truncatehtml_lt",
+  "template": "{{ 'a < b and c'|truncatehtml(7) }}|{{ 'x < y <i>zz</i>'|truncatehtml(20) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_split_limit",
+  "template": "{{ 'a,b,c,d'|split(',', 2) }} {{ 'a, ,b,c'|split(',', 2) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_ipaddr",
+  "template": "{{ '192.168.0.1'|ipaddr }} {{ '::1'|ipaddr }} {{ '1.2.3'|ipaddr }} {{ '192.168.0.1'|ipaddr('ipv6') }} {{ '10.0.0.0/8'|ipaddr }} {{ '::1'|ipaddr('ipv4') }}",
+  "context": {}
+ },
+ {
+  "name": "fx_int_base",
+  "template": "{{ 'ff'|int(0,16) }} {{ 'fz'|int(7,16) }} {{ ' 12'|int }} {{ '12 '|int(5) }} {{ '0x1A'|int(3,16) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_float_trim",
+  "template": "{{ ' 1.5 '|float }} {{ '1.5x'|float(9) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_replace_empty",
+  "template": "{{ 'abc'|replace('', '-') }}",
+  "context": {}
+ },
+ {
+  "name": "fx_odd_even",
+  "template": "{{ 3 is odd }} {{ 2.5 is odd }} {{ '3' is odd }} {{ -3 is odd }} {{ 4 is even }} {{ 2.0 is even }}",
+  "context": {}
+ },
+ {
+  "name": "fx_odd_none",
+  "template": "[{{ none is even }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_bad_timezone",
+  "template": "[{{ 0|datetimeformat('%H', 'Mars/Base') }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_bad_timezone_fd",
+  "template": "[{{ 0|format_datetime('HH', 'Nope/Nope') }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_unicode_ident",
+  "template": "{% set café = 1 %}[{{ café }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_divisibleby_neg",
+  "template": "{{ 3 is divisibleby -1 }} {{ 4 is divisibleby(-2) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_unary_minus_filter",
+  "template": "{% set x = -2|abs %}{{ x }} {{ (-2|abs) }} {{ (-'ab'|length) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_recursive_macro",
+  "template": "{% macro f(n) %}{% if n > 0 %}{{ n }}{{ f(n - 1) }}{% endif %}{% endmacro %}{{ f(3) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_double_exp",
+  "template": "{{ 100000000000000000000.0 }} {{ 1.5 * 10000000 }} {{ 0.0001 }} {{ 0.001 }} {{ 1234567.0 }} {{ 12345678.9 }}",
+  "context": {}
+ },
+ {
+  "name": "fx_double_exp2",
+  "template": "{{ 10.0 ** 20 }} {{ 2.0 ** -20 }}",
+  "context": {}
+ },
+ {
+  "name": "fx_long_pow_overflow",
+  "template": "{{ 2 ** 70 }}",
+  "context": {}
+ },
+ {
+  "name": "fx_strtotime_dateonly",
+  "template": "[{{ '2026-01-02 +0000'|strtotime('yyyy-MM-dd Z')|unixtimestamp }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_string_subscript",
+  "template": "[{{ 'abc'[1] }}][{{ s[0] }}]",
+  "context": {
+   "s": "xyz"
+  }
+ },
+ {
+  "name": "fx_regex_more",
+  "template": "{{ 'a-b-c'|regex_replace('-', '\\\\$') }} {{ 'ab'|regex_replace('(a)(b)', '$2$1$12') }} {{ 'AbA'|regex_replace('(?i)a(?-i)b', 'x') }}",
+  "context": {}
+ },
+ {
+  "name": "fx_ipaddr_functions",
+  "template": "{{ '192.168.1.5/24'|ipaddr('network') }} {{ '192.168.1.5/24'|ipaddr('netmask') }} {{ '192.168.1.5/24'|ipaddr('broadcast') }} {{ '192.168.1.5/24'|ipaddr('gateway') }} {{ '192.168.1.5/24'|ipaddr('prefix') }} {{ '192.168.1.5/24'|ipaddr('address') }} {{ '192.168.1.5'|ipaddr('private') }} {{ '8.8.8.8'|ipaddr('public') }} {{ ['1.2.3.4', 'x', '::1']|ipaddr }}",
+  "context": {}
+ },
+ {
+  "name": "fx_truncatehtml_untruncated",
+  "template": "{{ '<div>a &amp; b</div><p>c</p>'|truncatehtml(100) }}|{{ 'a b &lt; c'|truncatehtml(100) }}",
+  "context": {}
+ },
+ {
+  "name": "fx_comma_numbers",
+  "template": "{{ '1,000'|int }} {{ '1,000'|float }} {{ '1,000' is number }} {{ '1,000' + 1 }}",
+  "context": {}
+ },
+ {
+  "name": "fx_comma_numbers2",
+  "template": "{{ '1,000' * 2 }} {{ '1,000' > 999 }}",
+  "context": {}
+ },
+ {
+  "name": "fx_string_arith",
+  "template": "{{ '5' * 2 }} {{ '2.5' * 2 }} {{ '5' > 3 }} {{ ' 5' * 2 }} {{ '5' - 1 }} {{ 3 < '10' }}",
+  "context": {}
+ },
+ {
+  "name": "fx_string_arith_bad",
+  "template": "[{{ 'abc' > 5 }}][{{ 'x' * 2 }}][{{ '1e2' * 1 }}]",
+  "context": {}
+ },
+ {
+  "name": "fx_utf16_index",
+  "template": "{{ s[1] }}|{{ s|length }}|{{ s|truncate(2) }}|{{ s[0:2] }}|{{ s|reverse }}|{{ s|first }}|{{ s|list|length }}",
+  "context": {
+   "s": "😀abc"
+  }
+ },
+ {
+  "name": "fx_utf16_center",
+  "template": "[{{ s|center(6) }}] {{ s|wordcount }} {{ s|upper }}",
+  "context": {
+   "s": "😀ab"
+  }
  }
 ]

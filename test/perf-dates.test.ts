@@ -47,7 +47,8 @@ describe('same results as before', () => {
   });
   test('truncatehtml tokens', () => {
     assert.equal(r('{{ s|truncatehtml(8) }}', { s: '<p>Hello <b>big world</b></p>' }), '<p>Hello <b>...</b></p>');
-    assert.equal(r('{{ s|truncatehtml(3, breakword=true) }}', { s: 'a < b <i>cdef</i>' }), 'a < b <i>c...</b>');
+    // A "<" that doesn't start a tag is text, written back as &lt; (as HubSpot's jsoup does).
+    assert.equal(r('{{ s|truncatehtml(3, breakword=true) }}', { s: 'a < b <i>cdef</i>' }), 'a &lt;...');
   });
   test('urlize emails and URLs', () => {
     assert.equal(r('{{ s|urlize|safe }}', { s: 'mail a.b+c@ex.com or www.x.org.' }), 'mail <a href="mailto:a.b+c@ex.com">a.b+c@ex.com</a> or <a href="http://www.x.org">www.x.org</a>.');

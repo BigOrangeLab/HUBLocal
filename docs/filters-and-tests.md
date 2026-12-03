@@ -82,8 +82,8 @@ as on HubSpot.
 | `dictsort` | `case_sensitive=false, by="key", reverse=false` | Sorted `(key, value)` pairs. |
 | `unique` | `attr` | Remove duplicates. |
 | `sum` | `attribute, start=0` | Add items up; gives a float if any item is a float. |
-| `batch` | `linecount, fill_with=none` | Chunks of `linecount` items. **The last chunk is padded with `fill_with`** (none by default, which prints as `null`). |
-| `slice` | `slices, fill_with` | In Jinjava this makes **chunks of `slices` items** (not `slices` chunks, as in Jinja2). |
+| `batch` | `linecount, fill_with=none` | Chunks of `linecount` items. **The last chunk is padded with `fill_with`** (none by default, which prints as `null`). A `linecount` that isn't a whole number, such as `2.5`, gives `[]`; a negative one gives one unpadded chunk. |
+| `slice` | `slices, fill_with` | In Jinjava this makes **chunks of `slices` items** (not `slices` chunks, as in Jinja2). The size must be positive and is capped at 1000; a size that isn't a whole number means 3. |
 | `groupby` | `attribute` | A list of `{grouper, list}` objects, in first-seen order. |
 | `map` | `attribute=` or `filter_name, *args` | `items\|map(attribute="name")` or `items\|map("upper")`. |
 | `select`, `reject` | `test, *args` | Keep or drop items that pass a test: `nums\|select("odd")`. |

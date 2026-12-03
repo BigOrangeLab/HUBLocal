@@ -60,6 +60,11 @@ behave differently there.
 | `{{ not 1 in [2] }}` | `True` | `false` |
 | `{{ x % 3 }}` with x = -7 | `2` | `-1` (Java remainder) |
 | `{{ true == 1 }}` | `True` | error (renders nothing) |
+| `{{ '' == 0 }}`, `{{ '1' == 1 }}` | `False`, `False` | `true`, `true`: the string is read as a number, and an empty string is 0 |
+| `{{ 'abc' == 0 }}` | `False` | error (renders nothing): `abc` isn't a number |
+| `{{ 'abc' == true }}`, `{{ 'false' == false }}` | `False`, `False` | `true`, `true`: the string is read as a boolean, by truthiness |
+| `{% if 'false' %}` | true | false: the string `false`, in any case, is falsy |
+| `{{ '1' in [1] }}`, `{{ 1 in ['1'] }}` | `False`, `False` | `true`, `true`: the value is converted to each item's type. One that can't be (`'x' in [0]`) just doesn't match |
 | `{{ -7 }}` | `-7` | `7`: the leading `-` inside `{{` is dropped |
 | `{{ (-2\|abs) }}` | `2` | `-2`: filters bind tighter than unary minus |
 | `{{ '5' * 2 }}`, `{{ '2.5' * 2 }}` | error | `10`, `5.0`: the string is read as a number |

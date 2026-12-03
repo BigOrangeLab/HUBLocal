@@ -42,7 +42,7 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 | `a if cond else b`, `cond ? a : b` | Inline if. Without `else`, the result is undefined. |
 | `or`, `\|\|` | Returns the first truthy operand: `x or "default"`. |
 | `and`, `&&` | Returns a **boolean**, not an operand. |
-| `==` `!=` `<` `>` `<=` `>=`, `in`, `not in`, `eq ne lt gt le ge` | **One comparison per expression**: `a < b < c` is an error. `1 == "1"` is true. |
+| `==` `!=` `<` `>` `<=` `>=`, `in`, `not in`, `eq ne lt gt le ge` | **One comparison per expression**: `a < b < c` is an error. `1 == "1"` and `"" == 0` are true; comparing a number with a string that isn't one (`"abc" == 0`) makes the expression render nothing. `in` converts the value to each list item's type, so `"1" in [1]` is true. |
 | `~` | String concatenation. |
 | `+` `-` | `+` concatenates if either side is a string, so `'1' + 1` is `"11"`. Lists can be added together. |
 | `*` `/` `//` `%` `div` `mod` | `/` always gives a float. `//` floors. `%` keeps the dividend's sign (`-7 % 3` is `-1`). A string operand is read as a number (`'5' * 2` is `10`); one that isn't a plain number, such as `'1,000'`, makes the expression render nothing. |
@@ -79,6 +79,10 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 ```
 
 `elseif` and `else if` work as aliases of `elif`.
+
+False values are `false`, `none`, undefined variables, `0`, an empty string,
+list or dict, and the string `"false"` in any case (`"False"`, `"FALSE"`).
+The last one catches out data from forms and CSV files.
 
 ### `for`
 

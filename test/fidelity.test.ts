@@ -154,3 +154,30 @@ describe('review fixes', () => {
   });
   test('odd and even truncate first', () => assert.equal(out('{{ 3.5 is odd }}|{{ 2.5 is even }}|{{ 4 is even }}'), 'true|true|true'));
 });
+
+describe('equality and membership (es_* and tv_* cases)', () => {
+  test('== converts by type: "" is 0, numeric strings match numbers', () => {
+    assert.equal(out('{{ "" == 0 }}|{{ 0 == "" }}|{{ "" != 0 }}|{{ "" == 0.0 }}|{{ "0" == 0 }}|{{ "1" == 1.0 }}|{{ " 1 " == 1.0 }}'), 'true|true|false|true|true|true|true');
+    assert.equal(out('{% if s == 0 %}y{% else %}n{% endif %}', { s: '' }), 'y');
+  });
+  test('== with a string that is not a number aborts the expression', () => {
+    const res = r('[{{ "abc" == 0 }}][{{ "1.5" == 1 }}][{{ " 1" == 1 }}]');
+    assert.equal(res.output, '[][][]');
+    assert.equal(res.warnings.length, 3);
+    assert.match(res.warnings[0].message, /Cannot compare "abc" with a whole number/);
+  });
+  test('== with a boolean compares truthiness; lists compare without coercion', () => {
+    assert.equal(out('{{ "" == false }}|{{ "abc" == false }}|{{ "abc" == true }}|{{ "false" == false }}|{{ "" == none }}'), 'true|false|true|true|false');
+    assert.equal(out('{{ [1] == [1.0] }}|{{ [1] == ["1"] }}|{{ [1] == "[1]" }}'), 'false|false|true');
+    assert.equal(out('{{ "" is equalto 0 }}|{{ "a" is ne "a" }}'), 'true|false');
+  });
+  test('in converts the value to each item\'s type', () => {
+    assert.equal(out('{{ "" in [0] }}|{{ 0 in [""] }}|{{ "1" in [1] }}|{{ 1 in ["1"] }}|{{ "1.0" in [1] }}|{{ "x" in [0] }}'), 'true|false|true|true|false|false');
+    assert.equal(out('{{ "a" in [0, "a"] }}|{{ "1" in [1.5, 1] }}|{{ 1.5 in [1] }}|{{ none in [0] }}|{{ 2 in [] }}'), 'true|true|true|true|false');
+    assert.equal(out('{{ "1" is in [1] }}|{{ [1] is containing "1" }}'), 'true|true');
+  });
+  test('the string "false" is falsy, in any case', () => {
+    assert.equal(out('{% if "false" %}y{% else %}n{% endif %}{% if "FALSE"|safe %}y{% else %}n{% endif %}{% if "false " %}y{% else %}n{% endif %}'), 'nny');
+    assert.equal(out('{{ not "false" }}|{{ "false" or "x" }}|{{ ["a","false"]|select("truthy")|list }}|{{ "false"|default("d", true) }}'), 'true|x|[a]|d');
+  });
+});

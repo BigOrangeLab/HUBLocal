@@ -1613,5 +1613,119 @@
   "name": "dv_break_call_tag",
   "template": "A{% macro w() %}{% break %}{% endmacro %}{% call w() %}x{% endcall %}B",
   "context": {}
+ },
+ {
+  "name": "es_eq_zero",
+  "template": "{{ \"\" == 0 }}|{{ 0 == \"\" }}|{{ \"\" != 0 }}|{{ \"\" == 0.0 }}|{{ 0.0 == \"\" }}",
+  "context": {}
+ },
+ {
+  "name": "es_eq_var",
+  "template": "{{ s == 0 }}|{{ s != 0 }}|{% if s == 0 %}y{% else %}n{% endif %}",
+  "context": {
+   "s": ""
+  }
+ },
+ {
+  "name": "es_eq_other",
+  "template": "{{ \"0\" == 0 }}|{{ \" \" == 0 }}|{{ \"\" == 1 }}|{{ \"\" == false }}|{{ \"\" == none }}",
+  "context": {}
+ },
+ {
+  "name": "es_lt_zero",
+  "template": "{{ \"\" < 1 }}|{{ \"\" > -1 }}|{{ \"\" <= 0 }}|{{ \"\" >= 0 }}",
+  "context": {}
+ },
+ {
+  "name": "es_in_list",
+  "template": "{{ \"\" in [0] }}|{{ 0 in [\"\"] }}",
+  "context": {}
+ },
+ {
+  "name": "es_eq_nonnum",
+  "template": "[{{ \"abc\" == 0 }}]",
+  "context": {}
+ },
+ {
+  "name": "es_ne_nonnum",
+  "template": "[{{ \"abc\" != 0 }}]",
+  "context": {}
+ },
+ {
+  "name": "es_eq_decimal_long",
+  "template": "[{{ \"1.5\" == 1 }}]",
+  "context": {}
+ },
+ {
+  "name": "es_eq_decimal_double",
+  "template": "{{ \"1.5\" == 1.5 }}|{{ \"1\" == 1.0 }}|{{ 1.0 == \"1\" }}",
+  "context": {}
+ },
+ {
+  "name": "es_eq_str_bool",
+  "template": "{{ \"abc\" == false }}|{{ \"abc\" == true }}|{{ \"true\" == true }}|{{ \"false\" == false }}|{{ true == \"x\" }}",
+  "context": {}
+ },
+ {
+  "name": "es_in_mixed",
+  "template": "{{ \"1\" in [1] }}|{{ 1 in [\"1\"] }}|{{ \"1.0\" in [1.0] }}|{{ true in [\"true\"] }}",
+  "context": {}
+ },
+ {
+  "name": "es_in_nonnum",
+  "template": "[{{ \"x\" in [0] }}]",
+  "context": {}
+ },
+ {
+  "name": "es_in_mixed_list",
+  "template": "{{ \"\" in [0, \"a\"] }}|{{ \"a\" in [0, \"a\"] }}|{{ \"a\" in [\"a\", 0] }}",
+  "context": {}
+ },
+ {
+  "name": "tv_false_string",
+  "template": "{% if \"false\" %}y{% else %}n{% endif %}{% if \"FALSE\" %}y{% else %}n{% endif %}{% if \"False \" %}y{% else %}n{% endif %}{% if s %}y{% else %}n{% endif %}",
+  "context": {
+   "s": "false"
+  }
+ },
+ {
+  "name": "tv_false_string_ops",
+  "template": "{{ not \"false\" }}|{{ \"false\" or \"x\" }}|{{ \"false\" and true }}|{{ \"false\" ? 1 : 2 }}",
+  "context": {}
+ },
+ {
+  "name": "tv_false_string_filters",
+  "template": "{{ [\"a\",\"false\",\"\"]|select(\"truthy\")|list }}|{{ [\"a\",\"false\"]|reject(\"truthy\")|list }}|{{ \"false\"|default(\"d\", true) }}",
+  "context": {}
+ },
+ {
+  "name": "tv_false_string_safe",
+  "template": "{% if \"false\"|safe %}y{% else %}n{% endif %}",
+  "context": {}
+ },
+ {
+  "name": "tv_false_string_test",
+  "template": "{{ \"false\" is truthy }}",
+  "context": {}
+ },
+ {
+  "name": "es_in_per_element",
+  "template": "{{ \"1\" in [1.5, 1] }}|{{ \"b\" in [0, \"a\"] }}|{{ 1 in [none, \"1\"] }}|{{ \"1\" in {1: \"a\"} }}|{{ \"1.0\" in [1] }}",
+  "context": {}
+ },
+ {
+  "name": "es_in_none",
+  "template": "{{ none in [0] }}|{{ nope in [\"\"] }}|{{ 1.5 in [1] }}|{{ none in [none] }}|{{ 2 in [] }}",
+  "context": {}
+ },
+ {
+  "name": "es_eq_trim",
+  "template": "{{ \" 1 \" == 1.0 }}|{{ \"1e2\" == 100.0 }}|[{{ \" 1\" == 1 }}]",
+  "context": {}
+ },
+ {
+  "name": "es_eq_lists",
+  "template": "{{ [1] == [1.0] }}|{{ [1] == [\"1\"] }}|{{ [1] == \"[1]\" }}|{{ {\"a\": 1} == {\"a\": 1} }}",
+  "context": {}
  }
 ]

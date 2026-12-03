@@ -10,9 +10,9 @@ import {
   builtinMethod, escapeHtml, markSafe, splitKwargs, isString, str, length,
   MapEntry, JDouble, dbl, isNum, isFloat,
 } from './runtime.ts';
-import { defaultFilters } from './filters.ts';
+import { defaultFilters, POSITIONAL_KWARG_FILTERS } from './filters.ts';
 import { defaultTests } from './tests.ts';
-import { defaultGlobals } from './globals.ts';
+import { defaultGlobals, isNamespace } from './globals.ts';
 import { joinTemplatePath, type Loader } from './loader.ts';
 
 export type Filter = (value: unknown, args: unknown[], kwargs: Record<string, unknown>, ctx: RenderContext) => unknown;
@@ -114,6 +114,13 @@ export class RenderContext {
   callFilter(name: string, value: unknown, args: unknown[] = [], kwargs: Record<string, unknown> = {}): unknown {
     const f = this.env.filters.get(name);
     if (!f) { this.warn(`Unknown filter "${name}"`); return undef(name); }
+    if (POSITIONAL_KWARG_FILTERS.has(name) && f === defaultFilters[name]) {
+      const names = Object.keys(kwargs);
+      if (names.length) {
+        args = [...args, ...Object.values(kwargs)];
+        kwargs = {};
+      }
+    }
     try {
       return f(value, args, kwargs, this);
     } catch (e) {
@@ -123,7 +130,8 @@ export class RenderContext {
 
   callTest(name: string, value: unknown, args: unknown[] = []): boolean {
     const t = this.env.tests.get(name);
-    if (!t) { this.warn(`Unknown test "${name}"`); return false; }
+    // Jinjava fails the expression on an unknown test, so it renders nothing.
+    if (!t) throw new ExpressionAbort(`Unknown test "${name}"`);
     try {
       return t(value, args, this);
     } catch (e) {
@@ -213,6 +221,8 @@ function coerceNumber(v: unknown): number | JDouble {
 
 export class Renderer {
   readonly ctx: RenderContext;
+  /** The for loops being rendered, innermost last, for break and continue. */
+  readonly loops: Array<{ skipRest: boolean; stop: boolean }> = [];
   constructor(ctx: RenderContext) { this.ctx = ctx; }
 
   get scope(): Scope { return this.ctx.scope; }
@@ -345,16 +355,25 @@ export class Renderer {
 
       case 'Set': {
         const value = this.eval(n.value);
-        if (n.targets.length === 1) { this.scope.set(n.targets[0], value); return; }
+        if (n.targets.length === 1) { this.assign(n.targets[0], value); return; }
         const items = toList(value);
-        n.targets.forEach((t, i) => this.scope.set(t, i < items.length ? items[i] : undef(t)));
+        n.targets.forEach((t, i) => this.assign(t, i < items.length ? items[i] : undef(t)));
+        return;
+      }
+
+      case 'Break':
+      case 'Continue': {
+        const loop = this.loops[this.loops.length - 1];
+        if (!loop) { this.ctx.warn(`"${n.type.toLowerCase()}" is only allowed inside a for loop`); return; }
+        loop.skipRest = true;
+        if (n.type === 'Break') loop.stop = true;
         return;
       }
 
       case 'SetBlock': {
         let value: unknown = this.renderToString(n.body);
         if (n.filters) value = this.withScope(this.scope.child({ __block__: value }), () => this.eval(n.filters!));
-        this.scope.set(n.target, value);
+        this.assign(n.target, value);
         return;
       }
 
@@ -485,7 +504,10 @@ export class Renderer {
     const len = items.length;
     let lastChanged: unknown = Symbol('none');
     const loopScope = this.scope.child();
-    for (let i = 0; i < len; i++) {
+    const control = { skipRest: false, stop: false };
+    this.loops.push(control);
+    try {
+    for (let i = 0; i < len && !control.stop; i++) {
       const loop = {
         index: i + 1, index0: i, revindex: len - i, revindex0: len - i - 1,
         first: i === 0, last: i === len - 1, length: len,
@@ -503,8 +525,31 @@ export class Renderer {
       // Each iteration gets a fresh scope so variables set in the body don't leak out.
       const s = loopScope.child({ loop });
       bind(s, items[i]);
-      this.withScope(s, () => this.renderNodes(n.body, out));
+      // As in Jinjava, break and continue skip the rest of the loop body's own
+      // tags; the tag that contains them (an if, say) still finishes.
+      control.skipRest = false;
+      this.withScope(s, () => {
+        for (const node of n.body) {
+          this.renderNode(node, out);
+          if (control.skipRest) break;
+        }
+      });
     }
+    } finally { this.loops.pop(); }
+  }
+
+  /**
+   * Assign a `set` target. "ns.attr" sets an attribute of a namespace();
+   * Jinjava sets anything else under the dotted name, which no template can read.
+   */
+  assign(target: string, value: unknown): void {
+    const dot = target.indexOf('.');
+    if (dot > 0) {
+      const base = this.scope.lookup(target.slice(0, dot));
+      if (base.found && isNamespace(base.value)) { setOwn(base.value as Record<string, unknown>, target.slice(dot + 1), value); return; }
+      this.ctx.warn(`"set ${target}" only works when "${target.slice(0, dot)}" is a namespace(); nothing was changed`);
+    }
+    this.scope.set(target, value);
   }
 
   makeMacro(name: string, params: MacroParam[], body: Node[], defScope: Scope): Callable {

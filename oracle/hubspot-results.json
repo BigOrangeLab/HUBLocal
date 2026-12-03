@@ -978,5 +978,271 @@
  {
   "name": "fx_string_arith_bad",
   "output": "[][][100.0]"
+ },
+ {
+  "name": "dv_break_continue",
+  "output": "13"
+ },
+ {
+  "name": "dv_dict_list",
+  "output": "[{a=1, b=2}]|12"
+ },
+ {
+  "name": "dv_is_true",
+  "output": "[true][false]"
+ },
+ {
+  "name": "dv_is_false",
+  "output": "[true][false]"
+ },
+ {
+  "name": "dv_is_notequalto",
+  "output": "[]"
+ },
+ {
+  "name": "dv_range_limit",
+  "output": "1000|1000|999"
+ },
+ {
+  "name": "dv_truncate_second_arg",
+  "output": "h...|h~|hello~"
+ },
+ {
+  "name": "dv_truncate_kwargs",
+  "output": "The quick ...|The quick ...|The quick br...|The quick br..."
+ },
+ {
+  "name": "dv_or_and",
+  "output": "1|b|a|true|false"
+ },
+ {
+  "name": "dv_floordiv_negative",
+  "output": "3|-4|3.0|3"
+ },
+ {
+  "name": "dv_bool_print",
+  "output": "true|true|false|[true]"
+ },
+ {
+  "name": "dv_lte_gte_tests",
+  "output": "||true|true|true"
+ },
+ {
+  "name": "dv_le_test",
+  "output": "[true]"
+ },
+ {
+  "name": "dv_ge_test",
+  "output": "[true]"
+ },
+ {
+  "name": "dv_selectattr_lte",
+  "output": "|"
+ },
+ {
+  "name": "dv_escapejs",
+  "output": "It\\u0027s \\u003Cb\\u003E\\\"q\\\"\\u003C/b\\u003E"
+ },
+ {
+  "name": "dv_escape_js",
+  "output": "[It\\x27s]"
+ },
+ {
+  "name": "dv_xmlattr",
+  "output": "<div class=\"bold\" id=\"sidebar\"></div>|<div class=\"bold\" id=\"sidebar\"></div>"
+ },
+ {
+  "name": "dv_plus_half_days",
+  "output": "[]"
+ },
+ {
+  "name": "dv_plus_halfdays",
+  "output": "[43200000]"
+ },
+ {
+  "name": "dv_round_kwargs",
+  "output": "2|2|2"
+ },
+ {
+  "name": "dv_map_forms",
+  "output": "A,B|x|x"
+ },
+ {
+  "name": "dv_loop_depth",
+  "output": "101"
+ },
+ {
+  "name": "dv_truncatehtml_doc",
+  "output": "<p>I want to truncate this..</p>|<p>I want to truncate this...</p>"
+ },
+ {
+  "name": "dv_ternary",
+  "output": "y|n"
+ },
+ {
+  "name": "dv_unless_else",
+  "output": "a|b"
+ },
+ {
+  "name": "dv_concat_tilde",
+  "output": "a1[2]|[1, 2]|ab"
+ },
+ {
+  "name": "dv_strtodate_no_zone",
+  "output": "before[2025-12-01 00:00:00]after"
+ },
+ {
+  "name": "dv_namespace",
+  "output": "before[3]after"
+ },
+ {
+  "name": "dv_flip",
+  "output": "beforeafter"
+ },
+ {
+  "name": "dv_hubdb_ne",
+  "output": "[Two]"
+ },
+ {
+  "name": "dv_hubdb_null",
+  "output": "[Two][One]"
+ },
+ {
+  "name": "dv_hubdb_contains_case",
+  "output": "[0][1][1]"
+ },
+ {
+  "name": "dv_hubdb_call_limit",
+  "output": "2,2,2,2,2,2,2,2,2,2,2,2,"
+ },
+ {
+  "name": "dv_hubdb_row_call_limit",
+  "output": "[true][true][true][true][true][true][true][true][true][true][true][true]"
+ },
+ {
+  "name": "dv_regex_java_only",
+  "output": "|"
+ },
+ {
+  "name": "dv_default_kwargs",
+  "output": "[x][x][][]"
+ },
+ {
+  "name": "dv_hubdb_neq",
+  "output": "before[Two]after"
+ },
+ {
+  "name": "dv_hubdb_nin",
+  "output": "before[Two]after"
+ },
+ {
+  "name": "dv_hubdb_not_in",
+  "output": "before[]after"
+ },
+ {
+  "name": "dv_hubdb_range",
+  "output": "before[]after"
+ },
+ {
+  "name": "dv_escape_js_chars",
+  "output": "a\\x27b\\x22c\\\\d\\/e<f>g\\x26h\\ni\\tj é 😀 =\\u2028"
+ },
+ {
+  "name": "dv_flip_blocks",
+  "output": "[]"
+ },
+ {
+  "name": "dv_break_nested_if",
+  "output": "after[2]|1121"
+ },
+ {
+  "name": "dv_set_dotted",
+  "output": "1|y|{a=1}|2|true"
+ },
+ {
+  "name": "dv_strtodate_forms",
+  "output": "2025-12-01 00:00:00|2025-12-01 00:00:00|1764547200000|2025"
+ },
+ {
+  "name": "dv_is_true_strings",
+  "output": "false|false|false"
+ },
+ {
+  "name": "dv_truncate_bool",
+  "output": "hello...|hello...|hello..."
+ },
+ {
+  "name": "dv_xmlattr_autospace",
+  "output": "<ax=\"1\">|<a x=\"1\">"
+ },
+ {
+  "name": "dv_break_outside",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "dv_strtodate_bad",
+  "output": "before[]after"
+ },
+ {
+  "name": "dv_regex_re2",
+  "output": "a#|[a]b|[a]b||||xb"
+ },
+ {
+  "name": "dv_kwargs_sort",
+  "output": "[2,1][2,1]"
+ },
+ {
+  "name": "dv_kwargs_join",
+  "output": "[2,1][{n=2}n{n=1}]"
+ },
+ {
+  "name": "dv_kwargs_groupby",
+  "output": "[21]"
+ },
+ {
+  "name": "dv_kwargs_unique",
+  "output": "[1][1]"
+ },
+ {
+  "name": "dv_kwargs_misc",
+  "output": "[x b][  ab  ][1.5 KiB][5][[a, b]][ab]"
+ },
+ {
+  "name": "dv_kwargs_regex",
+  "output": "[axc][ayc]"
+ },
+ {
+  "name": "dv_escape_js_ctrl",
+  "output": "\\r|\\b|\\f|\\x01|||\\u2029|\\x0b|\\x00|<!\\-\\-|<\\/script>"
+ },
+ {
+  "name": "dv_xmlattr_null",
+  "output": "<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nk=\"v\">"
+ },
+ {
+  "name": "dv_xmlattr_div",
+  "output": "<div href=\"/x\" skip=\"\"></div>|<p a=\"1\" b=\"2\">x</p>|[ a=\"1\"\nb=\"2\"]"
+ },
+ {
+  "name": "dv_cycle_spaces",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "dv_is_in",
+  "output": "[true][false]"
+ },
+ {
+  "name": "dv_today_zone",
+  "output": "0|00:00"
+ },
+ {
+  "name": "dv_skill_replacements",
+  "output": "a,b,c|c,b,a|1|3|6|[x, y]|hello~"
+ },
+ {
+  "name": "dv_for_if_wrap",
+  "output": "none"
  }
 ]

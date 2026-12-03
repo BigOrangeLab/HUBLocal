@@ -100,10 +100,14 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 `last`, `length`, `previtem`, `nextitem`, `cycle(...)` and `changed(...)`.
 `loop.depth` is always 1, and there is no `loop.parent`.
 
+`{% break %}` leaves the loop and `{% continue %}` goes on to the next item.
+Either one skips the rest of the loop body's own tags, but the tag around it
+still finishes: in `{% if x %}{% continue %}after{% endif %}`, `after` prints.
+Outside a loop they blank the whole page, as on HubSpot.
+
 **Not supported by HubL:**
 - `{% else %}` inside `for` is ignored: its content becomes part of the loop body.
 - `for x in y if cond` is read as an inline-if (`y if cond`), not as a filter.
-- `{% break %}` and `{% continue %}`.
 
 Variables set inside a loop don't survive the loop. To collect values, append
 to a list or update a dict:
@@ -124,6 +128,16 @@ to a list or update a dict:
 
 `{% set a, b = some_list %}` is an error in HubL: the number of names and values
 must match.
+
+To change a value from inside a loop, use a `namespace()`:
+
+```jinja
+{% set ns = namespace(total=0) %}
+{% for p in products %}{% set ns.total = ns.total + p.price %}{% endfor %}
+{{ ns.total }}
+```
+
+`{% set d.x = 1 %}` on anything but a namespace changes nothing (HUBLocal warns).
 
 ### `do`
 
@@ -192,6 +206,9 @@ discarded.
 {% for p in posts %}{% ifchanged p.year %}<h2>{{ p.year }}</h2>{% endifchanged %}...{% endfor %}
 ```
 
+Write `cycle` values with **no spaces** between them: `{% cycle 'odd', 'even' %}`
+is a syntax error that blanks the whole page on HubSpot (and in HUBLocal).
+
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
 
 ### Not HubL (warned and ignored)
@@ -202,6 +219,8 @@ contents as ordinary content.
 
 ### HubSpot-specific tags
 
+`{% flip %}...{% endflip %}` renders nothing, as on HubSpot, with a warning.
+
 Module and theme tags (`module`, `dnd_area`, `require_css`, `require_js` and so
 on) are on the [roadmap](../PLAN.md). Until they land, an unknown tag produces a
 warning and renders nothing, and the rest of the template still renders.
@@ -211,7 +230,9 @@ warning and renders nothing, and the rest of the template still renders.
 | Function | Description |
 |---|---|
 | `range(stop)`, `range(start, stop[, step])` | List of integers, capped at 1000 items as in Jinjava. |
-| `dict(a=1, ...)` / `namespace(...)` | Build a dict. |
+| `dict(a=1, ...)` / `namespace(...)` | Build a dict. A namespace's attributes can be changed with `{% set ns.x = ... %}`. |
+| `today(timezone="UTC")` | Midnight at the start of today. The default is UTC, even on a portal set to another zone. |
+| `strtodate(string, format)`, `strtotime(string, format)` | Parse a date, as the [filters](filters-and-tests.md#dates) of the same name do. |
 | `cycler(a, b, ...)` | `.next()`, `.current`, `.reset()`. |
 | `joiner(sep=", ")` | Returns a callable that outputs `""` the first time and `sep` after that. |
 | `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column` | See [HubDB](hubdb.md#hubl-functions). |

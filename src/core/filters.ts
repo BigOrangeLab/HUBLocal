@@ -12,12 +12,34 @@ import {
   dbl, isFloat, isNum, JDouble, MapEntry,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
-import { javaRegex, javaReplacement } from './java.ts';
+import { re2Regex, javaReplacement } from './java.ts';
 import { ipaddr } from './ipaddr.ts';
-import { toDate, strftime, formatStyled, parseWithPattern, addTime, diffTime, TIME_UNITS, zoneId } from './dates.ts';
+import { toDate, strftime, formatStyled, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId } from './dates.ts';
 
 type Args = unknown[];
 type Kw = Record<string, unknown>;
+
+/**
+ * Jinjava's older filters take plain string arguments: keyword arguments are
+ * appended after the positional ones and their names are ignored, so
+ * `sort(attribute='n')` passes 'n' as `reverse`. HubSpot behaves the same.
+ * RenderContext.callFilter applies this to these filters (and only while the
+ * built-in implementation is registered).
+ */
+export const POSITIONAL_KWARG_FILTERS: ReadonlySet<string> = new Set((
+  'abs add attr batch bool capitalize center closehtml count cut date datetimeformat dictsort divisible e escape ' +
+  'escape_jinjava escapejs escapejson filesizeformat first float forceescape fromjson fromyaml groupby int ipaddr ' +
+  'ipv4 ipv6 join last length list log lower md5 pprint random regex_replace reject render replace reverse root ' +
+  'round safe shuffle slice sort split string striptags strtodate strtotime title tojson toyaml trim truncate ' +
+  'unescape_html unique unixtimestamp upper urldecode urlencode urlize wordcount wordwrap xmlattr'
+).split(' '));
+
+/** Apache Commons' BooleanUtils.toBoolean, which Jinjava uses for string arguments. */
+function javaBool(v: unknown): boolean {
+  if (typeof v === 'boolean') return v;
+  if (isUndefined(v) || v === null) return false;
+  return ['true', 'on', 'yes', 'y', 't', '1'].includes(toStr(v).toLowerCase());
+}
 
 /** Read an argument by position or keyword, with a default. */
 function arg<T>(args: Args, kw: Kw, i: number, name: string, def: T): T | unknown {
@@ -291,6 +313,56 @@ function escapeJs(s: string): string {
   return out;
 }
 
+/**
+ * escape_js (with the underscore) as HubSpot runs it, which differs from
+ * escapejs: quotes, "&" and other control characters become \xNN, "/" and "-"
+ * are backslash-escaped (so "</script>" and "<!--" can't end a script), and
+ * other characters, non-ASCII included, are left alone except U+2028/U+2029.
+ */
+function escapeJsHex(s: string): string {
+  const named: Record<string, string> = { '\\': '\\\\', '/': '\\/', '-': '\\-', '\n': '\\n', '\r': '\\r', '\t': '\\t', '\b': '\\b', '\f': '\\f' };
+  let out = '';
+  for (const ch of s) {
+    const c = ch.charCodeAt(0);
+    if (named[ch]) out += named[ch];
+    else if (c < 0x20 || ch === "'" || ch === '"' || ch === '&') out += '\\x' + c.toString(16).padStart(2, '0');
+    else if (c === 0x2028 || c === 0x2029) out += uEscape(c);
+    else out += ch;
+  }
+  return out;
+}
+
+function javaPattern(fn: string, format: unknown): string {
+  if (isUndefined(format) || format === null) throw new ExpressionAbort(`${fn}: a format is required, such as "yyyy-MM-dd"`);
+  const pattern = strftimeToJava(toStr(format));
+  if (pattern === null) throw new ExpressionAbort(`${fn}: "${toStr(format)}" has an unknown strftime code`);
+  return pattern;
+}
+
+/**
+ * strtotime, as a filter or a function: parse into a zoned datetime, so the
+ * pattern needs a time of day and a zone. (Jinjava has no timezone argument.)
+ */
+export function strToTime(v: unknown, format: unknown): unknown {
+  if (v === null || isUndefined(v)) return v;
+  const pattern = javaPattern('strtotime', format);
+  if (!/[XxZzVO]/.test(pattern.replace(/'[^']*'/g, ''))) {
+    throw new ExpressionAbort(`strtotime: the format "${pattern}" has no timezone (add Z, X or z); HubSpot cannot parse it. For a date alone, use strtodate`);
+  }
+  const d = parseWithPattern(toStr(v), pattern);
+  if (!d) throw new ExpressionAbort(`strtotime: could not match "${toStr(v)}" with format "${pattern}"`);
+  return d;
+}
+
+/** strtodate, as a filter or a function: parse a date and return midnight UTC on it. */
+export function strToDate(v: unknown, format: unknown): unknown {
+  if (v === null || isUndefined(v)) return v;
+  const pattern = javaPattern('strtodate', format);
+  const d = parseWithPattern(toStr(v), pattern, 'UTC', true);
+  if (!d) throw new ExpressionAbort(`strtodate: could not match "${toStr(v)}" with format "${pattern}"`);
+  return d;
+}
+
 /** escapejson as HubSpot runs it: JSON string escaping, plus "/" and non-ASCII. */
 function escapeJson(s: string): string {
   return JSON.stringify(s).slice(1, -1).replace(/\//g, '\\/').replace(/[^\x00-\x7f]/g, (ch) => uEscape(ch.charCodeAt(0)));
@@ -506,9 +578,10 @@ export const defaultFilters: Record<string, Filter> = {
   regex_replace: (v, a, kw) => {
     const pattern = toStr(arg(a, kw, 0, 'regex', ''));
     const repl = toStr(arg(a, kw, 1, 'new', ''));
-    // Java regex syntax ((?i), \Q...\E) and Java replacements ($0, \$), as on HubSpot.
+    // RE2 regex syntax ((?i), \Q...\E, no backreferences or lookaround) and
+    // Java replacements ($0, \$), as on HubSpot.
     let re: RegExp;
-    try { re = javaRegex(pattern); } catch (e) {
+    try { re = re2Regex(pattern); } catch (e) {
       throw new ExpressionAbort(`regex_replace: "${pattern}" isn't a valid regular expression (${(e as Error).message.replace(/^Invalid regular expression: /, '')})`);
     }
     let replacer: (...args: unknown[]) => string;
@@ -528,7 +601,7 @@ export const defaultFilters: Record<string, Filter> = {
   },
   truncate: (v, a, kw) => {
     if (!isString(v)) return v;
-    return keepSafe(v, truncate(str(v), num(arg(a, kw, 0, 'length', 255)), isTruthy(arg(a, kw, 1, 'killwords', false)), toStr(arg(a, kw, 2, 'end', '...'))));
+    return keepSafe(v, truncate(str(v), num(arg(a, kw, 0, 'length', 255)), javaBool(arg(a, kw, 1, 'killwords', false)), toStr(arg(a, kw, 2, 'end', '...'))));
   },
   truncatehtml: (v, a, kw) => new SafeString(truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
   closehtml: (v) => new SafeString(closeHtml(toStr(v))),
@@ -562,7 +635,7 @@ export const defaultFilters: Record<string, Filter> = {
   forceescape: (v) => new SafeString(escapeHtml(toStr(v))),
   escape_attr: (v) => new SafeString(escapeHtml(toStr(v))),
   escapejs: (v) => escapeJs(toStr(v)),
-  escape_js: (v) => escapeJs(toStr(v)),
+  escape_js: (v) => escapeJsHex(toStr(v)),
   escapejson: (v) => escapeJson(toStr(v)),
   escape_json: (v) => escapeJson(toStr(v)),
   escape_jinjava: (v) => toStr(v).replace(/\{/g, '&lbrace;').replace(/\}/g, '&rbrace;'),
@@ -574,9 +647,11 @@ export const defaultFilters: Record<string, Filter> = {
   escape_url: (v) => encodeURIComponent(fixSurrogates(toStr(v))),
   urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
   xmlattr: (v, a, kw, ctx) => {
-    const autospace = isTruthy(arg(a, kw, 0, 'autospace', true));
+    const autospace = javaBool(arg(a, kw, 0, 'autospace', true));
     if (!isDict(v)) return v;
     // Jinjava keeps null values (as "") and joins attributes with newlines.
+    // (A HubSpot page then shows spaces inside a complete element such as
+    // <div ...></div>, because HubSpot rewrites the page's HTML.)
     // A key that isn't a valid attribute name would let data inject markup into
     // the (safe) result, so it is dropped with a warning.
     const parts: string[] = [];
@@ -675,7 +750,8 @@ export const defaultFilters: Record<string, Filter> = {
   count: (v) => length(v),
   first: (v) => { const l = toList(v); return l.length ? l[0] : undef('first'); },
   last: (v) => { const l = toList(v); return l.length ? l[l.length - 1] : undef('last'); },
-  list: (v) => (isString(v) ? str(v).split('') : [...toList(v)]),
+  // A dict, number or other single value becomes a one-item list, as in Jinjava.
+  list: (v) => (isString(v) ? str(v).split('') : v === null || isUndefined(v) ? v : isDict(v) || typeof v === 'number' || typeof v === 'boolean' || v instanceof JDouble ? [v] : [...toList(v)]),
   join: (v, a, kw) => {
     const sep = toStr(arg(a, kw, 0, 'd', arg(a, kw, 0, 'separator', '')));
     const attr = arg(a, kw, 1, 'attribute', null);
@@ -770,8 +846,10 @@ export const defaultFilters: Record<string, Filter> = {
       return items.map((x) => { const r = getPath(x, kw.attribute); return isUndefined(r) && def !== undefined ? def : r; });
     }
     if (!a.length) return items;
-    const filterName = toStr(a[0]);
-    return items.map((x) => ctx.callFilter(filterName, x, a.slice(1), {}));
+    const name = toStr(a[0]);
+    // map('upper') applies a filter; a name that isn't a filter reads that attribute.
+    if (!ctx.env.filters.has(name)) return items.map((x) => getPath(x, name));
+    return items.map((x) => ctx.callFilter(name, x, a.slice(1), {}));
   },
   select: (v, a, _kw, ctx) => toList(v).filter((x) => applyTest(ctx, x, a[0], a.slice(1))),
   reject: (v, a, _kw, ctx) => toList(v).filter((x) => !applyTest(ctx, x, a[0], a.slice(1))),
@@ -791,8 +869,12 @@ export const defaultFilters: Record<string, Filter> = {
 
   // ---- data -------------------------------------------------------------
   default: (v, a, kw) => {
+    // Jinjava names these arguments default_value and truthy, and fails on any other name.
+    for (const k of Object.keys(kw)) {
+      if (k !== 'default_value' && k !== 'truthy') throw new ExpressionAbort(`default: there's no argument named "${k}"; write default(value, true) or default(value, truthy=true)`);
+    }
     const def = arg(a, kw, 0, 'default_value', '');
-    const boolean = isTruthy(arg(a, kw, 1, 'truthy', arg(a, kw, 1, 'boolean', false)));
+    const boolean = isTruthy(arg(a, kw, 1, 'truthy', false));
     if (boolean ? !isTruthy(v) : isUndefined(v) || v === null) return def;
     return v;
   },
@@ -829,17 +911,8 @@ export const defaultFilters: Record<string, Filter> = {
     return d ? formatStyled(d, 'datetime', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2, ctx)) : '';
   },
   unixtimestamp: (v, _a, _kw, ctx) => { const d = dateOrWarn(v, ctx, 'unixtimestamp'); return d ? d.getTime() : ''; },
-  strtotime: (v, a, kw, ctx) => {
-    const pattern = toStr(arg(a, kw, 0, 'format', ''));
-    // HubSpot parses into a zoned datetime, so the pattern must include a zone or offset.
-    if (pattern && !/[XxZzVO]/.test(pattern.replace(/'[^']*'/g, ''))) {
-      throw new ExpressionAbort(`strtotime: the format "${pattern}" has no timezone (add Z, X or z); HubSpot cannot parse it`);
-    }
-    const d = parseWithPattern(toStr(v), pattern, tz(a, kw, 1));
-    if (!d) throw new ExpressionAbort(`strtotime: could not match "${toStr(v)}" with format "${pattern}"`);
-    return d;
-  },
-  strtodate: (v, a, kw, ctx) => defaultFilters.strtotime(v, a, kw, ctx),
+  strtotime: (v, a, kw) => strToTime(v, arg(a, kw, 0, 'format', undefined)),
+  strtodate: (v, a, kw) => strToDate(v, arg(a, kw, 0, 'format', undefined)),
   plus_time: (v, a, kw, ctx) => shiftTime(v, a, kw, ctx, 'plus_time', 1),
   minus_time: (v, a, kw, ctx) => shiftTime(v, a, kw, ctx, 'minus_time', -1),
   between_times: (v, a, kw, ctx) => {

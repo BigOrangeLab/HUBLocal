@@ -46,9 +46,11 @@ export type Node =
   | { type: 'Cycle'; values: Expr[]; alias: string | null; line: number }
   | { type: 'Autoescape'; enabled: Expr | null; body: Node[]; line: number }
   | { type: 'IfChanged'; expr: Expr; body: Node[]; line: number }
+  | { type: 'Break'; line: number }
+  | { type: 'Continue'; line: number }
   | { type: 'Extension'; tag: string; args: Expr[]; kwargs: Array<[string, Expr]>; body: Node[] | null; line: number };
 
-/** `{% set x = 1 %}` targets a name; `{% set x.y = 1 %}` is not Jinja, so targets are names only. */
+/** `{% set x = 1 %}` targets a name. `{% set ns.y = 1 %}` targets an attribute of a namespace(), written "ns.y". */
 export type SetTarget = string;
 
 export interface TemplateAST {

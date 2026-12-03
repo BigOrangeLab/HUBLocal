@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@76c29a57   x ",
+  "output" : "[Ljava.lang.String;@4b24d527   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@3f3a9bea",
+  "output" : "cba [Ljava.lang.Object;@3137ab2b",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1162,4 +1162,8 @@
   "name" : "dv_regex_posix_unknown",
   "output" : "[]",
   "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value [[:foo:]] must be valid regex" ]
+}, {
+  "name" : "dv_break_call_tag",
+  "output" : "AB",
+  "errors" : [ "FATAL: Error invoking function 'w'" ]
 } ]

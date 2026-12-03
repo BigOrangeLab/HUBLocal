@@ -29,6 +29,11 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `hubdb_table_rows: no HubDB data source configured` | No database was found. | Import data, or pass `--db`. |
 | `hubdb_table_rows: Column "x" does not exist in table "y"` | The query names a column that doesn't exist. | Check `hublocal hubdb list`. |
 | `hubdb_table_rows: HubDB table "x" does not exist` | The table isn't in the local database. The function returns nothing, as on HubSpot. | `hublocal hubdb import` or `pull` it. |
+| `Unexpected character "x"` | A character HubL can't read in an expression, such as curly quotes pasted from a document, or `@`. Only that expression renders nothing. | Retype the quotes as `"` or `'`. |
+| `Filter "x" failed: ...` | The filter couldn't handle its input, for example `format_number` with a locale that doesn't exist. The expression renders nothing. | Check the filter's arguments in [filters-and-tests.md](filters-and-tests.md). |
+| `...: width 1000000 is too large (the limit is 100000)` | A width, count or precision so large that building the result would exhaust memory (Java would fail too). | Use a sensible value. |
+| `Cannot print a value that contains itself` / `nested more than 200 levels deep` | A list or dict that contains itself (other than directly, which prints `(this Collection)`), or absurdly nested data. | Print the parts you need. |
+| `Maximum render depth (50) exceeded; is a string rendering itself?` | `\|render` on a string that renders itself. | Remove the recursion. |
 | `Tag 'ifchanged' expects a variable parameter` | `{% ifchanged %}` without an argument. | Write `{% ifchanged item.group %}`. |
 
 ## Errors that stop rendering

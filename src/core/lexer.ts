@@ -6,7 +6,7 @@
 
 import { TemplateSyntaxError } from './errors.ts';
 
-export type ExprTokenType = 'name' | 'number' | 'string' | 'op';
+export type ExprTokenType = 'name' | 'number' | 'string' | 'op' | 'error';
 
 export interface ExprToken {
   type: ExprTokenType;
@@ -190,7 +190,7 @@ export function tokenize(src: string, line = 1, templateName?: string): ExprToke
         val += src[j];
         j++;
       }
-      if (j >= src.length) throw new TemplateSyntaxError('Unterminated string literal', line, templateName);
+      if (j >= src.length) { toks.push({ type: 'error', value: 'Unterminated string literal', pos: i }); break; }
       toks.push({ type: 'string', value: val, pos: i });
       i = j + 1;
       continue;
@@ -220,7 +220,10 @@ export function tokenize(src: string, line = 1, templateName?: string): ExprToke
     if (TWO_CHAR_OPS.includes(two)) { toks.push({ type: 'op', value: two, pos: i }); i += 2; continue; }
     if (ONE_CHAR_OPS.includes(c)) { toks.push({ type: 'op', value: c, pos: i }); i++; continue; }
 
-    throw new TemplateSyntaxError(`Unexpected character "${c}"`, line, templateName);
+    // An expression-level error: the parser reports it when it reaches this
+    // token, so only this expression fails (as in Jinjava), not the template.
+    toks.push({ type: 'error', value: `Unexpected character "${c}"`, pos: i });
+    break;
   }
   return toks;
 }

@@ -7,19 +7,22 @@
 
 import { isString, isUndefined, str } from './runtime.ts';
 
+/** A Date, or null if it's out of range (NaN, Infinity, beyond ±8.64e15 ms). */
+const valid = (d: Date): Date | null => (Number.isNaN(d.getTime()) ? null : d);
+
 export function toDate(v: unknown): Date | null {
-  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
-  if (typeof v === 'number') return new Date(v);
+  if (v instanceof Date) return valid(v);
+  if (typeof v === 'number') return valid(new Date(v));
   if (isString(v)) {
     const s = str(v).trim();
     if (!s) return null;
-    if (/^-?\d+$/.test(s)) return new Date(Number(s));
+    if (/^-?\d+$/.test(s)) return valid(new Date(Number(s)));
     const d = new Date(s);
     return Number.isNaN(d.getTime()) ? null : d;
   }
   if (v && typeof v === 'object' && !isUndefined(v)) {
     const o = v as Record<string, unknown>;
-    if (typeof o.timestamp === 'number') return new Date(o.timestamp);
+    if (typeof o.timestamp === 'number') return valid(new Date(o.timestamp));
   }
   return null;
 }

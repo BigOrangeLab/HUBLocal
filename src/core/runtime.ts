@@ -57,9 +57,14 @@ export function splitKwargs(args: unknown[]): { args: unknown[]; kwargs: Record<
  */
 export class JDouble {
   readonly value: number;
-  constructor(value: number) { this.value = value; }
+  /** Fixed number of decimals, for Jinjava BigDecimal results such as `round(2)` ("9.50"). */
+  readonly scale: number | undefined;
+  constructor(value: number, scale?: number) { this.value = value; this.scale = scale; }
   valueOf(): number { return this.value; }
-  toString(): string { return formatNumber(this.value) + (Number.isInteger(this.value) ? '.0' : ''); }
+  toString(): string {
+    if (this.scale !== undefined) return this.value.toFixed(this.scale);
+    return formatNumber(this.value) + (Number.isInteger(this.value) ? '.0' : '');
+  }
   toJSON(): number { return this.value; }
 }
 
@@ -135,6 +140,19 @@ function formatNumber(n: number): string {
 }
 
 /** Render a value to output text. */
+/**
+ * Objects can define how they print by implementing this method, for values
+ * that are Java objects on HubSpot (whose toString isn't the map format).
+ */
+export const TO_STRING: unique symbol = Symbol('hublocal.toString');
+
+function custom(v: unknown): string | undefined {
+  if (v && typeof v === 'object' && typeof (v as { [TO_STRING]?: unknown })[TO_STRING] === 'function') {
+    return (v as { [TO_STRING]: () => string })[TO_STRING]();
+  }
+  return undefined;
+}
+
 export function toStr(v: unknown): string {
   if (isUndefined(v) || v === null) return '';
   if (typeof v === 'string') return v;
@@ -144,6 +162,8 @@ export function toStr(v: unknown): string {
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'function') return '';
   if (v instanceof Date) return formatPyishDate(v);
+  const c = custom(v);
+  if (c !== undefined) return c;
   if (Array.isArray(v) || isDict(v) || v instanceof Map || v instanceof MapEntry) return repr(v);
   return String(v);
 }
@@ -165,6 +185,8 @@ export function repr(v: unknown): string {
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (Array.isArray(v)) return '[' + v.map(repr).join(', ') + ']';
   if (v instanceof MapEntry) return `${v.key}=${repr(v.value)}`;
+  const c = custom(v);
+  if (c !== undefined) return c;
   if (v instanceof Map) return '{' + [...v.entries()].map(([k, x]) => `${String(k)}=${repr(x)}`).join(', ') + '}';
   if (isDict(v)) return '{' + Object.entries(v).map(([k, x]) => `${k}=${repr(x)}`).join(', ') + '}';
   if (v instanceof Date) return formatPyishDate(v);

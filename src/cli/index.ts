@@ -3,7 +3,7 @@
 //
 // hublocal command-line interface.
 //
-//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--strict]
+//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--strict]
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--replace] [--type col=TYPE ...]
 //   hublocal hubdb query <table> [query] [--db FILE]
@@ -21,7 +21,7 @@ import { TemplateError } from '../core/errors.ts';
 const HELP = `hublocal — render HubL templates locally
 
 Usage:
-  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--strict]
+  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--strict]
   hublocal hubdb list [--db FILE]
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--replace] [--type col=TYPE]...
   hublocal hubdb query <table> [query] [--db FILE]
@@ -31,6 +31,8 @@ Options:
   --root DIR      Theme / design-manager root for includes (default: the template's folder)
   --db FILE       SQLite file holding local HubDB data (default: ./hublocal.sqlite)
   --context FILE  JSON file with template variables
+  --locale TAG    Your portal's language, for number and date formatting (default: en-US)
+  --currency CODE Your portal's currency, for format_currency_value (default: USD)
   --strict        Fail on the first warning
   --replace       Replace tables that already exist when importing
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
@@ -52,6 +54,8 @@ async function main(argv: string[]): Promise<void> {
       root: { type: 'string' },
       db: { type: 'string', default: 'hublocal.sqlite' },
       context: { type: 'string' },
+      locale: { type: 'string' },
+      currency: { type: 'string' },
       strict: { type: 'boolean', default: false },
       name: { type: 'string' },
       replace: { type: 'boolean', default: false },
@@ -69,7 +73,7 @@ async function main(argv: string[]): Promise<void> {
     if (!existsSync(file)) fail(`no such file: ${sub}`);
     const root = resolve(values.root ?? dirname(file));
     const hubdb = existsSync(values.db!) ? new SqliteHubDb(values.db!) : undefined;
-    const env = createHublEnvironment({ root, strict: values.strict, providers: { hubdb } });
+    const env = createHublEnvironment({ root, strict: values.strict, locale: values.locale, currency: values.currency, providers: { hubdb } });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
     if (name.startsWith('..')) fail(`template must be inside --root (${root})`);

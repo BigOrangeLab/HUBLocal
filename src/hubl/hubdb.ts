@@ -7,14 +7,89 @@
 //   hubdb_table_column(table, col)   column metadata (+ getOptionByName)
 
 import type { Environment, RenderContext } from '../core/environment.ts';
-import type { HubDbColumn, HubDbProvider, HubDbTable } from '../providers/types.ts';
-import { toStr } from '../core/runtime.ts';
+import type { HubDbColumn, HubDbOption, HubDbProvider, HubDbRow, HubDbTable } from '../providers/types.ts';
+import { toStr, TO_STRING } from '../core/runtime.ts';
+
+// ---- How HubSpot presents row values (checked on a live portal) -----------
+//
+// Providers return plain data; these views give it the shape and printed form
+// HubL sees on HubSpot:
+//   BOOLEAN      1 / 0 (numbers, not booleans)
+//   SELECT       an option that prints as {id=1, name='alpha', order=0, label='Alpha'}
+//   MULTISELECT  a list of those, or none when empty
+//   LOCATION     {lat, lon, type}, printed as {lat=42.36, lon=-71.06}
+//   FOREIGN_ID   a list of the referenced rows (presented the same way)
+//   hs_child_table_id  0 when there is no child table
+
+const quoteStr = (v: unknown) => (typeof v === 'string' ? `'${v}'` : toStr(v));
+
+function optionView(o: HubDbOption) {
+  const id = /^\d+$/.test(String(o.id)) ? Number(o.id) : o.id;
+  return {
+    id, name: o.name, label: o.label, type: 'option', order: o.order,
+    [TO_STRING]: () => `{id=${id}, name=${quoteStr(o.name)}, order=${o.order}, label=${quoteStr(o.label)}}`,
+  };
+}
+
+function locationView(v: { lat: number; long?: number; lon?: number }) {
+  const lon = v.lon ?? v.long;
+  return { lat: v.lat, lon, type: 'location', [TO_STRING]: () => `{lat=${toStr(v.lat)}, lon=${toStr(lon)}}` };
+}
+
+type TableLookup = (id: number) => HubDbTable | null;
+
+function valueView(c: HubDbColumn, v: unknown, tables: TableLookup): unknown {
+  if (v === null || v === undefined) return null;
+  switch (c.type) {
+    case 'BOOLEAN': return v === true || v === 1 || v === '1' ? 1 : 0;
+    case 'SELECT': return typeof v === 'object' ? optionView(v as HubDbOption) : v;
+    case 'MULTISELECT': return Array.isArray(v) && v.length ? v.map((o) => optionView(o as HubDbOption)) : null;
+    case 'LOCATION': return typeof v === 'object' ? locationView(v as { lat: number; long?: number }) : v;
+    case 'FOREIGN_ID': {
+      if (!Array.isArray(v)) return v;
+      const ft = c.foreignTableId ? tables(c.foreignTableId) : null;
+      return v.map((r) => (ft && r && typeof r === 'object' && 'hs_id' in r ? rowView(r as HubDbRow, ft, tables) : r));
+    }
+    default: return v;
+  }
+}
+
+export function rowView(row: HubDbRow, table: HubDbTable, tables: TableLookup): Record<string, unknown> {
+  const view: Record<string, unknown> = { ...row, hs_child_table_id: row.hs_child_table_id ?? 0 };
+  for (const c of table.columns) {
+    if (c.type === 'FOREIGN_ID') {
+      // Keep foreign rows lazy, as the provider does.
+      let cache: unknown;
+      let done = false;
+      Object.defineProperty(view, c.name, {
+        enumerable: true,
+        get: () => {
+          if (!done) { cache = valueView(c, row[c.name], tables); done = true; }
+          return cache;
+        },
+      });
+    } else view[c.name] = valueView(c, row[c.name], tables);
+  }
+  return view;
+}
+
+/** What HubSpot returns from hubdb_table_row for a row that doesn't exist: an empty, truthy row. */
+function missingRow(table: HubDbTable): Record<string | symbol, unknown> {
+  const view: Record<string | symbol, unknown> = { hs_id: 0, hs_path: null, hs_name: null, hs_child_table_id: 0, hs_created_at: null, hs_updated_at: null };
+  for (const c of table.columns) view[c.name] = null;
+  view[TO_STRING] = () => '{id=0}';
+  return view;
+}
 
 function columnView(c: HubDbColumn) {
   return {
     ...c,
+    options: c.options?.map(optionView),
     foreign_table_id: c.foreignTableId ?? null,
-    getOptionByName: (name: unknown) => c.options?.find((o) => o.name === toStr(name)) ?? null,
+    getOptionByName: (name: unknown) => {
+      const o = c.options?.find((x) => x.name === toStr(name));
+      return o ? optionView(o) : null;
+    },
   };
 }
 
@@ -44,11 +119,35 @@ export function registerHubDb(env: Environment, provider: HubDbProvider | undefi
     }
   };
 
+  const lookup = (p: HubDbProvider): TableLookup => {
+    const seen = new Map<number, HubDbTable | null>();
+    return (id) => {
+      if (!seen.has(id)) seen.set(id, p.getTable(id));
+      return seen.get(id)!;
+    };
+  };
+
   env.addGlobal('hubdb_table_rows', function (this: RenderContext, table: unknown, query?: unknown) {
-    return guard(this, 'hubdb_table_rows', [] as unknown[], (p) => p.getRows(toStr(table), query === undefined ? '' : toStr(query)));
+    return guard(this, 'hubdb_table_rows', [] as unknown[], (p) => {
+      const t = p.getTable(toStr(table));
+      if (!t) {
+        // HubSpot returns nothing at all here (not an empty list).
+        this.warn(`hubdb_table_rows: HubDB table "${toStr(table)}" does not exist`);
+        return null;
+      }
+      const tables = lookup(p);
+      return p.getRows(t.id, query === undefined ? '' : toStr(query)).map((r) => rowView(r, t, tables));
+    });
   });
   env.addGlobal('hubdb_table_row', function (this: RenderContext, table: unknown, rowId: unknown) {
-    return guard(this, 'hubdb_table_row', null as unknown, (p) => p.getRow(toStr(table), toStr(rowId)));
+    return guard(this, 'hubdb_table_row', null as unknown, (p) => {
+      const t = p.getTable(toStr(table));
+      if (!t) throw new Error(`HubDB table "${toStr(table)}" does not exist`);
+      const r = p.getRow(t.id, toStr(rowId));
+      if (r) return rowView(r, t, lookup(p));
+      this.warn(`hubdb_table_row: no row ${toStr(rowId)} in table "${t.name}". HubSpot returns an empty row (hs_id 0) that is still truthy; test row.hs_id instead`);
+      return missingRow(t);
+    });
   });
   env.addGlobal('hubdb_table', function (this: RenderContext, table: unknown) {
     return guard(this, 'hubdb_table', null as unknown, (p) => {

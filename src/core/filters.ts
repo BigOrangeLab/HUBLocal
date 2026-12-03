@@ -9,7 +9,7 @@ import type { Filter, RenderContext } from './environment.ts';
 import {
   SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
   compare, looseEquals, contains, dictKeys, dictGet, escapeHtml, pyFormat, isTruthy, Undefined, undef,
-  dbl, isFloat, JDouble,
+  dbl, isFloat, isNum, JDouble,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
 import { toDate, strftime, formatStyled, parseWithPattern, addTime, diffTime } from './dates.ts';
@@ -77,6 +77,8 @@ function unescapeHtml(s: string): string {
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 
 /** Truncate visible text in HTML to `len` characters, closing any tags left open. */
+const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dd', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
+
 export function truncateHtml(html: string, len: number, end = '...', breakword = false): string {
   const tokens = html.match(/<[^>]*>|[^<]+/g) ?? [];
   const open: string[] = [];
@@ -88,6 +90,9 @@ export function truncateHtml(html: string, len: number, end = '...', breakword =
       const m = /^<\s*(\/)?\s*([a-zA-Z0-9-]+)/.exec(t);
       if (m) {
         const name = m[2].toLowerCase();
+        // Jinjava re-serialises truncated HTML with jsoup, which puts top-level
+        // block elements on their own lines. (Nested indentation isn't emulated.)
+        if (!m[1] && open.length === 0 && out !== '' && BLOCK_TAGS.has(name)) out += '\n';
         if (m[1]) { const idx = open.lastIndexOf(name); if (idx >= 0) open.splice(idx, 1); }
         else if (!VOID_TAGS.has(name) && !t.endsWith('/>')) open.push(name);
       }
@@ -140,11 +145,19 @@ function escapeXml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
-/** Jinjava 2.8's escapejs: quotes and backslashes, control characters, and non-ASCII as \uXXXX. */
+const uEscape = (c: number) => '\\u' + c.toString(16).toUpperCase().padStart(4, '0');
+
+/**
+ * escapejs as HubSpot runs it: quotes and backslashes, control characters,
+ * non-ASCII, and the HTML-significant < > & ' as \uXXXX. (Open-source Jinjava
+ * 2.8.3 leaves < > & ' alone; HubSpot doesn't.) Works on UTF-16 code units, as
+ * Java does, so characters outside the BMP become surrogate pairs.
+ */
 function escapeJs(s: string): string {
   let out = '';
-  for (const ch of s) {
-    const c = ch.charCodeAt(0);
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    const c = s.charCodeAt(i);
     if (ch === '"') out += '\\"';
     else if (ch === '\\') out += '\\\\';
     else if (ch === '\n') out += '\\n';
@@ -152,10 +165,15 @@ function escapeJs(s: string): string {
     else if (ch === '\r') out += '\\r';
     else if (ch === '\b') out += '\\b';
     else if (ch === '\f') out += '\\f';
-    else if (c < 32 || c > 0x7f) out += '\\u' + c.toString(16).toUpperCase().padStart(4, '0');
+    else if (c < 32 || c > 0x7f || ch === '<' || ch === '>' || ch === '&' || ch === "'") out += uEscape(c);
     else out += ch;
   }
   return out;
+}
+
+/** escapejson as HubSpot runs it: JSON string escaping, plus "/" and non-ASCII. */
+function escapeJson(s: string): string {
+  return JSON.stringify(s).slice(1, -1).replace(/\//g, '\\/').replace(/[^\x00-\x7f]/g, (ch) => uEscape(ch.charCodeAt(0)));
 }
 
 function urlize(s: string, trimLen?: number, nofollow = false, target?: string): string {
@@ -222,14 +240,51 @@ function applyTest(ctx: RenderContext, item: unknown, testName: unknown, testArg
   return ctx.callTest(toStr(testName), item, testArgs);
 }
 
-function tz(args: Args, kw: Kw, i: number): string {
-  const t = arg(args, kw, i, 'timezone', 'UTC') ?? arg(args, kw, i, 'tz', 'UTC');
-  const s = toStr(t) || 'UTC';
+/** The time zone argument, or undefined when none is given (callers then use UTC). */
+function tz(args: Args, kw: Kw, i: number): string | undefined {
+  const s = toStr(arg(args, kw, i, 'timezone', null) ?? arg(args, kw, i, 'tz', null));
+  if (!s) return undefined;
   try { new Intl.DateTimeFormat('en-US', { timeZone: s }); return s; } catch { return 'UTC'; }
 }
 
-function locale(args: Args, kw: Kw, i: number): string {
-  return (toStr(arg(args, kw, i, 'locale', 'en-US')) || 'en-US').replace('_', '-');
+/** The environment's locale (HubSpot uses the portal's or page's language), as a BCP 47 tag. */
+function defaultLocale(ctx: RenderContext): string {
+  return (ctx.env.options.locale ?? 'en-US').replace(/_/g, '-');
+}
+
+function locale(args: Args, kw: Kw, i: number, ctx: RenderContext): string {
+  return (toStr(arg(args, kw, i, 'locale', null)) || defaultLocale(ctx)).replace(/_/g, '-');
+}
+
+/**
+ * Parse a number the way Java's NumberFormat does for a locale, as Jinjava's
+ * int and float filters do: grouping separators are skipped, the locale's
+ * decimal separator is the decimal point, and the whole string must parse
+ * (otherwise NaN). So "1.5" is 15 in de-DE and "1,5" is 1.5.
+ */
+export function parseLocaleNumber(s: string, loc: string): number {
+  let group = ',';
+  let decimal = '.';
+  try {
+    for (const part of new Intl.NumberFormat(loc).formatToParts(1234567.5)) {
+      if (part.type === 'group') group = part.value;
+      else if (part.type === 'decimal') decimal = part.value;
+    }
+  } catch { /* unknown locale: keep the defaults */ }
+  const isGroup = (c: string) => c === group || (/\s/.test(group) && /[\s\u00a0\u202f]/.test(c));
+  let out = '';
+  let i = 0;
+  if (s[0] === '-') { out = '-'; i = 1; }
+  let seenDigit = false;
+  let seenDecimal = false;
+  for (; i < s.length; i++) {
+    const c = s[i];
+    if (c >= '0' && c <= '9') { out += c; seenDigit = true; }
+    else if (c === decimal && !seenDecimal) { out += '.'; seenDecimal = true; }
+    else if (isGroup(c) && !seenDecimal && seenDigit) continue;
+    else return NaN;
+  }
+  return seenDigit ? Number(out) : NaN;
 }
 
 function dateOrWarn(v: unknown, ctx: RenderContext, filter: string): Date | null {
@@ -342,8 +397,8 @@ export const defaultFilters: Record<string, Filter> = {
   escape_attr: (v) => new SafeString(escapeHtml(toStr(v))),
   escapejs: (v) => escapeJs(toStr(v)),
   escape_js: (v) => escapeJs(toStr(v)),
-  escapejson: (v) => JSON.stringify(toStr(v)).slice(1, -1).replace(/\//g, '\\/'),
-  escape_json: (v) => JSON.stringify(toStr(v)).slice(1, -1).replace(/\//g, '\\/'),
+  escapejson: (v) => escapeJson(toStr(v)),
+  escape_json: (v) => escapeJson(toStr(v)),
   escape_jinjava: (v) => toStr(v).replace(/\{/g, '&lbrace;').replace(/\}/g, '&rbrace;'),
   unescape_html: (v) => unescapeHtml(toStr(v)),
   urlencode: (v) => {
@@ -361,22 +416,29 @@ export const defaultFilters: Record<string, Filter> = {
   },
 
   // ---- numbers ----------------------------------------------------------
-  int: (v, a, kw) => {
+  int: (v, a, kw, ctx) => {
     const def = num(arg(a, kw, 0, 'default', 0));
-    if (typeof v === 'number') return Math.trunc(v);
+    if (isNum(v)) return Math.trunc(num(v));
     const s = toStr(v).trim();
     const base = num(arg(a, kw, 1, 'base', 10), 10);
     if (base !== 10) { const n = parseInt(s, base); return Number.isNaN(n) ? def : n; }
-    const n = Number(s);
-    return s === '' || Number.isNaN(n) ? def : Math.trunc(n);
+    const n = parseLocaleNumber(s, defaultLocale(ctx));
+    return Number.isNaN(n) ? def : Math.trunc(n);
   },
-  float: (v, a, kw) => {
+  float: (v, a, kw, ctx) => {
     const def = num(arg(a, kw, 0, 'default', 0));
-    const n = toNumber(v);
+    if (isNum(v)) return dbl(num(v));
+    if (v === null || isUndefined(v)) return dbl(def);
+    const n = parseLocaleNumber(toStr(v), defaultLocale(ctx));
     return dbl(Number.isNaN(n) ? def : n);
   },
   abs: (v) => (isFloat(v) ? dbl(Math.abs(num(v))) : Math.abs(num(v))),
-  round: (v, a, kw) => roundTo(num(v), num(arg(a, kw, 0, 'precision', 0)), toStr(arg(a, kw, 1, 'method', 'common'))),
+  round: (v, a, kw) => {
+    // Jinjava returns a BigDecimal with the requested scale: 9.5|round(2) is "9.50", 2.5|round is "3".
+    const precision = Math.max(0, Math.trunc(num(arg(a, kw, 0, 'precision', 0))));
+    const r = roundTo(num(v), precision, toStr(arg(a, kw, 1, 'method', 'common')));
+    return precision === 0 ? r : new JDouble(r, precision);
+  },
   add: (v, a, kw) => num(v) + num(arg(a, kw, 0, 'addend', 0)),
   multiply: (v, a, kw) => {
     const m = arg(a, kw, 0, 'multiplier', 1);
@@ -402,17 +464,20 @@ export const defaultFilters: Record<string, Filter> = {
     return dbl(n === 2 ? Math.sqrt(num(v)) : Math.round(num(v) ** (1 / n) * 1e12) / 1e12);
   },
   filesizeformat: (v, a, kw) => filesizeformat(v, isTruthy(arg(a, kw, 0, 'binary', false))),
-  format_number: (v, a, kw) => {
-    const loc = locale(a, kw, 0);
+  format_number: (v, a, kw, ctx) => {
+    const loc = locale(a, kw, 0, ctx);
     const maxDp = has(a, kw, 1, 'max_decimal_precision') ? num(arg(a, kw, 1, 'max_decimal_precision', 3)) : 3;
     return new Intl.NumberFormat(loc, { maximumFractionDigits: maxDp }).format(num(v));
   },
-  format_currency_value: (v, a, kw) => {
-    const loc = locale(a, kw, 0);
-    const currency = toStr(arg(a, kw, 1, 'currency', 'USD')) || 'USD';
+  format_currency_value: (v, a, kw, ctx) => {
+    // HubSpot reads only keyword arguments here; positional ones are ignored.
+    if (a.length) ctx.warn('format_currency_value ignores positional arguments on HubSpot; use locale=..., currency=..., maxDecimalDigits=..., minDecimalDigits=...');
+    const loc = (toStr(kw.locale) || defaultLocale(ctx)).replace(/_/g, '-');
+    const currency = toStr(kw.currency) || ctx.env.options.currency || 'USD';
     const opts: Intl.NumberFormatOptions = { style: 'currency', currency };
-    if (has(a, kw, 2, 'max_decimal_digits')) opts.maximumFractionDigits = num(arg(a, kw, 2, 'max_decimal_digits', 2));
-    if (has(a, kw, 3, 'min_decimal_digits')) opts.minimumFractionDigits = num(arg(a, kw, 3, 'min_decimal_digits', 2));
+    if (kw.maxDecimalDigits !== undefined) opts.maximumFractionDigits = num(kw.maxDecimalDigits);
+    if (kw.minDecimalDigits !== undefined) opts.minimumFractionDigits = num(kw.minDecimalDigits);
+    if (opts.maximumFractionDigits !== undefined && opts.minimumFractionDigits === undefined) opts.minimumFractionDigits = Math.min(2, opts.maximumFractionDigits);
     try { return new Intl.NumberFormat(loc, opts).format(num(v)).replace(/\u00a0/g, ' '); } catch { return toStr(v); }
   },
   bool: (v) => {
@@ -561,19 +626,19 @@ export const defaultFilters: Record<string, Filter> = {
   datetimeformat: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'datetimeformat');
     if (!d) return '';
-    return strftime(d, toStr(arg(a, kw, 0, 'format', '%H:%M / %d-%m-%Y')), tz(a, kw, 1), locale(a, kw, 2));
+    return strftime(d, toStr(arg(a, kw, 0, 'format', '%H:%M / %d-%m-%Y')), tz(a, kw, 1), locale(a, kw, 2, ctx));
   },
   format_date: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'format_date');
-    return d ? formatStyled(d, 'date', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2)) : '';
+    return d ? formatStyled(d, 'date', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2, ctx)) : '';
   },
   format_time: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'format_time');
-    return d ? formatStyled(d, 'time', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2)) : '';
+    return d ? formatStyled(d, 'time', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2, ctx)) : '';
   },
   format_datetime: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'format_datetime');
-    return d ? formatStyled(d, 'datetime', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2)) : '';
+    return d ? formatStyled(d, 'datetime', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2, ctx)) : '';
   },
   unixtimestamp: (v, _a, _kw, ctx) => { const d = dateOrWarn(v, ctx, 'unixtimestamp'); return d ? d.getTime() : ''; },
   strtotime: (v, a, kw, ctx) => {

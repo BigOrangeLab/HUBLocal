@@ -12,7 +12,7 @@ import {
 import { defaultFilters } from './filters.ts';
 import { defaultTests } from './tests.ts';
 import { defaultGlobals } from './globals.ts';
-import type { Loader } from './loader.ts';
+import { joinTemplatePath, type Loader } from './loader.ts';
 
 export type Filter = (value: unknown, args: unknown[], kwargs: Record<string, unknown>, ctx: RenderContext) => unknown;
 export type Test = (value: unknown, args: unknown[], ctx: RenderContext) => boolean;
@@ -40,6 +40,14 @@ export interface EnvironmentOptions {
   strict?: boolean;
   /** Maximum include/macro recursion depth. */
   maxDepth?: number;
+  /**
+   * Locale for number and date formatting and for parsing numbers in |int and
+   * |float, as a BCP 47 tag ("en-US", "de-DE"). HubSpot uses the portal's or
+   * page's language. Default "en-US".
+   */
+  locale?: string;
+  /** Default currency code for format_currency_value. HubSpot uses the portal's currency. Default "USD". */
+  currency?: string;
 }
 
 export class Scope {
@@ -152,6 +160,12 @@ export class RenderContext {
   }
 }
 
+/** Thrown when a template HubSpot can't render at all is reached; see TemplateAST.fatal. */
+class PageFatal extends Error {
+  readonly ast: TemplateAST;
+  constructor(ast: TemplateAST) { super(`Template ${ast.name} has a page-fatal error`); this.ast = ast; }
+}
+
 export class Renderer {
   readonly ctx: RenderContext;
   constructor(ctx: RenderContext) { this.ctx = ctx; }
@@ -167,6 +181,7 @@ export class Renderer {
   // ---- templates & inheritance ------------------------------------------
 
   renderTemplate(ast: TemplateAST, out: string[]): void {
+    if (ast.fatal) throw new PageFatal(ast);
     const prevTemplate = this.ctx.template;
     this.ctx.template = ast.name;
     try {
@@ -318,10 +333,16 @@ export class Renderer {
           }
         }
         if (!ast) {
-          if (!n.ignoreMissing) this.ctx.warn(`Template not found: "${names.join('", "')}"`);
+          if (!n.ignoreMissing) {
+            // HubSpot leaves a comment in the page where the include would be.
+            const path = joinTemplatePath(names[0], this.ctx.template)[0];
+            out.push(`<!-- Missing Template at Path: '${path}' -->`);
+            this.ctx.warn(`Template not found: "${names.join('", "')}" (resolved to "${path}"). Bare paths start at the root; use "./" for a path relative to this template.`);
+          }
           return;
         }
-        const scope = n.withContext ? this.scope.child() : new Scope();
+        // An include shares the caller's scope, so its {% set %}s are visible afterwards.
+        const scope = n.withContext ? this.scope : new Scope();
         const prevBlocks = this.ctx.blocks;
         this.ctx.blocks = new Map();
         try {
@@ -697,7 +718,17 @@ export class Template {
     const ctx = new RenderContext(this.env, this.ast.name, new Scope(null, vars));
     setup?.(ctx);
     const out: string[] = [];
-    new Renderer(ctx).renderTemplate(this.ast, out);
+    try {
+      new Renderer(ctx).renderTemplate(this.ast, out);
+    } catch (e) {
+      if (!(e instanceof PageFatal)) throw e;
+      // HubSpot serves an empty page for these, so we render nothing too.
+      for (const f of e.ast.fatal ?? []) {
+        ctx.template = e.ast.name;
+        ctx.warn(`${f.message}. HubSpot renders nothing at all for a page with this error`, f.line);
+      }
+      return { output: '', warnings: ctx.warnings, extras: ctx.extras };
+    }
     return { output: out.join(''), warnings: ctx.warnings, extras: ctx.extras };
   }
 }

@@ -1,0 +1,48 @@
+{
+ "id": "6464393927",
+ "name": "hublocal_conf_tags",
+ "label": "hublocal conformance tags",
+ "columns": [
+  {
+   "name": "title",
+   "label": "Title",
+   "id": "1",
+   "archived": false,
+   "limit": 10000,
+   "type": "TEXT"
+  }
+ ],
+ "published": true,
+ "columnCount": 1,
+ "cosObjectType": "HUBDB_TABLE",
+ "archived": false,
+ "rowCount": 2,
+ "useForPages": false,
+ "allowChildTables": false,
+ "enableChildTablePages": false,
+ "crmObjectTypeId": 0,
+ "dynamicMetaTags": {},
+ "allowPublicApiAccess": false,
+ "rows": [
+  {
+   "id": "440397603548",
+   "path": null,
+   "name": null,
+   "values": {
+    "title": "Red"
+   },
+   "isSoftEditable": false,
+   "childTableId": "0"
+  },
+  {
+   "id": "440397603549",
+   "path": null,
+   "name": null,
+   "values": {
+    "title": "Blue"
+   },
+   "isSoftEditable": false,
+   "childTableId": "0"
+  }
+ ]
+}

@@ -396,6 +396,17 @@ export class Parser {
     }
   }
 
+  /** Errors that blank the whole page on HubSpot; see TemplateAST.fatal. */
+  readonly fatal: Array<{ message: string; line: number }> = [];
+
+  /** Like safe(), but a syntax error is recorded as page-fatal instead of becoming an Error node. */
+  fatalOnError(fn: () => Expr, line: number): Expr {
+    const e = this.safe(fn);
+    if (e.type !== 'Error') return e;
+    this.fatal.push({ message: e.message, line });
+    return { type: 'Literal', value: null };
+  }
+
   /** Does a tag name match one of the end names? Accepts both `endfor` and `end_for`. */
   static matches(name: string, wanted: string[]): string | undefined {
     for (const w of wanted) {
@@ -504,11 +515,12 @@ export class Parser {
         const value = this.safe(() => {
           const e = p.parseTupleOrExpr();
           p.expectEnd();
-          if (targets.length > 1 && (e.type !== 'Tuple' || e.items.length !== targets.length)) {
-            p.err(`"set" declares ${targets.length} variables but assigns ${e.type === 'Tuple' ? e.items.length : 1} value(s)`);
-          }
           return e;
         });
+        if (targets.length > 1 && value.type !== 'Error' && (value.type !== 'Tuple' || value.items.length !== targets.length)) {
+          this.fatalOnError(() => p.err(`"set" declares ${targets.length} variables but assigns ${value.type === 'Tuple' ? value.items.length : 1} value(s)`), line);
+          return { type: 'Set', targets, value: { type: 'Literal', value: null }, line };
+        }
         return { type: 'Set', targets, value, line };
       }
 
@@ -607,12 +619,13 @@ export class Parser {
 
       case 'ifchanged': {
         // Jinjava's ifchanged watches a variable: {% ifchanged item.category %}
-        const expr = this.safe(() => {
-          if (p.atEnd()) p.err("Tag 'ifchanged' expects a variable parameter");
-          const e = p.parseExpr();
-          p.expectEnd();
-          return e;
-        });
+        const expr = p.atEnd()
+          ? this.fatalOnError(() => p.err("Tag 'ifchanged' expects a variable parameter"), line)
+          : this.safe(() => {
+            const e = p.parseExpr();
+            p.expectEnd();
+            return e;
+          });
         const r = this.parseBody(['endifchanged'], line, 'ifchanged');
         return { type: 'IfChanged', expr, body: r.body, line };
       }
@@ -636,5 +649,5 @@ export function parse(src: string, name = '<string>', opts: ParseOptions = {}): 
   const segs = lex(src, opts, name);
   const parser = new Parser(segs, name, opts.extensionTags);
   const { body } = parser.parseBody([]);
-  return { name, body };
+  return parser.fatal.length ? { name, body, fatal: parser.fatal } : { name, body };
 }

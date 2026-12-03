@@ -34,10 +34,17 @@ describe('escaping', () => {
 describe('numbers', () => {
   test('int / float', () => assert.equal(r('{{ "42"|int }} {{ "x"|int(7) }} {{ "1.5"|float + 1 }}'), '42 7 2.5'));
   test('round', () => assert.equal(r('{{ 2.5|round }} {{ 3.14159|round(2) }} {{ 2.1|round(0, "ceil") }}'), '3 3.14 3'));
+  test('round keeps the requested scale, like a BigDecimal', () => assert.equal(r('{{ 9.5|round(2) }} {{ 0|round(2) }} {{ 9.5|round(2) + 1 }}'), '9.50 0.00 10.5'));
   test('HubL math filters', () => assert.equal(r('{{ 5|add(3) }} {{ 4|multiply(2.5) }} {{ 9|divide(3) }} {{ 5|divide(2) }} {{ 10|divisible(5) }}'), '8 10.0 3 3 true'));
   test('filesizeformat', () => assert.equal(r('{{ 1500|filesizeformat }} {{ 2048|filesizeformat(true) }}'), '1.5 KB 2.0 KiB'));
   test('format_number', () => assert.equal(r('{{ 1234567.891|format_number }}'), '1,234,567.891'));
-  test('format_currency_value', () => assert.equal(r('{{ 1234.5|format_currency_value("en-US", "USD") }}'), '$1,234.50'));
+  test('format_currency_value reads keyword arguments only, as on HubSpot', () => {
+    assert.equal(r('{{ 1234.5|format_currency_value }}'), '$1,234.50');
+    assert.equal(r('{{ 1234.5|format_currency_value(locale="de-DE", currency="EUR", maxDecimalDigits=1) }}'), '1.234,5 €');
+    const res = env.fromString('{{ 1234.5|format_currency_value("de-DE", "EUR") }}').renderWithDetails();
+    assert.equal(res.output, '$1,234.50');
+    assert.match(res.warnings[0].message, /ignores positional arguments/);
+  });
 });
 
 describe('sequences', () => {
@@ -90,4 +97,31 @@ describe('dates', () => {
     assert.match(res.warnings[0].message, /no timezone/);
   });
   test('between_times', () => assert.equal(r('{{ a|between_times(b, "days") }}', { a: ts, b: ts + 3 * 86400000 }), '3'));
+});
+
+describe('locale', () => {
+  const de = new Environment({ locale: 'de-DE', currency: 'EUR' });
+  const d = (src: string, vars: Record<string, unknown> = {}) => de.renderString(src, vars);
+  test('int and float parse with the locale, like Java NumberFormat', () => {
+    assert.equal(r('{{ "1,234.5"|float }} {{ "3.9"|int }} {{ "1.5x"|float(7) }}'), '1234.5 3 7.0');
+    assert.equal(d('{{ "1.5"|float }} {{ "1,5"|float }} {{ "1.234,5"|float }} {{ "3.9"|int }}'), '15.0 1.5 1234.5 39');
+  });
+  test('numbers, currency and dates default to the locale', () => {
+    assert.equal(d('{{ 1234.5|format_number }}|{{ 1234.5|format_number("en-US") }}|{{ 1234.5|format_currency_value }}'), '1.234,5|1,234.5|1.234,50 €');
+    assert.equal(d('{{ t|format_date("long") }}|{{ t|datetimeformat("%B") }}|{{ t|format_date("long", "UTC", "en-US") }}', { t: 1796317509000 }), '3. Dezember 2026|Dezember|December 3, 2026');
+  });
+  test('with no time zone given, "z" prints Z (ZoneOffset.UTC)', () => {
+    assert.equal(r('{{ t|format_datetime("HH:mm z") }}|{{ t|format_datetime("HH:mm z", "UTC") }}', { t: 1796317509000 }), '17:05 Z|17:05 UTC');
+  });
+});
+
+describe('escaping as HubSpot does it', () => {
+  test('escapejs escapes HTML-significant characters and non-ASCII', () => {
+    assert.equal(r(`{{ "<a href='x'>&é" |escapejs }}`), '\\u003Ca href=\\u0027x\\u0027\\u003E\\u0026\\u00E9');
+    assert.equal(r('{{ "😀"|escapejs }}'), '\\uD83D\\uDE00');
+  });
+  test('escapejson escapes slashes and non-ASCII only', () => assert.equal(r(`{{ "<a>/é'"|escapejson }}`), "<a>\\/\\u00E9'"));
+  test('truncatehtml puts top-level blocks on their own lines', () => {
+    assert.equal(r('{{ "<p>Hello</p><p>World again</p>"|truncatehtml(8) }}'), '<p>Hello</p>\n<p>...</p>');
+  });
 });

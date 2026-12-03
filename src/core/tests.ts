@@ -11,8 +11,9 @@ import {
 const num = (v: unknown) => toNumber(v);
 
 export const defaultTests: Record<string, Test> = {
-  defined: (v) => !isUndefined(v),
-  undefined: (v) => isUndefined(v),
+  // Jinjava treats a null value the same as a missing one.
+  defined: (v) => !isUndefined(v) && v !== null,
+  undefined: (v) => isUndefined(v) || v === null,
   none: (v) => v === null,
   null: (v) => v === null,
   number: (v) => typeof v === 'number',

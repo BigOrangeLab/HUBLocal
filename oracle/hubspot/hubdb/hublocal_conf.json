@@ -1,0 +1,254 @@
+{
+ "id": "6464718585",
+ "name": "hublocal_conf",
+ "label": "hublocal conformance",
+ "columns": [
+  {
+   "name": "title",
+   "label": "Title",
+   "id": "1",
+   "archived": false,
+   "limit": 10000,
+   "type": "TEXT"
+  },
+  {
+   "name": "num",
+   "label": "Num",
+   "id": "2",
+   "archived": false,
+   "type": "NUMBER"
+  },
+  {
+   "name": "price",
+   "label": "Price",
+   "id": "3",
+   "archived": false,
+   "type": "CURRENCY"
+  },
+  {
+   "name": "flag",
+   "label": "Flag",
+   "id": "4",
+   "archived": false,
+   "type": "BOOLEAN"
+  },
+  {
+   "name": "choice",
+   "label": "Choice",
+   "id": "5",
+   "archived": false,
+   "options": [
+    {
+     "id": "1",
+     "name": "alpha",
+     "label": "Alpha",
+     "type": "option",
+     "order": 0
+    },
+    {
+     "id": "2",
+     "name": "beta",
+     "label": "Beta",
+     "type": "option",
+     "order": 1
+    }
+   ],
+   "type": "SELECT",
+   "optionCount": 2
+  },
+  {
+   "name": "multi",
+   "label": "Multi",
+   "id": "6",
+   "archived": false,
+   "options": [
+    {
+     "id": "1",
+     "name": "x",
+     "label": "X",
+     "type": "option",
+     "order": 0
+    },
+    {
+     "id": "2",
+     "name": "y",
+     "label": "Y",
+     "type": "option",
+     "order": 1
+    }
+   ],
+   "type": "MULTISELECT",
+   "optionCount": 2
+  },
+  {
+   "name": "when",
+   "label": "When",
+   "id": "7",
+   "archived": false,
+   "type": "DATE"
+  },
+  {
+   "name": "at",
+   "label": "At",
+   "id": "8",
+   "archived": false,
+   "type": "DATETIME"
+  },
+  {
+   "name": "body",
+   "label": "Body",
+   "id": "9",
+   "archived": false,
+   "limit": 65000,
+   "type": "RICHTEXT"
+  },
+  {
+   "name": "place",
+   "label": "Place",
+   "id": "10",
+   "archived": false,
+   "type": "LOCATION"
+  },
+  {
+   "name": "tags",
+   "label": "Tags",
+   "id": "11",
+   "archived": false,
+   "foreignTableId": 6464393927,
+   "foreignColumnId": 1,
+   "foreignIds": [
+    {
+     "id": "440397603548",
+     "name": "Red",
+     "type": "foreignid"
+    },
+    {
+     "id": "440397603549",
+     "name": "Blue",
+     "type": "foreignid"
+    }
+   ],
+   "foreignIdsById": {
+    "440397603548": {
+     "id": "440397603548",
+     "name": "Red",
+     "type": "foreignid"
+    },
+    "440397603549": {
+     "id": "440397603549",
+     "name": "Blue",
+     "type": "foreignid"
+    }
+   },
+   "type": "FOREIGN_ID",
+   "foreignIdsByName": {
+    "Red": {
+     "id": "440397603548",
+     "name": "Red",
+     "type": "foreignid"
+    },
+    "Blue": {
+     "id": "440397603549",
+     "name": "Blue",
+     "type": "foreignid"
+    }
+   }
+  }
+ ],
+ "published": true,
+ "columnCount": 11,
+ "cosObjectType": "HUBDB_TABLE",
+ "archived": false,
+ "rowCount": 2,
+ "useForPages": true,
+ "allowChildTables": false,
+ "enableChildTablePages": false,
+ "crmObjectTypeId": 0,
+ "dynamicMetaTags": {},
+ "allowPublicApiAccess": false,
+ "rows": [
+  {
+   "id": "440413342415",
+   "path": "first",
+   "name": "First row",
+   "values": {
+    "flag": 1,
+    "at": 1796317509000,
+    "price": 9.5,
+    "num": 12,
+    "place": {
+     "lat": 42.36,
+     "long": -71.06,
+     "type": "location"
+    },
+    "title": "One",
+    "choice": {
+     "id": "1",
+     "name": "alpha",
+     "label": "Alpha",
+     "type": "option",
+     "order": 0
+    },
+    "body": "<p>Hi</p>",
+    "when": 1796256000000,
+    "multi": [
+     {
+      "id": "1",
+      "name": "x",
+      "label": "X",
+      "type": "option",
+      "order": 0
+     },
+     {
+      "id": "2",
+      "name": "y",
+      "label": "Y",
+      "type": "option",
+      "order": 1
+     }
+    ],
+    "tags": [
+     {
+      "id": "440397603548",
+      "name": "Red",
+      "type": "foreignid"
+     }
+    ]
+   },
+   "isSoftEditable": false,
+   "childTableId": "0"
+  },
+  {
+   "id": "440413342416",
+   "path": "second",
+   "name": "Second row",
+   "values": {
+    "flag": 0,
+    "price": 0,
+    "num": 12.5,
+    "title": "Two",
+    "choice": {
+     "id": "2",
+     "name": "beta",
+     "label": "Beta",
+     "type": "option",
+     "order": 1
+    },
+    "tags": [
+     {
+      "id": "440397603548",
+      "name": "Red",
+      "type": "foreignid"
+     },
+     {
+      "id": "440397603549",
+      "name": "Blue",
+      "type": "foreignid"
+     }
+    ]
+   },
+   "isSoftEditable": false,
+   "childTableId": "0"
+  }
+ ]
+}

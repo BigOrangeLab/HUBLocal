@@ -17,8 +17,19 @@ export interface HublEnvironmentOptions extends EnvironmentOptions {
 export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Environment {
   const loader = opts.loader ?? (opts.root ? new FileSystemLoader(opts.root) : undefined);
   const env = new Environment({ ...opts, loader });
+  env.addGlobal('locale', javaLocale(opts.locale ?? 'en-US'));
   registerHubDb(env, opts.providers?.hubdb);
   return env;
+}
+
+/** HubL's `locale` variable prints like a Java Locale: "en_US", "sr_ME". */
+function javaLocale(tag: string): string {
+  try {
+    const l = new Intl.Locale(tag.replace(/_/g, '-'));
+    return l.region ? `${l.language}_${l.region}` : l.language;
+  } catch {
+    return tag;
+  }
 }
 
 export { registerHubDb };

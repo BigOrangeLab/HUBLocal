@@ -1,0 +1,12 @@
+{
+  "name": "hublocal_conf_tags",
+  "label": "hublocal conformance tags",
+  "useForPages": false,
+  "columns": [
+    { "name": "title", "label": "Title", "type": "TEXT" }
+  ],
+  "rows": [
+    { "values": { "title": "Red" } },
+    { "values": { "title": "Blue" } }
+  ]
+}

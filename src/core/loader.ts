@@ -14,17 +14,17 @@ export interface Loader {
   resolve(name: string, from?: string): ResolvedTemplate | null;
 }
 
-/** Normalise a template path to a root-relative posix path (no leading slash). */
+/**
+ * Resolve a template path the way HubSpot does, to a root-relative posix path
+ * (no leading slash). "./x" and "../x" are relative to the current template;
+ * "/x" and bare "x" are both relative to the root (the design manager's top
+ * level), so a bare name is never looked up next to the current template.
+ * Returns a list so loaders can be given fallbacks later; today it has one entry.
+ */
 export function joinTemplatePath(name: string, from?: string): string[] {
-  const candidates: string[] = [];
   const clean = (p: string) => posix.normalize(p).replace(/^(\.\/)+/, '').replace(/^\/+/, '');
-  if (name.startsWith('/')) return [clean(name)];
-  const dir = from ? posix.dirname(from) : '.';
-  if (name.startsWith('./') || name.startsWith('../')) return [clean(posix.join(dir, name))];
-  // Bare paths: try next to the current template first, then from the root.
-  if (from) candidates.push(clean(posix.join(dir, name)));
-  candidates.push(clean(name));
-  return [...new Set(candidates)];
+  if ((name.startsWith('./') || name.startsWith('../')) && from) return [clean(posix.join(posix.dirname(from), name))];
+  return [clean(name)];
 }
 
 /** Loads templates from a directory on disk. */

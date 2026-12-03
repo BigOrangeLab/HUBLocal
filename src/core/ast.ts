@@ -54,4 +54,10 @@ export type SetTarget = string;
 export interface TemplateAST {
   name: string;
   body: Node[];
+  /**
+   * Errors that make HubSpot serve an empty page instead of rendering the
+   * template (for example `{% set a, b = [1, 2] %}`). The template still parses;
+   * Template.render() returns "" and reports these as warnings.
+   */
+  fatal?: Array<{ message: string; line: number }>;
 }

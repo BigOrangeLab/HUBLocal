@@ -874,5 +874,14 @@
     }
    ]
   }
+ },
+ {
+  "name": "defined_null",
+  "template": "{% set x = none %}[{{ x is defined }}][{{ d.k is defined }}][{{ none is defined }}][{{ d.k is none }}][{{ d.k is undefined }}]",
+  "context": {
+   "d": {
+    "k": null
+   }
+  }
  }
 ]

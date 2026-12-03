@@ -1,0 +1,786 @@
+[
+ {
+  "name": "bool",
+  "output": "true false true"
+ },
+ {
+  "name": "none",
+  "output": "[][]"
+ },
+ {
+  "name": "undefined",
+  "output": "[][][]"
+ },
+ {
+  "name": "list_repr",
+  "output": "[1, a, true, null]"
+ },
+ {
+  "name": "dict_repr",
+  "output": "{a=1, b=x}"
+ },
+ {
+  "name": "nested_repr",
+  "output": "{l=[1, {k=v}]}"
+ },
+ {
+  "name": "bare_dict_key",
+  "output": "x"
+ },
+ {
+  "name": "float_render",
+  "output": "1.0 1.5 0.30000000000000004"
+ },
+ {
+  "name": "division",
+  "output": "3.5 2.0 3 3 1 1"
+ },
+ {
+  "name": "int_float_math",
+  "output": "3.0 2.0 1024 1.4142135623730951"
+ },
+ {
+  "name": "big_int",
+  "output": "99999999990"
+ },
+ {
+  "name": "string_plus",
+  "output": "ab a1"
+ },
+ {
+  "name": "string_plus_num",
+  "output": "a1|11"
+ },
+ {
+  "name": "list_plus",
+  "output": "[1, 2]"
+ },
+ {
+  "name": "string_times",
+  "output": ""
+ },
+ {
+  "name": "compare_mixed",
+  "output": "true true true"
+ },
+ {
+  "name": "chained_compare",
+  "output": " "
+ },
+ {
+  "name": "and_or_values",
+  "output": "[fb][true][]"
+ },
+ {
+  "name": "juel_ops",
+  "output": "true false true true true"
+ },
+ {
+  "name": "ternary_juel",
+  "output": "y"
+ },
+ {
+  "name": "inline_if_no_else",
+  "output": "[]"
+ },
+ {
+  "name": "in_ops",
+  "output": "true true true"
+ },
+ {
+  "name": "unary_filter",
+  "output": "3"
+ },
+ {
+  "name": "neg_index",
+  "output": "3 [2, 3]  el"
+ },
+ {
+  "name": "attr_numeric",
+  "output": ""
+ },
+ {
+  "name": "not_precedence",
+  "output": ""
+ },
+ {
+  "name": "set_in_for",
+  "output": "0"
+ },
+ {
+  "name": "set_in_if",
+  "output": "5"
+ },
+ {
+  "name": "for_dict",
+  "output": "1;2;"
+ },
+ {
+  "name": "for_dict_kv",
+  "output": "a=1;b=2;"
+ },
+ {
+  "name": "for_dict_kv_direct",
+  "output": "=;"
+ },
+ {
+  "name": "loop_vars",
+  "output": "103truefalse3;212falsefalse3;321falsetrue3;"
+ },
+ {
+  "name": "loop_cycle",
+  "output": "aba"
+ },
+ {
+  "name": "cycle_tag",
+  "output": "oeo"
+ },
+ {
+  "name": "for_filter",
+  "output": ""
+ },
+ {
+  "name": "for_else",
+  "output": ""
+ },
+ {
+  "name": "for_string",
+  "output": "[ab]"
+ },
+ {
+  "name": "range_variants",
+  "output": "[0, 1, 2] [1, 2, 3] [0, 3, 6, 9] [3, 2, 1]"
+ },
+ {
+  "name": "do_append",
+  "output": "[1, 2]"
+ },
+ {
+  "name": "dict_update",
+  "output": "{a=1}"
+ },
+ {
+  "name": "append_output",
+  "output": "true"
+ },
+ {
+  "name": "multi_set",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "block_set",
+  "output": "[hi 1]"
+ },
+ {
+  "name": "filter_block",
+  "output": "abc"
+ },
+ {
+  "name": "macro_basic",
+  "output": "1B 12"
+ },
+ {
+  "name": "macro_varargs",
+  "output": "[2, 3]|{z=4}"
+ },
+ {
+  "name": "macro_outer_var",
+  "output": "G"
+ },
+ {
+  "name": "call_block",
+  "output": "<b>hi</b>"
+ },
+ {
+  "name": "unless",
+  "output": "no"
+ },
+ {
+  "name": "elif_else_if",
+  "output": "bc"
+ },
+ {
+  "name": "whitespace_dash",
+  "output": "abc"
+ },
+ {
+  "name": "whitespace_default",
+  "output": "<ul>\n  \n  <li>1</li>\n  \n  <li>2</li>\n  \n</ul>"
+ },
+ {
+  "name": "raw",
+  "output": "{{ x }}"
+ },
+ {
+  "name": "unknown_tag",
+  "output": "ab"
+ },
+ {
+  "name": "unknown_filter",
+  "output": ""
+ },
+ {
+  "name": "string_methods",
+  "output": "[Ljava.lang.String;@39bab86d   x "
+ },
+ {
+  "name": "list_methods",
+  "output": "1 1 2 [3, 1]"
+ },
+ {
+  "name": "dict_methods",
+  "output": "[a] [1] def [a=1]"
+ },
+ {
+  "name": "tests",
+  "output": "true true true true true true true"
+ },
+ {
+  "name": "test_sameas",
+  "output": "true true"
+ },
+ {
+  "name": "test_truthy",
+  "output": "true false false"
+ },
+ {
+  "name": "test_containing",
+  "output": "true true"
+ },
+ {
+  "name": "f_case",
+  "output": "Hello World Hello It's Ok"
+ },
+ {
+  "name": "f_split",
+  "output": "[a, b, c] [a, b] [a, b,c]"
+ },
+ {
+  "name": "f_truncate",
+  "output": "The quick ...|The quick br...|The quick .."
+ },
+ {
+  "name": "f_truncatehtml",
+  "output": "<p>Hello <b>...</b></p>"
+ },
+ {
+  "name": "f_striptags",
+  "output": "a b"
+ },
+ {
+  "name": "f_replace",
+  "output": "bbb bba"
+ },
+ {
+  "name": "f_trim",
+  "output": "[x]"
+ },
+ {
+  "name": "f_center",
+  "output": "[  x  ]"
+ },
+ {
+  "name": "f_wordcount",
+  "output": "3"
+ },
+ {
+  "name": "f_format",
+  "output": "x is 4"
+ },
+ {
+  "name": "f_indent",
+  "output": "a\n  b|  a\n  b"
+ },
+ {
+  "name": "f_escape",
+  "output": "&lt;a href=&quot;x&quot;&gt;&amp;"
+ },
+ {
+  "name": "f_urlencode",
+  "output": "a+b%26c%2Fd q=x+y"
+ },
+ {
+  "name": "f_xmlattr",
+  "output": "<a href=\"/x\"\nskip=\"\">"
+ },
+ {
+  "name": "f_tojson",
+  "output": "{\"a\":[1,\"b\",true,null]}"
+ },
+ {
+  "name": "f_fromjson",
+  "output": "2"
+ },
+ {
+  "name": "f_int_float",
+  "output": "42 7 15.0 3 39"
+ },
+ {
+  "name": "f_round",
+  "output": "3 4 3.14 3 2"
+ },
+ {
+  "name": "f_math",
+  "output": "8 10.0 3 true 4"
+ },
+ {
+  "name": "f_filesize",
+  "output": "1.5 KB 2.0 KiB 1 Byte"
+ },
+ {
+  "name": "f_length",
+  "output": "3 2 1 0"
+ },
+ {
+  "name": "f_first_last",
+  "output": "1 3 abc"
+ },
+ {
+  "name": "f_join",
+  "output": "1, 2, 3 12"
+ },
+ {
+  "name": "f_join_attr",
+  "output": "a, b"
+ },
+ {
+  "name": "f_sort",
+  "output": "[1, 2, 3] [3, 2, 1] [A, b, c] [A, b, c]"
+ },
+ {
+  "name": "f_sort_attr",
+  "output": "ab"
+ },
+ {
+  "name": "f_selectattr",
+  "output": "a"
+ },
+ {
+  "name": "f_select",
+  "output": "[1, 3, 5] [1, 3]"
+ },
+ {
+  "name": "f_map_filter",
+  "output": "AB"
+ },
+ {
+  "name": "f_groupby",
+  "output": "x:2;y:1;"
+ },
+ {
+  "name": "f_batch_slice",
+  "output": "[[0, 1], [2, 3], [4, null]] [[0, 1], [2, 3], [4]]"
+ },
+ {
+  "name": "f_unique_sum",
+  "output": "[1, 2, 3] 6  "
+ },
+ {
+  "name": "f_sets",
+  "output": "[1, 2, 3] [2] [1] [1, 3]"
+ },
+ {
+  "name": "f_dictsort",
+  "output": "a2b1"
+ },
+ {
+  "name": "f_reverse",
+  "output": "cba [2, 1]"
+ },
+ {
+  "name": "f_default",
+  "output": "[d][][d][d]"
+ },
+ {
+  "name": "f_pprint",
+  "output": "(String: x) (Long: 3) (Double: 1.5) (SizeLimitingPyList: [1]) (Boolean: true)"
+ },
+ {
+  "name": "f_md5",
+  "output": "5d41402abc4b2a76b9719d911017c592"
+ },
+ {
+  "name": "f_render",
+  "output": "2"
+ },
+ {
+  "name": "f_list",
+  "output": "[a, b] [0, 1]"
+ },
+ {
+  "name": "f_string",
+  "output": "12x"
+ },
+ {
+  "name": "f_bool",
+  "output": "true false true"
+ },
+ {
+  "name": "f_cut",
+  "output": "abc"
+ },
+ {
+  "name": "f_regex_replace",
+  "output": "a#b#"
+ },
+ {
+  "name": "f_urlize",
+  "output": "see <a href=\"https://x.io\">https://x.io</a> now"
+ },
+ {
+  "name": "f_wordwrap",
+  "output": "aaa bbb\nccc"
+ },
+ {
+  "name": "f_log_root",
+  "output": "2.0 4.0 3.0"
+ },
+ {
+  "name": "f_escapejs",
+  "output": "a\\u0027b"
+ },
+ {
+  "name": "f_format_number",
+  "output": "1.234.567,891 1.234,5"
+ },
+ {
+  "name": "f_currency",
+  "output": "1.234,50 $"
+ },
+ {
+  "name": "d_datetimeformat",
+  "output": "2026-12-03 17:05:09 чет децембар PM 05 337"
+ },
+ {
+  "name": "d_datetimeformat_default",
+  "output": "17:05 / 03-12-2026"
+ },
+ {
+  "name": "d_datetimeformat_tz",
+  "output": "12:05 -0500"
+ },
+ {
+  "name": "d_format_date",
+  "output": "3. 12. 2026.|3. 12. 2026.|3. децембар 2026.|четвртак, 3. децембар 2026.|2026/12/03 четвртак"
+ },
+ {
+  "name": "d_format_time",
+  "output": "17:05:09|17:05|5:05 PM"
+ },
+ {
+  "name": "d_format_datetime",
+  "output": "3. 12. 2026. 17:05:09|3. 12. 2026. 17:05"
+ },
+ {
+  "name": "d_unixtimestamp",
+  "output": "1796317509000"
+ },
+ {
+  "name": "d_plus_minus",
+  "output": "1796403909000 1796310309000"
+ },
+ {
+  "name": "d_strtotime",
+  "output": ""
+ },
+ {
+  "name": "d_between",
+  "output": "3"
+ },
+ {
+  "name": "d_render_raw",
+  "output": "2026-12-03 17:05:09"
+ },
+ {
+  "name": "neg_math_vars",
+  "output": "-4 -1 -7 -3 7 -4"
+ },
+ {
+  "name": "float_math_more",
+  "output": "2.5 6 3.0 2 2.0 3 3 6"
+ },
+ {
+  "name": "float_context",
+  "output": "2 3"
+ },
+ {
+  "name": "for_else_nonempty",
+  "output": "xE"
+ },
+ {
+  "name": "not_in_prec",
+  "output": "false false"
+ },
+ {
+  "name": "not_filter_prec",
+  "output": "false"
+ },
+ {
+  "name": "with_tag",
+  "output": ""
+ },
+ {
+  "name": "autoescape_tag",
+  "output": "&lt;b&gt;"
+ },
+ {
+  "name": "ifchanged_tag",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "call_args",
+  "output": ""
+ },
+ {
+  "name": "set_tuple",
+  "output": "12"
+ },
+ {
+  "name": "truncate_edge",
+  "output": "S...|ab ...|abcdef|abc ..."
+ },
+ {
+  "name": "truncatehtml_more",
+  "output": "<p>Hello...</p>|<p>Hello</p>\n<p>...</p>|<p>ab</p>"
+ },
+ {
+  "name": "loop_nested",
+  "output": "11"
+ },
+ {
+  "name": "items_entries",
+  "output": "a:1|a=1;"
+ },
+ {
+  "name": "strtotime_zone",
+  "output": "1796292000000"
+ },
+ {
+  "name": "escape_js_json",
+  "output": "a\\\"b/c\\\\d\\u003C|a\\\"b\\/c"
+ },
+ {
+  "name": "bool_num_compare",
+  "output": ""
+ },
+ {
+  "name": "range_big",
+  "output": "1000"
+ },
+ {
+  "name": "string_java_methods",
+  "output": "AB true true 3 a+b"
+ },
+ {
+  "name": "list_in_for_unpack",
+  "output": "12;34;"
+ },
+ {
+  "name": "dict_attr_vs_item",
+  "output": "I|v"
+ },
+ {
+  "name": "int_filter_floats",
+  "output": "4 8 3"
+ },
+ {
+  "name": "float_repr_list",
+  "output": "[1.0, 2.5]"
+ },
+ {
+  "name": "undefined_filter_chain",
+  "output": "[][0][D]"
+ },
+ {
+  "name": "is_string_methods_attr",
+  "output": ""
+ },
+ {
+  "name": "min_max_globals",
+  "output": ""
+ },
+ {
+  "name": "sum_float",
+  "output": "4.0"
+ },
+ {
+  "name": "selectattr_noargs",
+  "output": "1"
+ },
+ {
+  "name": "hs_locale_vars",
+  "output": "[sr_ME][][][]"
+ },
+ {
+  "name": "hs_float_parse",
+  "output": "15.0 39 1.5 1234.5"
+ },
+ {
+  "name": "hs_number_locale",
+  "output": "1.234,5|1,234.5|1 234,5"
+ },
+ {
+  "name": "hs_currency_pos",
+  "output": "1.234,50 $|1.234,50 $"
+ },
+ {
+  "name": "hs_currency_kw",
+  "output": "$1,234.50|1.234,5 €|1.234,50 $"
+ },
+ {
+  "name": "hs_date_locale",
+  "output": "December 3, 2026|12/3/26, 12:05 PM|17:05|децембар"
+ },
+ {
+  "name": "hs_date_default_tz",
+  "output": "2026-12-03 17:05 Z|17:05 UTC"
+ },
+ {
+  "name": "hs_escapejs",
+  "output": "\\u003C\\u003E\\u0026\\u0027\\\"/\\\\\\u00E9"
+ },
+ {
+  "name": "hs_escapejson",
+  "output": "<>&'\\\"\\/\\u00E9"
+ },
+ {
+  "name": "hs_multi_set_context",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "hs_ifchanged_context",
+  "output": "",
+  "blankPage": true
+ },
+ {
+  "name": "hs_unknown_filter_context",
+  "output": "beforeafter"
+ },
+ {
+  "name": "hs_strtotime_context",
+  "output": "beforeafter"
+ },
+ {
+  "name": "hs_include_rel_dot",
+  "output": "hello"
+ },
+ {
+  "name": "hs_include_rel_bare",
+  "output": "<!-- Missing Template at Path: '_fx/hello.html' -->"
+ },
+ {
+  "name": "hs_include_abs",
+  "output": "hello"
+ },
+ {
+  "name": "hs_include_root_bare",
+  "output": "hello"
+ },
+ {
+  "name": "hs_include_set_leak",
+  "output": "set[yes]"
+ },
+ {
+  "name": "hs_include_sees_outer",
+  "output": "[o]"
+ },
+ {
+  "name": "hs_include_missing",
+  "output": "a<!-- Missing Template at Path: 'hublocal-conformance/cases/_fx/nope.html' -->b"
+ },
+ {
+  "name": "hs_hubdb_values",
+  "output": "One|12|9.5|1|{id=1, name='alpha', order=0, label='Alpha'}|alpha|x,y|1796256000000|1796317509000|42.36,-71.06,;Two|12.5|0|0|{id=2, name='beta', order=1, label='Beta'}|beta||||,,;"
+ },
+ {
+  "name": "hs_hubdb_system",
+  "output": "first|First row|0|true;second|Second row|0|true;"
+ },
+ {
+  "name": "hs_hubdb_foreign",
+  "output": "1:Red///false,;2:Red///false,Blue///false,;"
+ },
+ {
+  "name": "hs_hubdb_empty",
+  "output": "[[{id=1, name='x', order=0, label='X'}, {id=2, name='y', order=1, label='Y'}]][1796256000000][<p>Hi</p>][{lat=42.36, lon=-71.06}][false][false];[][][][][true][true];"
+ },
+ {
+  "name": "hs_hubdb_types",
+  "output": "true true false  true"
+ },
+ {
+  "name": "hs_hubdb_math",
+  "output": "13|24|9.50;13.5|25.0|0.00;"
+ },
+ {
+  "name": "hs_hubdb_unknown_col",
+  "output": "before[[]]after"
+ },
+ {
+  "name": "hs_hubdb_unknown_table",
+  "output": "before[]after"
+ },
+ {
+  "name": "hs_hubdb_query",
+  "output": "Two|1|1|Two"
+ },
+ {
+  "name": "hs_hubdb_table",
+  "output": "hublocal_conf|hublocal conformance|2|11|true"
+ },
+ {
+  "name": "hs_hubdb_column",
+  "output": "choice|Choice|SELECT|alpha,beta|Beta"
+ },
+ {
+  "name": "hs_hubdb_row_by_id_missing",
+  "output": "[{id=0}]"
+ },
+ {
+  "name": "hs_hubdb_row_missing_props",
+  "output": "[0][][false][t][][20]"
+ },
+ {
+  "name": "hs_hubdb_row_found",
+  "output": "One|440413342415||first|1"
+ },
+ {
+  "name": "hs_hubdb_row_repr",
+  "output": "{id=440397603548, createdAt=1796322839552, updatedAt=1796322839552, 1='{type=string, value=Red}'}"
+ },
+ {
+  "name": "hs_hubdb_row_keys",
+  "output": "|31"
+ },
+ {
+  "name": "hs_hubdb_option_attrs",
+  "output": "true|false|[option]|0|Alpha|false"
+ },
+ {
+  "name": "hs_hubdb_place_attrs",
+  "output": "[location][][true]"
+ },
+ {
+  "name": "hs_hubdb_foreign_repr",
+  "output": "[{id=440397603548, createdAt=1796322839552, updatedAt=1796322839552, 1='{type=string, value=Red}'}]"
+ },
+ {
+  "name": "hs_hubdb_bool_query",
+  "output": "1|1|1"
+ },
+ {
+  "name": "hs_hubdb_empty_tests",
+  "output": "[false][0][true][true][false]"
+ },
+ {
+  "name": "hs_hubdb_rows_repr_empty",
+  "output": "[[]]"
+ },
+ {
+  "name": "defined_null",
+  "output": "[false][false][false][true][true]"
+ }
+]

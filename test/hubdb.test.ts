@@ -169,6 +169,28 @@ describe('HubL functions', () => {
     assert.equal(res.warnings.length, 2);
     assert.match(res.warnings[0].message, /Column "nope"/);
   });
+  test('values look the way HubSpot presents them', () => {
+    const row = '{% set r = hubdb_table_row("team", ' + db.getRowByPath('team', 'ada')!.hs_id + ') %}';
+    // BOOLEAN is 1/0, a SELECT option prints like HubSpot's Java object.
+    assert.equal(r(row + '{{ r.active }}|{{ r.dept }}|{{ r.dept.type }}|{{ r.hs_child_table_id }}'), "1|{id=1, name='Engineering', order=0, label='Engineering'}|option|0");
+    assert.equal(r(row + '{{ r.office[0].location }}|{{ r.office[0].location.long }}|{{ r.office[0].location.type }}'), '{lat=42.3601, lon=-71.0589}||location');
+    assert.equal(r('{% set p = hubdb_table_rows("team", "orderBy=hs_id")[3] %}[{{ p.office }}][{{ p.office is none }}][{{ p.bio is defined }}]'), '[[]][false][false]');
+  });
+  test('an empty MULTISELECT is none', () => {
+    const d = new SqliteHubDb(':memory:');
+    d.createTable({ name: 't', columns: [{ name: 'm', type: 'MULTISELECT', options: ['a'] }] });
+    d.insertRows('t', [{ values: {} }]);
+    const e = createHublEnvironment({ providers: { hubdb: d } });
+    assert.equal(e.renderString('{% set r = hubdb_table_rows("t")[0] %}[{{ r.m }}][{{ r.m is none }}]'), '[][true]');
+  });
+  test('a missing table returns nothing; a missing row returns an empty, truthy row', () => {
+    const res = env.fromString('[{{ hubdb_table_rows("missing") }}]').renderWithDetails();
+    assert.equal(res.output, '[]');
+    assert.match(res.warnings[0].message, /does not exist/);
+    const row = env.fromString('{% set x = hubdb_table_row("team", 999) %}{{ x }}|{{ x.hs_id }}|{% if x %}truthy{% endif %}').renderWithDetails();
+    assert.equal(row.output, '{id=0}|0|truthy');
+    assert.match(row.warnings[0].message, /test row.hs_id/);
+  });
   test('no provider configured', () => {
     const res = createHublEnvironment().fromString('{{ hubdb_table_rows("team")|length }}').renderWithDetails();
     assert.equal(res.output, '0');
@@ -177,6 +199,14 @@ describe('HubL functions', () => {
 });
 
 describe('importers', () => {
+  test('HubDB v3 API rows import, ignoring row metadata', () => {
+    const db = new SqliteHubDb();
+    importJson(db, {
+      id: '42', name: 'tags', columns: [{ name: 'title', type: 'TEXT' }],
+      rows: [{ id: '7', path: null, name: null, values: { title: 'Red' }, isSoftEditable: false, childTableId: '0' }],
+    });
+    assert.equal(db.getRow(42, 7)!.title, 'Red');
+  });
   test('hs hubdb fetch JSON shape', () => {
     const db = new SqliteHubDb();
     importJson(db, {

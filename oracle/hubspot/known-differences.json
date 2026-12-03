@@ -1,0 +1,11 @@
+{
+  "string_methods": "HubSpot prints a Java array's memory address for 'a,b'.split(','); hublocal prints the list. Iterating it works the same.",
+  "f_currency": "Locale data: Java writes USD as \"$\" in Serbian, Node's ICU writes \"US$\". Other locales tested agree.",
+  "hs_currency_pos": "Locale data: Java writes USD as \"$\" in Serbian, Node's ICU writes \"US$\". The positional arguments are ignored on both.",
+  "hs_currency_kw": "Locale data: Java writes USD as \"$\" in Serbian, Node's ICU writes \"US$\". The en-US and de-DE results match.",
+  "hs_hubdb_row_missing_props": "HubSpot's |length on a row counts the Java object's properties (20); hublocal counts the row's fields. Everything else about the empty row matches.",
+  "hs_hubdb_row_repr": "Printing a whole row shows HubSpot's internal Java object (column ids, audit timestamps). Templates print fields, not rows.",
+  "hs_hubdb_foreign_repr": "Printing a whole row shows HubSpot's internal Java object (column ids, audit timestamps). Templates print fields, not rows.",
+  "hs_hubdb_row_keys": "HubSpot rows are Java objects without keys(); hublocal rows are dicts. Iterate columns from hubdb_table(...).columns instead.",
+  "hs_hubdb_option_attrs": "HubSpot options are Java objects, so `is mapping` is false; hublocal options are dicts. Their fields and printed form match."
+}

@@ -35,7 +35,9 @@
   "scripts": {
     "test": "node --test 'test/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
-    "oracle": "node oracle/compare.ts"
+    "oracle": "node oracle/compare.ts",
+    "oracle:hubspot": "node oracle/compare.ts --against hubspot",
+    "oracle:hubspot:run": "node oracle/hubspot/run.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

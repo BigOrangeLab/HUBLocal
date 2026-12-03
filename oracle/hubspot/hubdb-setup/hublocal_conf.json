@@ -1,0 +1,39 @@
+{
+  "name": "hublocal_conf",
+  "label": "hublocal conformance",
+  "useForPages": true,
+  "columns": [
+    { "name": "title", "label": "Title", "type": "TEXT" },
+    { "name": "num", "label": "Num", "type": "NUMBER" },
+    { "name": "price", "label": "Price", "type": "CURRENCY" },
+    { "name": "flag", "label": "Flag", "type": "BOOLEAN" },
+    { "name": "choice", "label": "Choice", "type": "SELECT", "options": [
+      { "id": "1", "name": "alpha", "label": "Alpha", "type": "option", "order": 0 },
+      { "id": "2", "name": "beta", "label": "Beta", "type": "option", "order": 1 }
+    ] },
+    { "name": "multi", "label": "Multi", "type": "MULTISELECT", "options": [
+      { "id": "1", "name": "x", "label": "X", "type": "option", "order": 0 },
+      { "id": "2", "name": "y", "label": "Y", "type": "option", "order": 1 }
+    ] },
+    { "name": "when", "label": "When", "type": "DATE" },
+    { "name": "at", "label": "At", "type": "DATETIME" },
+    { "name": "body", "label": "Body", "type": "RICHTEXT" },
+    { "name": "place", "label": "Place", "type": "LOCATION" },
+    { "name": "tags", "label": "Tags", "type": "FOREIGN_ID", "foreignTableId": 6464393927, "foreignColumnId": 1 }
+  ],
+  "rows": [
+    { "path": "first", "name": "First row", "values": {
+      "title": "One", "num": 12, "price": 9.5, "flag": 1,
+      "choice": { "id": "1", "name": "alpha", "type": "option" },
+      "multi": [ { "id": "1", "name": "x", "type": "option" }, { "id": "2", "name": "y", "type": "option" } ],
+      "when": 1796256000000, "at": 1796317509000, "body": "<p>Hi</p>",
+      "place": { "lat": 42.36, "long": -71.06, "type": "location" },
+      "tags": [ { "id": "440397603548", "type": "foreignid" } ]
+    } },
+    { "path": "second", "name": "Second row", "values": {
+      "title": "Two", "num": 12.5, "price": 0, "flag": 0,
+      "choice": { "id": "2", "name": "beta", "type": "option" },
+      "tags": [ { "id": "440397603548", "type": "foreignid" }, { "id": "440397603549", "type": "foreignid" } ]
+    } }
+  ]
+}

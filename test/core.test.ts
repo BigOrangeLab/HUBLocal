@@ -102,7 +102,21 @@ describe('tags', () => {
     assert.equal(res.output, 'abc[]');
     assert.equal(res.warnings.length, 4);
   });
+  test('none is not defined, as in Jinjava', () => {
+    assert.equal(r('{% set x = none %}[{{ x is defined }}][{{ d.k is defined }}][{{ d.k is undefined }}][{{ d.k is none }}]', { d: { k: null } }), '[false][false][true][true]');
+  });
   test('ifchanged watches a variable', () => assert.equal(r('{% for x in [1,1,2] %}{% ifchanged x %}{{ x }}{% endifchanged %}{% endfor %}'), '12'));
+  test('errors HubSpot treats as page-fatal render nothing at all, with a warning', () => {
+    for (const src of ['before{% set a, b = [1, 2] %}after', 'before{% for x in [1] %}{% ifchanged %}{{ x }}{% endifchanged %}{% endfor %}after']) {
+      const res = env.fromString(src).renderWithDetails();
+      assert.equal(res.output, '');
+      assert.equal(res.warnings.length, 1);
+      assert.match(res.warnings[0].message, /renders nothing at all/);
+    }
+    assert.equal(r('{% set a, b = 1, 2 %}{{ a }}{{ b }}'), '12');
+    const inc = new Environment({ loader: new MemoryLoader({ 'bad.html': '{% set a, b = [1] %}' }) });
+    assert.equal(inc.fromString('x{% include "bad.html" %}y').render(), '');
+  });
   test('macro with defaults, kwargs and varargs', () => {
     assert.equal(r('{% macro m(a, b="B") %}{{ a }}{{ b }}{{ varargs }}{% endmacro %}{{ m(1) }} {{ m(1, b=2) }} {{ m(1, 2, 3) }}'), '1B[] 12[] 12[3]');
   });
@@ -140,6 +154,9 @@ describe('templates', () => {
     'page.html': '{% extends "./mid.html" %}{% set who = "page" %}{% block body %}Hi {{ who }}{% endblock %}',
     'partials/header.html': '<h1>{{ heading }}</h1>{% include "./sub.html" %}',
     'partials/sub.html': '<sub>{{ heading|lower }}</sub>',
+    'partials/bare.html': '{% include "sub.html" %}',
+    'partials/setter.html': '{% set leaked = "yes" %}',
+    'sub.html': 'root-sub',
     'macros.html': '{% macro btn(label) %}<button>{{ label }}</button>{% endmacro %}{% set version = 2 %}',
     'uses.html': '{% import "macros.html" as m %}{% from "macros.html" import btn as b, version %}{{ m.btn("A") }}{{ b("B") }}v{{ version }}',
   });
@@ -154,9 +171,20 @@ describe('templates', () => {
   test('import and from-import', () => {
     assert.equal(tenv.getTemplate('uses.html').render(), '<button>A</button><button>B</button>v2');
   });
-  test('missing include warns', () => {
+  test('missing include leaves a comment and warns, as on HubSpot', () => {
     const res = tenv.fromString('a{% include "nope.html" %}b').renderWithDetails();
-    assert.equal(res.output, 'ab');
+    assert.equal(res.output, "a<!-- Missing Template at Path: 'nope.html' -->b");
     assert.equal(res.warnings.length, 1);
+    const rel = tenv.fromString('{% include "./x/nope.html" %}', 'dir/page.html').render();
+    assert.equal(rel, "<!-- Missing Template at Path: 'dir/x/nope.html' -->");
+    assert.equal(tenv.fromString('a{% include "nope.html" ignore missing %}b').render(), 'ab');
+  });
+  test('bare include paths start at the root, not next to the template', () => {
+    assert.equal(tenv.fromString('{% include "partials/bare.html" %}').render(), 'root-sub');
+    assert.equal(tenv.fromString('{% include "/partials/sub.html" %}').render({ heading: 'X' }), '<sub>x</sub>');
+  });
+  test('set inside an include is visible to the caller', () => {
+    assert.equal(tenv.fromString('{% include "partials/setter.html" %}[{{ leaked }}]').render(), '[yes]');
+    assert.equal(tenv.fromString('{% include "partials/setter.html" without context %}[{{ leaked }}]').render(), '[]');
   });
 });

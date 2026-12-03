@@ -111,7 +111,9 @@ export function strftime(d: Date, fmt: string, tz = 'UTC', locale = 'en-US'): st
 }
 
 /** Format with a Java DateTimeFormatter-style pattern (yyyy-MM-dd HH:mm, EEEE, MMMM, a, ...). */
-export function javaFormat(d: Date, pattern: string, tz = 'UTC', locale = 'en-US'): string {
+export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en-US'): string {
+  // With no zone given, HubSpot formats in ZoneOffset.UTC, whose short name is "Z".
+  const tz = zone ?? 'UTC';
   const p = dateParts(d, tz);
   let out = '';
   let i = 0;
@@ -145,7 +147,7 @@ export function javaFormat(d: Date, pattern: string, tz = 'UTC', locale = 'en-US
       case 'm': out += pad(p.minute, n); break;
       case 's': out += pad(p.second, n); break;
       case 'S': out += pad(p.ms, 3).slice(0, n).padEnd(n, '0'); break;
-      case 'z': out += n >= 4 ? tz : shortTzName(d, tz, locale); break;
+      case 'z': out += zone === undefined ? 'Z' : n >= 4 ? tz : shortTzName(d, tz, locale); break;
       case 'Z': out += offsetString(p.offsetMinutes, n >= 4); break;
       case 'X': case 'x': out += p.offsetMinutes === 0 && c === 'X' ? 'Z' : offsetString(p.offsetMinutes, n >= 3); break;
       case 'V': out += tz; break;
@@ -165,10 +167,10 @@ type Style = 'short' | 'medium' | 'long' | 'full';
 const STYLES = new Set(['short', 'medium', 'long', 'full']);
 
 /** HubL's format_date / format_time / format_datetime. */
-export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format: string | undefined, tz = 'UTC', locale = 'en-US'): string {
+export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format: string | undefined, tz?: string, locale = 'en-US'): string {
   const f = format || 'medium';
   if (!STYLES.has(f)) return javaFormat(d, f, tz, locale);
-  const opts: Intl.DateTimeFormatOptions = { timeZone: tz };
+  const opts: Intl.DateTimeFormatOptions = { timeZone: tz ?? 'UTC' };
   if (kind !== 'time') opts.dateStyle = f as Style;
   if (kind !== 'date') opts.timeStyle = f as Style;
   // Keeps the narrow no-break space before AM/PM, which Java 20+ also emits.

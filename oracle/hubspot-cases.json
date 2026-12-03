@@ -1,0 +1,216 @@
+[
+ {
+  "name": "hs_locale_vars",
+  "template": "[{{ locale }}][{{ request.locale }}][{{ content.language }}][{{ language }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_float_parse",
+  "template": "{{ '1.5'|float }} {{ '3.9'|int }} {{ '1,5'|float }} {{ '1.234,5'|float }}",
+  "context": {}
+ },
+ {
+  "name": "hs_number_locale",
+  "template": "{{ 1234.5|format_number }}|{{ 1234.5|format_number('en-US') }}|{{ 1234.5|format_number('fr') }}",
+  "context": {}
+ },
+ {
+  "name": "hs_currency_pos",
+  "template": "{{ 1234.5|format_currency_value('en-US', 'USD') }}|{{ 1234.5|format_currency_value('de-DE', 'EUR') }}",
+  "context": {}
+ },
+ {
+  "name": "hs_currency_kw",
+  "template": "{{ 1234.5|format_currency_value(locale='en-US', currency='USD') }}|{{ 1234.5|format_currency_value(locale='de-DE', currency='EUR', maxDecimalDigits=1) }}|{{ 1234.5|format_currency_value }}",
+  "context": {}
+ },
+ {
+  "name": "hs_date_locale",
+  "template": "{{ t|format_date('long', 'UTC', 'en-US') }}|{{ t|format_datetime('short', 'America/New_York', 'en-US') }}|{{ t|format_time('short', 'UTC', 'de-DE') }}|{{ t|datetimeformat('%B') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "hs_date_default_tz",
+  "template": "{{ t|format_datetime('yyyy-MM-dd HH:mm z') }}|{{ t|datetimeformat('%H:%M %Z') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "hs_escapejs",
+  "template": "{{ \"<>&'\\\"/\\\\é\"|escapejs }}",
+  "context": {}
+ },
+ {
+  "name": "hs_escapejson",
+  "template": "{{ \"<>&'\\\"/é\"|escapejson }}",
+  "context": {}
+ },
+ {
+  "name": "hs_multi_set_context",
+  "template": "before{% set a, b = [1, 2] %}after",
+  "context": {}
+ },
+ {
+  "name": "hs_ifchanged_context",
+  "template": "before{% for x in [1] %}{% ifchanged %}{{ x }}{% endifchanged %}{% endfor %}after",
+  "context": {}
+ },
+ {
+  "name": "hs_unknown_filter_context",
+  "template": "before{{ 1|nope }}after",
+  "context": {}
+ },
+ {
+  "name": "hs_strtotime_context",
+  "template": "before{{ '2026-12-03'|strtotime('yyyy-MM-dd') }}after",
+  "context": {}
+ },
+ {
+  "name": "hs_include_rel_dot",
+  "template": "{% include './_fx/hello.html' %}",
+  "context": {}
+ },
+ {
+  "name": "hs_include_rel_bare",
+  "template": "{% include '_fx/hello.html' %}",
+  "context": {}
+ },
+ {
+  "name": "hs_include_abs",
+  "template": "{% include '/{{FOLDER}}/_fx/hello.html' %}",
+  "context": {}
+ },
+ {
+  "name": "hs_include_root_bare",
+  "template": "{% include '{{FOLDER}}/_fx/hello.html' %}",
+  "context": {}
+ },
+ {
+  "name": "hs_include_set_leak",
+  "template": "{% include './_fx/setter.html' %}[{{ leaked }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_include_sees_outer",
+  "template": "{% set outer = 'o' %}{% include './_fx/reads-outer.html' %}",
+  "context": {}
+ },
+ {
+  "name": "hs_include_missing",
+  "template": "a{% include './_fx/nope.html' %}b",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_values",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{{ r.title }}|{{ r.num }}|{{ r.price }}|{{ r.flag }}|{{ r.choice }}|{{ r.choice.name }}|{{ r.multi|map(attribute='name')|join(',') }}|{{ r.when }}|{{ r.at }}|{{ r.place.lat }},{{ r.place.lon }},{{ r.place.long }};{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_system",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{{ r.hs_path }}|{{ r.hs_name }}|{{ r.hs_child_table_id }}|{{ r.hs_id is number }};{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_foreign",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{{ r.tags|length }}:{% for t in r.tags %}{{ t.title }}/{{ t.name }}/{{ t.hs_name }}/{{ t.id is defined }},{% endfor %};{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_empty",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}[{{ r.multi }}][{{ r.when }}][{{ r.body }}][{{ r.place }}][{{ r.multi is none }}][{{ r.when is none }}];{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_types",
+  "template": "{% set r = hubdb_table_rows('hublocal_conf', 'orderBy=hs_id')[0] %}{{ r.num is number }} {{ r.num is integer }} {{ r.flag is sameas true }} {{ r.flag == true }} {{ r.when is number }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_math",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{{ r.num + 1 }}|{{ r.num * 2 }}|{{ r.price|round(2) }};{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_unknown_col",
+  "template": "before[{{ hubdb_table_rows('hublocal_conf', 'nope=1') }}]after",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_unknown_table",
+  "template": "before[{{ hubdb_table_rows('no_such_table_xyz') }}]after",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_query",
+  "template": "{{ hubdb_table_rows('hublocal_conf', 'num__gt=12')|map(attribute='title')|join(',') }}|{{ hubdb_table_rows('hublocal_conf', 'choice=beta')|length }}|{{ hubdb_table_rows('hublocal_conf', 'flag=true')|length }}|{{ hubdb_table_rows('hublocal_conf', 'orderBy=-num&limit=1')[0].title }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_table",
+  "template": "{% set t = hubdb_table('hublocal_conf') %}{{ t.name }}|{{ t.label }}|{{ t.row_count }}|{{ t.columns|length }}|{{ t.use_for_pages }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_column",
+  "template": "{% set c = hubdb_table_column('hublocal_conf', 'choice') %}{{ c.name }}|{{ c.label }}|{{ c.type }}|{{ c.options|map(attribute='name')|join(',') }}|{{ c.getOptionByName('beta').label }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_row_by_id_missing",
+  "template": "[{{ hubdb_table_row('hublocal_conf', 1) }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_row_missing_props",
+  "template": "{% set r = hubdb_table_row('hublocal_conf', 1) %}[{{ r.hs_id }}][{{ r.title }}][{{ r is none }}][{% if r %}t{% else %}f{% endif %}][{{ r.id }}][{{ r|length }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_row_found",
+  "template": "{% set r = hubdb_table_row('hublocal_conf', 440413342415) %}{{ r.title }}|{{ r.hs_id }}|{{ r.id }}|{{ r.hs_path }}|{{ r.flag }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_row_repr",
+  "template": "{{ hubdb_table_rows('hublocal_conf_tags', 'orderBy=hs_id')[0] }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_row_keys",
+  "template": "{% set r = hubdb_table_rows('hublocal_conf', 'orderBy=hs_id')[0] %}{{ r.keys()|list|sort|join(',') }}|{{ r|length }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_option_attrs",
+  "template": "{% set c = hubdb_table_rows('hublocal_conf', 'orderBy=hs_id')[0].choice %}{{ c.id is number }}|{{ c.id is string }}|[{{ c.type }}]|{{ c.order }}|{{ c.label }}|{{ c is mapping }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_place_attrs",
+  "template": "{% set p = hubdb_table_rows('hublocal_conf', 'orderBy=hs_id')[0].place %}[{{ p.type }}][{{ p.lng }}][{{ p.lat is number }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_foreign_repr",
+  "template": "{{ hubdb_table_rows('hublocal_conf', 'orderBy=hs_id')[0].tags }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_bool_query",
+  "template": "{{ hubdb_table_rows('hublocal_conf', 'flag=1')|length }}|{{ hubdb_table_rows('hublocal_conf', 'flag=false')|length }}|{{ hubdb_table_rows('hublocal_conf', 'flag=0')|length }}",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_empty_tests",
+  "template": "{% set r = hubdb_table_rows('hublocal_conf', 'orderBy=hs_id')[1] %}[{{ r.multi is defined }}][{{ r.multi|length }}][{{ r.place is none }}][{{ r.body is none }}][{{ r.missing_col is defined }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_hubdb_rows_repr_empty",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'title=zzz') }}]",
+  "context": {}
+ }
+]

@@ -14,6 +14,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Compares against recorded output from a real HubSpot portal (oracle/hubspot-results.json).
+      - run: npm run oracle:hubspot
 
   jinjava-oracle:
     runs-on: ubuntu-latest

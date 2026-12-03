@@ -242,7 +242,9 @@ export class SqliteHubDb implements HubDbProvider {
     try {
       for (const row of rows) {
         const values: Record<string, unknown> = { ...(row.values ?? {}) };
-        for (const [k, v] of Object.entries(row)) if (!SYSTEM_FIELDS.has(k)) values[k] = v;
+        // API rows keep columns under `values`, next to metadata such as
+        // isSoftEditable; only rows without `values` carry columns at the top level.
+        if (row.values === undefined) for (const [k, v] of Object.entries(row)) if (!SYSTEM_FIELDS.has(k)) values[k] = v;
         const unknown = Object.keys(values).filter((k) => !cols.some((c) => c.name === k));
         if (unknown.length) throw new HubDbQueryError(`Unknown column(s) for table "${table.name}": ${unknown.join(', ')}`);
         const pick = (...keys: string[]) => { for (const k of keys) if (row[k] !== undefined && row[k] !== '') return row[k]; return null; };

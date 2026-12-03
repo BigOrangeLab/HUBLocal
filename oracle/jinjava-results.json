@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@17d88fbb   x ",
+  "output" : "[Ljava.lang.String;@3a604ce7   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@5d78c288",
+  "output" : "cba [Ljava.lang.Object;@2dcc339b",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -605,5 +605,9 @@
 }, {
   "name" : "selectattr_noargs",
   "output" : "1",
+  "errors" : [ ]
+}, {
+  "name" : "defined_null",
+  "output" : "[false][false][false][true][true]",
   "errors" : [ ]
 } ]

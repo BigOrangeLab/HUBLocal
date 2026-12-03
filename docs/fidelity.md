@@ -7,22 +7,25 @@ lists the differences that matter.
 
 ## How we check
 
-The `oracle/` folder contains a test harness:
+There are two references, and CI checks both on every push:
 
-1. `oracle/cases.json` holds a list of small templates with their variables.
-2. `oracle/run.sh` renders each one with **real Jinjava** (the open-source
-   version of HubSpot's engine, run in Docker) and saves the results to
-   `oracle/jinjava-results.json`.
-3. `npm run oracle` renders the same cases with HUBLocal and reports every
-   difference.
+1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
+   their variables. `oracle/run.sh` renders each one with real Jinjava 2.8.3 (in
+   Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
+   same cases with HUBLocal and reports every difference. Today 147 of 153
+   cases match. The other six are listed in `oracle/known-differences.json`;
+   most are places where HubSpot itself differs from open-source Jinjava.
+2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
+   plus HubSpot-only ones (`oracle/hubspot-cases.json`: HubDB, locales,
+   includes, `format_currency_value`), on a test portal and records the output
+   in `oracle/hubspot-results.json`. `npm run oracle:hubspot` compares against
+   it. Today 186 of 195 match. The nine differences are listed in
+   `oracle/hubspot/known-differences.json`: Java-object internals and one
+   currency symbol. See [oracle/hubspot/README.md](../oracle/hubspot/README.md).
 
-CI runs this on every push. Today 147 of 152 cases match exactly. The
-remaining five are documented in `oracle/known-differences.json`.
-
-What this can't check: HubSpot runs extensions on top of open-source Jinjava
-(the `hubdb_*` functions, `format_currency_value`, the module tags, and so on).
-Those are implemented from HubSpot's documentation and checked against a real
-portal where possible.
+When the two references disagree, HUBLocal follows HubSpot. HubSpot runs a
+newer Jinjava than the published 2.8.3; `reverse` and `escapejs`, for example,
+behave differently there.
 
 ## The differences
 
@@ -42,6 +45,7 @@ portal where possible.
 |---|---|---|
 | `{{ 'x' and 'y' }}` | `y` | `true`: `and` returns a boolean |
 | `{{ none or 'fb' }}` | `fb` | `fb`: `or` returns an operand |
+| `{% set x = none %}{{ x is defined }}` | `True` | `false`: a null value counts as undefined |
 | `{{ '1' + 1 }}` | error | `11` |
 | `{{ 'ab' * 3 }}` | `ababab` | error (renders nothing) |
 | `{{ 1 < 2 < 3 }}` | `True` | syntax error (renders nothing) |
@@ -63,6 +67,7 @@ prints with a decimal point:
 | `{{ 2 * 1.5 }}` | `3.0` | `3.0` |
 | `{{ 5\|divide(2) }}` | — | `3` (rounded half-up to the dividend's scale) |
 | `{{ [1.5, 2.5]\|sum }}` | `4.0` | `4.0` |
+| `{{ 9.5\|round(2) }}` | `9.5` | `9.50` (a BigDecimal keeps its scale) |
 | `{{ 2.0\|int }}` | `2` | `2` |
 
 In JavaScript, `2.0` and `2` are the same number, so HUBLocal wraps integral
@@ -104,6 +109,64 @@ floats in a `JDouble`. Numbers from JSON variables lose the distinction.
 | unknown filter | error | renders nothing |
 | `"2026-12-03"\|strtotime("yyyy-MM-dd")` | — | error: the pattern needs a zone |
 
+### Locale
+
+HubSpot formats numbers and dates in the portal's (or page's) language, and
+even parses numbers with it. HUBLocal uses the `locale` option (`--locale` on
+the CLI), which defaults to `en-US`. With a German or Serbian portal, for
+example:
+
+| Template | en-US | de-DE |
+|---|---|---|
+| `{{ 1234.5\|format_number }}` | `1,234.5` | `1.234,5` |
+| `{{ '1.5'\|float }}` | `1.5` | `15.0` (`.` is the grouping separator) |
+| `{{ '1,5'\|float }}` | `15.0` (`,` is the grouping separator) | `1.5` |
+| `{{ t\|format_date('long') }}` | `December 3, 2026` | `3. Dezember 2026` |
+| `{{ t\|datetimeformat('%B') }}` | `December` | `Dezember` |
+| `{{ locale }}` | `en_US` | `de_DE` |
+
+Dates are formatted in UTC unless you pass a time zone, whatever the portal's
+time zone is. With no zone given, the Java pattern letter `z` prints `Z`.
+
+`format_currency_value` reads **keyword arguments only**: `locale`, `currency`,
+`maxDecimalDigits` and `minDecimalDigits`. Positional arguments are ignored, so
+`format_currency_value('de-DE', 'EUR')` renders in the portal's locale and
+currency. HUBLocal does the same, and warns.
+
+### Includes
+
+| Template | HubSpot (and HUBLocal) |
+|---|---|
+| `{% include "./x.html" %}` | relative to the current template |
+| `{% include "x.html" %}`, `{% include "/x.html" %}` | relative to the **root** of the design manager, never to the current template |
+| a missing include | `<!-- Missing Template at Path: 'path/x.html' -->` in the output |
+| `{% set %}` inside an included file | visible to the including template afterwards |
+
+### Errors that blank the whole page
+
+Most errors make HubSpot drop one expression or tag. A few make it serve an
+**empty page** (HTTP 200, no content), and HUBLocal renders an empty string
+too, with a warning:
+
+- `{% set a, b = [1, 2] %}`: more names than values.
+- `{% ifchanged %}` without a variable.
+
+This applies to any template involved, including one pulled in with
+`include` or `extends`.
+
+### Escaping
+
+| Filter | HubSpot |
+|---|---|
+| `escapejs` | `"` and `\` get backslashes. Control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
+| `escapejson` | JSON escaping, plus `\/` and `\uXXXX` for non-ASCII. `< > & '` are left alone. |
+
+### HubDB values
+
+See [hubdb.md](hubdb.md#rows). In short: BOOLEAN columns are `1`/`0`, options
+print as `{id=1, name='alpha', order=0, label='Alpha'}`, and empty cells
+(including an empty MULTISELECT) are `none`.
+
 ## When HUBLocal is lenient, and why it warns
 
 The aim is that **what you see locally is what HubSpot will show**. So when
@@ -121,5 +184,5 @@ Run `hublocal render --strict` in CI to fail on any of these.
 
 If HubSpot renders something differently from HUBLocal, please open a
 "Rendering difference" issue with the template, its data, and both outputs. If
-open-source Jinjava can reproduce it, add it to `oracle/cases.json`; see
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+open-source Jinjava can reproduce it, add it to `oracle/cases.json`; otherwise
+add it to `oracle/hubspot-cases.json`. See [CONTRIBUTING.md](../CONTRIBUTING.md).

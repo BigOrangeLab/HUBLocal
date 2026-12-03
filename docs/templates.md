@@ -156,8 +156,14 @@ Evaluates an expression and throws the result away, for its side effects:
 {% from "./macros.html" import button, card as c %}
 ```
 
-- An included template sees the current variables, but variables it sets don't
-  leak back.
+- Paths starting with `./` or `../` are relative to the current template.
+  Every other path, with or without a leading `/`, starts at the root of the
+  design manager (`--root`).
+- An included template shares the current variables. Variables it sets **stay
+  set** in the including template afterwards, as on HubSpot.
+  `include ... without context` gives it a fresh scope instead.
+- A missing include leaves `<!-- Missing Template at Path: '...' -->` in the
+  output, as HubSpot does, plus a warning. `ignore missing` leaves nothing.
 - An imported template is rendered in isolation. Its top-level macros and `set`
   variables become attributes of the import.
 

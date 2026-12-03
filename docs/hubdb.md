@@ -32,7 +32,10 @@ HubDB query string (see below).
 
 ### `hubdb_table_row(table, row_id)`
 
-Returns one row by `hs_id`, or `none`.
+Returns one row by `hs_id`. If there's no such row, HubSpot returns an
+**empty row that is still truthy** (`hs_id` is `0`, every column is `none`, and
+it prints as `{id=0}`). HUBLocal does the same and warns, so test
+`{% if row.hs_id %}`, not `{% if row %}`.
 
 ### `hubdb_table(table)`
 
@@ -52,11 +55,15 @@ and `getOptionByName(name)`.
 
 ### Errors
 
-If a table or column doesn't exist, or a value doesn't suit its column, the
-function returns an empty list (or `none`) and produces a warning such as
-`hubdb_table_rows: Column "nope" does not exist in table "team"`. A typo
-therefore shows up as a warning instead of a silently wrong page. If no HubDB
-database is configured, every call warns `no HubDB data source configured`.
+These match what HubSpot returns, plus a warning so a typo doesn't go unnoticed:
+
+| Problem | Returns |
+|---|---|
+| The query names a column that doesn't exist | an empty list (prints `[]`) |
+| The table doesn't exist | nothing (`none`; prints as an empty string) |
+| `hubdb_table_row` with an id that doesn't exist | an empty, truthy row (see above) |
+
+If no HubDB database is configured, every call warns `no HubDB data source configured`.
 
 ## Rows
 
@@ -67,29 +74,32 @@ Every row has these system fields:
 | `hs_id` | Row id (number). |
 | `hs_path` | Page path, used for dynamic pages. |
 | `hs_name` | Page title. |
-| `hs_child_table_id` | Child table id, or `none`. |
+| `hs_child_table_id` | Child table id, or `0`. |
 | `hs_created_at`, `hs_updated_at` | Epoch milliseconds. |
 
-Each column is also available as `row.column_name` or `row["column_name"]`. The
-values look like this:
+Each column is also available as `row.column_name` or `row["column_name"]`.
+The values look like this, as checked against a live portal:
 
-| Column type | Value in HubL |
-|---|---|
-| `TEXT`, `RICHTEXT`, `URL`, `CODE` | string |
-| `NUMBER`, `CURRENCY` | number |
-| `BOOLEAN` | `true` / `false` |
-| `DATE`, `DATETIME` | epoch milliseconds, so use the date filters: `row.starts\|format_datetime` |
-| `SELECT` | `{id, name, label, type: "option", order}`; usually printed as `row.col.name` |
-| `MULTISELECT` | list of options; `row.col\|map(attribute="name")\|join(", ")` |
-| `IMAGE` | `{url, width, height, altText, type: "image"}` |
-| `LOCATION` | `{lat, long, lon, type: "location"}` |
-| `FOREIGN_ID` | list of the **referenced rows** from the foreign table (each a full row) |
-| `VIDEO`, `FILE`, `HUBSPOT_USER` | object, stored as given |
-| empty cell | `none` (an empty list for `MULTISELECT`) |
+| Column type | Value in HubL | Prints as |
+|---|---|---|
+| `TEXT`, `RICHTEXT`, `URL`, `CODE` | string | the text |
+| `NUMBER`, `CURRENCY` | number: whole numbers are integers, others floats | `12`, `12.5` |
+| `BOOLEAN` | the **number** `1` or `0`, not `true`/`false` | `1` |
+| `DATE`, `DATETIME` | epoch milliseconds, so use the date filters: `row.starts\|format_datetime` | `1796256000000` |
+| `SELECT` | an option with `id` (a number), `name`, `label`, `order` and `type` (`"option"`) | `{id=1, name='alpha', order=0, label='Alpha'}`; usually you print `row.col.name` |
+| `MULTISELECT` | a list of options; `row.col\|map(attribute="name")\|join(", ")` | `[{id=1, ...}, ...]` |
+| `IMAGE` | `{url, width, height, altText, type: "image"}` | |
+| `LOCATION` | `{lat, lon, type: "location"}` (there is no `long`) | `{lat=42.36, lon=-71.06}` |
+| `FOREIGN_ID` | a list of the **referenced rows** from the foreign table, each a full row | |
+| `VIDEO`, `FILE`, `HUBSPOT_USER` | object, stored as given | |
+| empty cell, including an empty `MULTISELECT` | `none`, which also means `is defined` is false | nothing |
 
-> How HubSpot prints NUMBER and BOOLEAN values (`12` or `12.0`, `true` or `1`)
-> hasn't been checked against a live portal yet. See the open questions in
-> [PLAN.md](../PLAN.md).
+Because BOOLEAN values are numbers, `{% if row.active %}` works, but
+`row.active == true` doesn't (comparing a number with a boolean is an error in
+HubL). Write `row.active == 1`, or just `row.active`.
+
+Printing a whole row (`{{ row }}`) shows HubSpot's internal object, which
+HUBLocal doesn't imitate. Print fields instead.
 
 ## Query language
 

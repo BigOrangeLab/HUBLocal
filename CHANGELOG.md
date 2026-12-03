@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A comparison harness against a real HubSpot portal (`oracle/hubspot/`):
+  - `run.ts` renders cases on a test portal through HubSpot's template preview.
+  - `npm run oracle:hubspot` compares HUBLocal with the recorded output; CI runs it.
+  - 186 of 195 cases match; the differences are documented.
+- `locale` and `currency` options (`--locale`, `--currency`). Number and date
+  formatting, `|int`/`|float` parsing and the HubL `locale` variable follow the
+  portal's language, as on HubSpot.
+- An Agent Skill for coding agents, `skills/hublocal/SKILL.md`.
+
 - Core HubL engine in TypeScript:
   - Lexer and parser with whitespace control.
   - `extends`/`block`/`super()`, `include`, `import`/`from`, `macro`/`call`.
@@ -26,3 +35,34 @@ All notable changes to this project are documented here. The format follows
 - HubL functions `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table` and `hubdb_table_column`.
 - HubDB import from `hs hubdb fetch` JSON, HubDB v3 API JSON and CSV; `hubdb pull` from the live API.
 - The `hublocal` CLI: `render` and `hubdb list|import|query|pull`.
+
+### Changed (to match HubSpot, as checked on a live portal)
+
+- **Includes:**
+  - A bare include path (`partials/x.html`) resolves from the root only.
+  - A missing include leaves `<!-- Missing Template at Path: '...' -->`.
+  - `{% set %}` inside an include stays visible to the caller.
+- **Page-blanking errors:** `{% set a, b = [1, 2] %}` and `{% ifchanged %}`
+  without a variable render an empty page, as HubSpot does.
+- **HubDB values:**
+  - BOOLEAN is `1`/`0`.
+  - Options print as `{id=1, name='alpha', order=0, label='Alpha'}`.
+  - LOCATION is `{lat, lon, type}`.
+  - Empty cells (including an empty MULTISELECT) are `none`.
+  - `hs_child_table_id` is `0` when there's no child table.
+  - An unknown table returns nothing; a missing row id returns an empty, truthy row.
+- **Filters:**
+  - `format_currency_value` ignores positional arguments and reads
+    `locale=`, `currency=`, `maxDecimalDigits=`, `minDecimalDigits=`.
+  - `escapejs` escapes `< > & '` as `\uXXXX`; `escapejson` escapes non-ASCII.
+  - `round(n)` keeps `n` decimals (`9.50`).
+  - `truncatehtml` puts top-level blocks on their own lines.
+- **Tests and dates:**
+  - `none is defined` is false (Jinjava treats null as undefined).
+  - With no time zone given, the Java pattern letter `z` prints `Z`.
+
+### Fixed
+
+- Importing HubDB v3 API rows failed on row metadata such as `isSoftEditable`
+  (this affected `hubdb pull` too).
+- `escapejs` split characters outside the Basic Multilingual Plane incorrectly.

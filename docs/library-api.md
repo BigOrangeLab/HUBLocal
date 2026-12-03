@@ -40,6 +40,8 @@ functions registered. Options:
 | `trimBlocks` | `boolean` | `false` | Remove the first newline after a block tag. Jinjava's default is off. |
 | `lstripBlocks` | `boolean` | `false` | Strip whitespace before a block tag on its line. |
 | `maxDepth` | `number` | `50` | Maximum include, extends and macro nesting, to catch infinite recursion. |
+| `locale` | `string` | `"en-US"` | The portal's language as a BCP 47 tag. Used for number and date formatting, for parsing numbers in `\|int` and `\|float`, and for the HubL `locale` variable (`en_US`). |
+| `currency` | `string` | `"USD"` | The portal's currency, the default for `format_currency_value`. |
 
 Use `new Environment(options)` for the bare engine without any HubL functions.
 

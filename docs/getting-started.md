@@ -81,8 +81,15 @@ hublocal render my-theme/templates/home.html --root my-theme
 Paths inside templates follow HubSpot's rules:
 - `./partials/header.html` and `../macros.html` are relative to the current file.
 - `/templates/base.html` is relative to the root.
-- A bare `partials/header.html` is tried relative to the current file first, then
-  to the root.
+- A bare `partials/header.html` is also relative to the root, **not** to the
+  current file. Use `./` when you mean "next to this template".
+
+If your portal isn't in US English, pass its language and currency so numbers
+and dates format the way HubSpot will format them:
+
+```console
+hublocal render my-theme/templates/home.html --root my-theme --locale de-DE --currency EUR
+```
 
 ## Add HubDB data
 

@@ -1,0 +1,126 @@
+---
+name: hublocal
+description: Render and check HubSpot HubL templates locally with HUBLocal, with HubDB data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, or working out why a template renders differently on HubSpot than in Jinja2.
+---
+
+# HUBLocal
+
+HUBLocal renders HubSpot HubL templates on your machine, the way HubSpot's
+Jinjava engine does, with HubDB tables stored in a local SQLite file. Rendering
+never touches the network. Source and docs:
+https://github.com/BigOrangeLab/HUBLocal (docs in `docs/`).
+
+## Install
+
+Node 24 or later. There's no npm release yet, and Node won't run TypeScript from
+inside `node_modules`, so use a linked clone:
+
+```console
+git clone https://github.com/BigOrangeLab/HUBLocal.git && cd HUBLocal && npm install && npm link
+hublocal --help
+```
+
+Without linking: `node /path/to/HUBLocal/src/cli/index.ts <command>`.
+
+## Render
+
+```console
+hublocal render templates/page.html --root .                 # root = design-manager top level
+hublocal render templates/page.html --root . --context vars.json --db hubdb.sqlite
+hublocal render templates/page.html --root . --locale de-DE --currency EUR
+hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit 1 on any warning
+```
+
+- `--root` must be the folder that HubSpot paths start from. Includes follow
+  HubSpot's rules: `./x` and `../x` are relative to the current template;
+  **`x` and `/x` both start at the root** (never next to the template).
+- `--context` is a JSON object of template variables (`{"content": {...}}`).
+- `--locale` and `--currency`: set them to the portal's settings. HubSpot formats
+  numbers and dates, and parses `|int`/`|float`, in the portal's language.
+- Warnings go to stderr with `template:line`. The output is what HubSpot would
+  show. A warning means "HubSpot would do this too, but you probably didn't mean
+  it". Read them; don't just look at the HTML.
+
+## HubDB data
+
+Templates call `hubdb_table_rows("table", "query")` and friends against
+`./hublocal.sqlite` (or `--db FILE`).
+
+```console
+hublocal hubdb import team.csv --name team --type Department=SELECT --type Skills=MULTISELECT
+hs hubdb fetch <table-id> team.json && hublocal hubdb import team.json      # real schema and rows
+HUBSPOT_ACCESS_TOKEN=... hublocal hubdb pull team                           # straight from the API
+hublocal hubdb list
+hublocal hubdb query team "department=Engineering&orderBy=-years&limit=5"
+```
+
+The query language matches HubSpot's: `col__gt=`, `__in=`, `__contains=`,
+`orderBy=-col`, `limit=`, `offset=`, `geo_distance(...)`. See `docs/hubdb.md`.
+
+Values look the way they do on HubSpot:
+
+- BOOLEAN is the number `1`/`0`. `{% if row.active %}` works; `row.active == true` doesn't.
+- SELECT is an option: print `row.col.name`, not `row.col`.
+- MULTISELECT is a list of options: `row.col|map(attribute="name")|join(", ")`.
+- Empty cells are `none`, including an empty MULTISELECT, and `none is defined` is false.
+- DATE and DATETIME are epoch milliseconds: `row.date|format_date("long")`.
+- `hubdb_table_row` with an unknown id returns an empty but truthy row. Test `row.hs_id`.
+
+## As a library
+
+```ts
+import { createHublEnvironment, SqliteHubDb, MemoryLoader } from 'hublocal';
+
+const env = createHublEnvironment({
+  root: './theme',                       // or loader: new MemoryLoader({ 'page.html': '...' })
+  providers: { hubdb: new SqliteHubDb('hublocal.sqlite') },   // ':memory:' in tests
+  locale: 'en-US', currency: 'USD',
+});
+const { output, warnings } = env.getTemplate('templates/page.html').renderWithDetails({ content: {} });
+```
+
+`strict: true` turns the first warning into a thrown `TemplateError`. In tests,
+assert on `warnings` as well as on `output`. See `docs/library-api.md` for
+custom filters (`env.addFilter`), functions (`env.addGlobal`) and tags (`env.addTag`).
+
+## HubL is not Jinja2
+
+When a template looks right but renders wrong, it's usually one of these
+(details in `docs/fidelity.md`):
+
+| You wrote (Jinja2 habit) | HubL does | Write instead |
+|---|---|---|
+| `{% for k in dict %}` | iterates **values** | `{% for k, v in dict.items() %}` |
+| `{% for x in [] %}...{% else %}` | no `for…else`; the else body is part of the loop | `{% if list %}...{% else %}...{% endif %}` |
+| `{% for x in xs if x.ok %}` | not supported | `{% for x in xs|selectattr("ok") %}` |
+| `{{ 'a' and 'b' }}` | `true` (`and` returns a boolean) | `{{ 'b' if 'a' }}` |
+| `{{ -x }}` | drops the `-` | `{{ 0 - x }}` |
+| `{{ not a == b }}` | `(not a) == b` | `{{ a != b }}` |
+| `{{ 1 < x < 5 }}` | syntax error | `{{ 1 < x and x < 5 }}` |
+| `"s".upper()`, `.startswith()` | no Python string methods | `|upper`, or Java's `.startsWith()` |
+| `list.0`, `list[::-1]` | not supported | `list[0]`, `list|reverse` |
+| `{% set a, b = pair %}` | **blanks the whole page** | `{% set a, b = x, y %}` |
+| `{% filter %}`, `{% with %}` | not HubL; tags ignored | a macro, or `set` |
+| `|min`, `|max` | not filters; renders nothing | `|sort|first`, `|sort|last` |
+| `4 / 2` | `2.0` | `(4 / 2)|int` |
+| `format_currency_value('de-DE', 'EUR')` | positional args ignored | `format_currency_value(locale='de-DE', currency='EUR')` |
+
+Includes share the caller's scope (a `{% set %}` inside an include stays set),
+and a missing include leaves `<!-- Missing Template at Path: '...' -->` in the
+page.
+
+## Not supported yet
+
+Theme modules (`{% module %}`, `module.html` + `fields.json`), `dnd_area` and the
+other `dnd_*` tags, most HubL globals (`menu`, `blog_*`, `request`,
+`site_settings`, `require_css`), CRM and blog data, and a dev server. Those
+tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
+through `--context` where you can, and check those parts on HubSpot itself.
+
+## When output differs from HubSpot
+
+1. Rerun with `--strict` or read the warnings. Most differences are flagged.
+2. Check `--locale`/`--currency` against the portal settings.
+3. Check the include path rules above, and `--root`.
+4. If it's still different, it's a bug: open a "Rendering difference" issue
+   with the template, the data and both outputs.

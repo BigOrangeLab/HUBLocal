@@ -26,9 +26,9 @@ upload and a page refresh, and every HubDB-driven page needs live data. HUBLocal
 renders the same templates locally:
 
 - **Close to HubSpot's output.** HubL runs on HubSpot's Jinjava engine, which
-  differs from Python's Jinja2 in many small ways. HUBLocal follows Jinjava, and
-  CI renders a set of test cases through real Jinjava on every change to make
-  sure it still does.
+  differs from Python's Jinja2 in many small ways. HUBLocal follows it. CI
+  compares every change against real Jinjava and against output recorded from
+  a real HubSpot portal, covering HubDB, locales and includes too.
 - **Warnings about problems HubSpot would hide.** Where HubSpot would error or
   silently drop output, HUBLocal produces the same output and prints a warning
   that explains why.
@@ -84,9 +84,23 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
 | [Troubleshooting](docs/troubleshooting.md) | What each warning means, and FAQs |
+| [Agent skill](skills/hublocal/SKILL.md) | Teaches coding agents (Claude Code and others) to use HUBLocal |
 
 The roadmap is in [PLAN.md](PLAN.md). Contributors and coding agents should read
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## For coding agents
+
+[`skills/hublocal/SKILL.md`](skills/hublocal/SKILL.md) is an
+[Agent Skill](https://docs.claude.com/en/docs/claude-code/skills) that teaches an
+agent to render and lint HubL with HUBLocal, load HubDB data, and avoid the
+Jinja2 habits that break on HubSpot. To use it in Claude Code, copy or symlink
+the folder into your project's `.claude/skills/` (or `~/.claude/skills/` for all
+projects):
+
+```console
+ln -s /path/to/HUBLocal/skills/hublocal ~/.claude/skills/hublocal
+```
 
 ## Status
 
@@ -94,8 +108,9 @@ Early, but usable for templates that rely on core HubL and HubDB.
 
 | Area | Status |
 |---|---|
-| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (147/152 cases match; the rest are documented) |
-| HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ |
+| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (147/153 cases) and a real HubSpot portal (186/195); the rest are documented |
+| HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values checked against a real portal |
+| Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (`hs hubdb fetch` JSON, API JSON, CSV) and `hubdb pull` | ✅ |
 | HubL globals (`today`, `local_dt`, `require_css`, `menu`, `blog_*`, ...) | 🚧 next |
 | Theme modules, `dnd_area`, dev server with live reload | 🗓 planned |

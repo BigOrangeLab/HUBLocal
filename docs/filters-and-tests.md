@@ -41,8 +41,8 @@ as on HubSpot.
 | `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '`. The result is marked safe. |
 | `safe` | Mark a value as safe, so `autoescape` won't escape it. |
 | `unescape_html` | Decode HTML entities. |
-| `escapejs`, `escape_js` | Escape for a JS string: `"`, `\`, control characters and non-ASCII characters (as `\uXXXX`). |
-| `escapejson`, `escape_json` | Escape for a JSON string, including `/` as `\/`. |
+| `escapejs`, `escape_js` | Escape for a JS string. `"` and `\` get backslashes. Control characters, non-ASCII and `< > & '` become `\uXXXX`, as on HubSpot. |
+| `escapejson`, `escape_json` | Escape for a JSON string, plus `/` as `\/` and non-ASCII as `\uXXXX`. |
 | `escape_jinjava` | Replace `{` and `}` with entities. |
 | `urlencode` | URL-encode a string or a dict with Java's `URLEncoder` rules (space becomes `+`, `/` becomes `%2F`). |
 | `escape_url` | `encodeURIComponent`. |
@@ -55,10 +55,10 @@ as on HubSpot.
 
 | Filter | Arguments | Description |
 |---|---|---|
-| `int` | `default=0, base=10` | Convert to an integer, truncating. Unparseable values give `default`. |
-| `float` | `default=0.0` | Convert to a float (prints `2.0`). |
+| `int` | `default=0, base=10` | Convert to an integer, truncating. Strings are parsed with the [locale](fidelity.md#locale), so `"1.5"` is `15` in de-DE. A string that doesn't parse completely gives `default`. |
+| `float` | `default=0.0` | Convert to a float (prints `2.0`). Strings are parsed with the locale, as for `int`. |
 | `abs` | | Absolute value. |
-| `round` | `precision=0, method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. |
+| `round` | `precision=0, method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. Keeps the precision as decimals: `9.5\|round(2)` is `9.50`. |
 | `add` | `addend` | `5\|add(3)` is `8`. |
 | `multiply` | `multiplier` | Gives a float if either side is a float (`4\|multiply(2.5)` is `10.0`). |
 | `divide` | `divisor` | Divides and **rounds half-up to the dividend's decimal places** (Jinjava): `5\|divide(2)` is `3`. Use `/` for exact division. |
@@ -66,8 +66,8 @@ as on HubSpot.
 | `log` | `base=e` | Logarithm (float). |
 | `root` | `root=2` | Nth root (float). |
 | `filesizeformat` | `binary=false` | `1500` → `1.5 KB`; with `binary`, `2048` → `2.0 KiB`. |
-| `format_number` | `locale="en-US", max_decimal_precision=3` | Locale-aware number formatting. |
-| `format_currency_value` | `locale="en-US", currency="USD", max_decimal_digits, min_decimal_digits` | Locale-aware currency formatting. HubSpot-only, so not checked against Jinjava. |
+| `format_number` | `locale, max_decimal_precision=3` | Locale-aware number formatting. `locale` defaults to the environment's. |
+| `format_currency_value` | keywords only: `locale=, currency=, maxDecimalDigits=, minDecimalDigits=` | Locale-aware currency formatting. HubSpot ignores positional arguments, so `format_currency_value('de-DE', 'EUR')` uses the portal's locale and currency; HUBLocal does the same, and warns. Defaults come from the `locale` and `currency` options. |
 | `bool` | | `"true"`, `"1"`, `"yes"` and `"on"` give true. |
 
 ## Lists and dicts
@@ -102,11 +102,14 @@ take the first: `{{ (items|sort)|first }}`.
 ## Dates
 
 Date values can be epoch milliseconds (HubSpot's usual format), JS `Date`
-objects or ISO strings. A missing value means "now". The default timezone is UTC.
+objects or ISO strings. A missing value means "now". The default timezone is
+UTC, even on HubSpot portals set to another zone; with no zone given, the Java
+pattern letter `z` prints `Z`. Month and day names, and the preset styles, use
+the `locale` argument or else the environment's [locale](fidelity.md#locale).
 
 | Filter | Arguments | Description |
 |---|---|---|
-| `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone="UTC", locale="en-US"` | strftime formatting: `%Y %m %d %H %I %M %S %p %a %A %b %B %j %z %Z %U %W %c %x %X`, plus `%-d` (no padding). |
+| `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone="UTC", locale` | strftime formatting: `%Y %m %d %H %I %M %S %p %a %A %b %B %j %z %Z %U %W %c %x %X`, plus `%-d` (no padding). |
 | `format_date` | `format="medium", timezone, locale` | `short`, `medium`, `long`, `full`, or a Java pattern (`"yyyy/MM/dd EEEE"`). |
 | `format_time` | `format="medium", timezone, locale` | Same for times. Preset styles put a narrow no-break space before AM/PM, as Java 21 does. |
 | `format_datetime` | `format="medium", timezone, locale` | Date and time together. |
@@ -119,7 +122,7 @@ objects or ISO strings. A missing value means "now". The default timezone is UTC
 
 | Test | Description |
 |---|---|
-| `defined`, `undefined` | Whether the variable exists. |
+| `defined`, `undefined` | Whether the variable exists and isn't `none`. In HubL a `none` value counts as undefined. |
 | `none` (`null`) | The value is none. |
 | `number`, `integer`, `float`, `boolean`, `string`, `mapping`, `sequence`, `iterable`, `list`, `callable`, `macro` | Type checks. |
 | `odd`, `even`, `divisibleby(n)` | Number checks. |

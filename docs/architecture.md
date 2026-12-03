@@ -36,15 +36,19 @@
    - `Renderer` walks the AST with a `RenderContext`, which holds the current
      scope, warnings, block chains for inheritance, and an `extras` map for
      extensions.
-   - Scopes are a parent-linked chain. `for`, macros and includes create child
-     scopes; `if` doesn't.
+   - Scopes are a parent-linked chain. `for` and macros create child scopes;
+     `if` doesn't, and an include shares the caller's scope (so its `set`s
+     stay visible, as on HubSpot).
    - Inheritance works by collecting block chains from the most-derived template
      up, then rendering the root template. `super()` renders the next block in
      the chain.
 4. **Values** (`runtime.ts`).
    - Template values are plain JS values plus a few wrappers: `Undefined`
-     (renders as nothing), `SafeString`, `JDouble` (integral floats),
-     `MapEntry` (dict items) and `Kwargs`.
+     (renders as nothing), `SafeString`, `JDouble` (integral floats, and
+     fixed-scale decimals from `round`), `MapEntry` (dict items) and `Kwargs`.
+   - An object can control how it prints with a `[TO_STRING]` method. The HubL
+     layer uses this for values that are Java objects on HubSpot, such as HubDB
+     options (`{id=1, name='alpha', order=0, label='Alpha'}`).
    - The same file holds truthiness, comparison, rendering (Java-style) and the
      built-in methods.
 
@@ -58,7 +62,16 @@ when a file's mtime changes.
 | Structural problem (unclosed block, bad tag head) | `TemplateSyntaxError` is thrown; the render stops. |
 | Bad expression, unknown filter or tag, missing include, provider error | A warning is recorded; the node renders as Jinjava would (usually nothing). |
 | Fatal-to-expression errors (e.g. `strtotime` without a zone) | The filter throws `ExpressionAbort`; the whole node renders nothing, plus a warning. |
+| Page-fatal errors (`{% set a, b = [1] %}`, `{% ifchanged %}`) | The parser records them in `TemplateAST.fatal`. Rendering any template that has them gives an empty page plus a warning, as HubSpot serves an empty page. |
 | `strict: true` | The first warning becomes a thrown `TemplateError`. |
+
+## The HubL layer
+
+`src/hubl/` registers HubSpot's functions and variables on an `Environment`.
+Providers return plain data; the HubL layer presents it the way HubSpot does
+(`src/hubl/hubdb.ts`: BOOLEAN as `1`/`0`, option objects, `none` for empty
+cells, an empty row for a missing id). So a provider never needs to know about
+HubL's quirks.
 
 ## Data providers
 

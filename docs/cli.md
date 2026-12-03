@@ -12,7 +12,7 @@ Run `hublocal --help` for a summary. If you haven't run `npm link`, use
 Renders a template to standard output. Warnings go to standard error.
 
 ```
-hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--strict]
+hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--strict]
 ```
 
 | Option | Default | Description |
@@ -21,6 +21,8 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--strict]
 | `--root DIR` | the template's folder | Theme or design-manager root. `include`, `import` and `extends` resolve against it, and templates can't load files outside it. The template itself must be inside the root. |
 | `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB data. If the file doesn't exist, HubDB functions return no rows and print a warning. |
 | `--context FILE` | none | JSON object whose keys become template variables. |
+| `--locale TAG` | `en-US` | The portal's language (`de-DE`, `fr`, `sr-Cyrl-ME`), for number and date formatting. HubSpot uses the portal's or page's language. |
+| `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value`. |
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
 
 Examples:

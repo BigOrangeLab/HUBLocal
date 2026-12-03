@@ -37,15 +37,30 @@ When you change how something renders:
 3. Make `npm run oracle` pass. If a difference is deliberate, add it to
    `oracle/known-differences.json` with the reason.
 
-Some filters and functions exist only on HubSpot (for example
-`format_currency_value` and the `hubdb_*` functions), so Jinjava can't check
-them. For those, include output from a real HubSpot portal in your PR description.
+## The HubSpot comparison
+
+Some behaviour exists only on HubSpot: the `hubdb_*` functions,
+`format_currency_value`, portal locales, include paths. HubSpot also runs a
+newer Jinjava than the published one. `oracle/hubspot-cases.json` covers these,
+and `oracle/hubspot-results.json` records what a real portal rendered for them
+and for `oracle/cases.json`. `npm run oracle:hubspot` compares against it; no
+portal needed.
+
+If you have a HubSpot test portal and the `hs` CLI, you can render new cases
+yourself; see [oracle/hubspot/README.md](oracle/hubspot/README.md). If you
+don't, put the template and HubSpot's output in your PR description, and a
+maintainer will add the case.
+
+When Jinjava and HubSpot disagree, follow HubSpot and record the Jinjava
+difference in `oracle/known-differences.json`.
 
 ## Pull requests
 
 - Keep each PR focused on one thing, and include tests.
-- `npm run typecheck && npm test && npm run oracle` must pass. CI runs all three.
-- Update the `docs/` pages for any user-visible change.
+- `npm run typecheck && npm test && npm run oracle && npm run oracle:hubspot`
+  must pass. CI runs all four.
+- Update the `docs/` pages for any user-visible change, and
+  `skills/hublocal/SKILL.md` if it changes how the tool is used.
 - Follow the conventions in [AGENTS.md](AGENTS.md): erasable TypeScript only, an
   SPDX header on every file, SQL built with parameters.
 

@@ -21,11 +21,14 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | `Cannot compare a boolean with a number` | e.g. `flag == 1`. | Compare with `true` or `false`, or use `flag` directly. |
 | `Cannot apply "+" to ...` | Arithmetic on a value that isn't a number. | Convert with `\|int` or `\|float`. |
 | `Division by zero` | `/`, `//` or `%` by zero. The result is undefined. | Guard with an `if`. |
-| `Template not found: "..."` | `include`, `import` or `from` couldn't find the file. | Check the path and `--root`; see [path rules](getting-started.md#render-a-theme). Use `ignore missing` for optional includes. |
+| `Template not found: "..." (resolved to "...")` | `include`, `import` or `from` couldn't find the file. A missing include leaves `<!-- Missing Template at Path: '...' -->` in the page, as on HubSpot. | Check the path and `--root`. A bare path starts at the root, not next to the template; use `./` for that. See [path rules](getting-started.md#render-a-theme). Use `ignore missing` for optional includes. |
+| `... HubSpot renders nothing at all for a page with this error` | `{% set a, b = [1, 2] %}` or `{% ifchanged %}` without a variable. HubSpot serves an empty page for these, so the output is empty. | Write `{% set a, b = 1, 2 %}`, or `{% ifchanged var %}`. |
+| `format_currency_value ignores positional arguments on HubSpot` | e.g. `format_currency_value('de-DE', 'EUR')`. HubSpot formats with the portal's locale and currency instead. | Use keywords: `format_currency_value(locale='de-DE', currency='EUR')`. |
+| `hubdb_table_row: no row ... HubSpot returns an empty row` | The id doesn't exist. The result is still truthy. | Test `{% if row.hs_id %}`. |
 | `strtotime: the format "..." has no timezone` | HubSpot requires a zone in the pattern. | Add `Z`, `X` or `z` to the pattern and the input. |
 | `hubdb_table_rows: no HubDB data source configured` | No database was found. | Import data, or pass `--db`. |
 | `hubdb_table_rows: Column "x" does not exist in table "y"` | The query names a column that doesn't exist. | Check `hublocal hubdb list`. |
-| `hubdb_table_rows: HubDB table "x" does not exist` | The table isn't in the local database. | `hublocal hubdb import` or `pull` it. |
+| `hubdb_table_rows: HubDB table "x" does not exist` | The table isn't in the local database. The function returns nothing, as on HubSpot. | `hublocal hubdb import` or `pull` it. |
 | `Tag 'ifchanged' expects a variable parameter` | `{% ifchanged %}` without an argument. | Write `{% ifchanged item.group %}`. |
 
 ## Errors that stop rendering
@@ -44,6 +47,13 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 Jinjava doesn't trim whitespace around block tags by default, and neither does
 HUBLocal. Use `{%- ... -%}` where it matters. Setting `trimBlocks` or
 `lstripBlocks` in the API changes the output so it no longer matches HubSpot.
+
+**Numbers or dates format differently on HubSpot.**
+HubSpot uses the portal's language. Pass it with `--locale` (and `--currency`),
+e.g. `--locale de-DE`. See [Locale](fidelity.md#locale).
+
+**`{% if row.active == true %}` never matches for a HubDB row.**
+HubDB BOOLEAN values are `1` and `0` in HubL. Use `{% if row.active %}`.
 
 **Numbers print as `2.0`.**
 That's what HubSpot prints for floats (see [Numbers](fidelity.md#numbers)). Use

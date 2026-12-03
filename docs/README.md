@@ -9,5 +9,6 @@
 7. [Fidelity: HubL vs Jinja2](fidelity.md): how HubSpot's engine differs from Jinja2, and how we test for it
 8. [Architecture](architecture.md): how the pieces fit together
 9. [Troubleshooting](troubleshooting.md): what each warning means, and FAQs
+10. [Agent skill](../skills/hublocal/SKILL.md): a Claude Code / Agent Skills skill that teaches coding agents to use HUBLocal
 
 The roadmap is in [PLAN.md](../PLAN.md).

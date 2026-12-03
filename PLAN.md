@@ -56,7 +56,8 @@ The known differences we accept are listed in `oracle/known-differences.json`.
 1. **Core engine.** Done.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
-   - Jinjava comparison suite: 147/152 match, and the rest are documented.
+   - Jinjava comparison suite: 147/153 match, and the rest are documented.
+   - HubSpot-portal comparison: 186/195 match, and the rest are documented.
 2. **HubL globals and functions.** Next.
    - Functions: `today`, `unixtimestamp`, `local_dt`, `type`, `resize_image_url`, `get_asset_url`, `require_css`/`require_js` collection, `color_variant`, `cta`, `blog_*`, `menu`, and so on.
    - The HubSpot-only filters missing from open-source Jinjava.
@@ -80,13 +81,34 @@ The known differences we accept are listed in `oracle/known-differences.json`.
 **Not planned:** the drag-and-drop editor, HubSpot's exact wrapper markup and
 tracking scripts, form submissions, serverless functions.
 
-## Open questions to check against a real portal
+## Settled against a real portal
 
-Open-source Jinjava can't answer these. Check them against a real HubSpot portal.
+These were open questions until `oracle/hubspot/` rendered them on a test
+portal (December 2026). The answers are now in the code, the tests and
+`oracle/hubspot-results.json`:
 
-- Output of the HubSpot-only filters (`format_currency_value` and others).
-- How HubDB NUMBER and BOOLEAN values print (`12` or `12.0`? `true` or `1`?).
-- What a FOREIGN_ID column returns in HubL (our current answer: a list of foreign rows).
-- How `hubdb_table_rows` treats an unknown column (our current answer: no rows, plus a warning).
-- Whether `{% set %}` inside an included template leaks into the parent (our current answer: it doesn't).
-- How include paths resolve without `./` (our current answer: relative to the current file first, then to the root).
+- `format_currency_value` ignores positional arguments. It reads only
+  `locale=`, `currency=`, `maxDecimalDigits=` and `minDecimalDigits=`, and
+  otherwise uses the portal's locale and currency.
+- The portal's locale drives `format_number`, the date filters and even
+  `|int`/`|float` parsing. Hence the `locale` and `currency` options.
+- HubDB NUMBER prints `12` or `12.5`, and BOOLEAN is the number `1`/`0`.
+  Options print as Java objects. An empty MULTISELECT is `none`.
+- FOREIGN_ID returns a list of the foreign rows.
+- An unknown column returns `[]`; an unknown table returns nothing. A missing
+  row id returns an empty, truthy row.
+- `{% set %}` inside an include leaks into the parent.
+- A bare include path resolves from the root only. A missing include leaves an
+  HTML comment.
+- A few errors (`{% set a, b = [1, 2] %}`, `{% ifchanged %}`) blank the whole
+  page.
+- HubSpot runs a newer Jinjava than 2.8.3: `reverse` returns a list, and
+  `escapejs` escapes `< > & '`.
+
+## Still open
+
+- What other HubSpot-only filters and functions return (`format_address`,
+  `color_variant`, `blog_*` and so on). Add cases to `oracle/hubspot-cases.json`.
+- How HubDB IMAGE, VIDEO, FILE and HUBSPOT_USER values print, and what an empty
+  FOREIGN_ID column is.
+- Whether a page's own language (rather than the portal's) changes the locale.

@@ -10,6 +10,8 @@ npm test             # unit tests (node:test), all files in test/
 npm run typecheck    # tsc --noEmit; must be clean
 oracle/run.sh        # render oracle/cases.json with real Jinjava (needs Docker)
 npm run oracle       # diff hublocal against oracle/jinjava-results.json
+npm run oracle:hubspot                       # diff against oracle/hubspot-results.json (a real portal)
+npm run oracle:hubspot:run -- -a <account>   # re-render on a HubSpot test portal (needs hs; see oracle/hubspot/README.md)
 node src/cli/index.ts render <file> --root <dir>   # run the CLI without npm link
 ```
 
@@ -31,16 +33,21 @@ src/providers/  Data sources. types.ts holds the interfaces; hubdb-sqlite.ts, hu
 src/cli/        `hublocal` command
 test/           unit tests (*.test.ts)
 oracle/         Jinjava comparison harness (Maven project + compare.ts)
+oracle/hubspot/ HubSpot-portal comparison: run.ts, fixtures, HubDB snapshots
 docs/           user documentation
+skills/hublocal/ Agent Skill for people *using* HUBLocal (keep it in step with the CLI and docs)
 examples/       sample themes and data
 ```
 
 ## Rules that matter
 
-1. **Match Jinjava, not Jinja2.** HubSpot renders HubL with Jinjava, which differs
-   from Jinja2 in many ways (see `docs/fidelity.md`). When you're unsure, add a case
-   to `oracle/cases.json`, run `oracle/run.sh`, and follow the result. Never
-   "fix" behaviour that matches Jinjava just because Jinja2 does it differently.
+1. **Match HubSpot, then Jinjava, never Jinja2.** HubSpot renders HubL with
+   Jinjava, which differs from Jinja2 in many ways (see `docs/fidelity.md`).
+   When you're unsure, add a case to `oracle/cases.json` and run `oracle/run.sh`.
+   For HubSpot-only behaviour, add it to `oracle/hubspot-cases.json` instead. If
+   real HubSpot output (`oracle/hubspot-results.json`) disagrees with open-source
+   Jinjava, follow HubSpot. Never "fix" behaviour that matches them just
+   because Jinja2 does it differently.
 2. **Where HubSpot errors, output the same thing and warn.** If Jinjava errors or
    silently drops output, HUBLocal produces the same output and calls
    `ctx.warn(...)` with a message that explains the problem and how to fix it.
@@ -90,9 +97,13 @@ examples/       sample themes and data
 - `oracle/known-differences.json` lists accepted differences, each with its
   reason. Add an entry only for a deliberate difference, never to hide a bug.
 - Commit `oracle/jinjava-results.json` whenever you change `oracle/cases.json`, so
-  people without Docker can still run `npm run oracle`.
+  people without Docker can still run `npm run oracle`. Likewise commit
+  `oracle/hubspot-results.json` after re-rendering on a portal.
+- `oracle/hubspot/known-differences.json` is the same kind of list for the
+  HubSpot comparison.
 
 ## Before you finish
 
-`npm run typecheck && npm test && npm run oracle` must all pass. Update the docs
-in `docs/` whenever user-visible behaviour changes.
+`npm run typecheck && npm test && npm run oracle && npm run oracle:hubspot` must
+all pass. Update the docs in `docs/` whenever user-visible behaviour changes,
+and `skills/hublocal/SKILL.md` when it changes how the tool is used.

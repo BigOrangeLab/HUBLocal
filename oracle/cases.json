@@ -1,0 +1,878 @@
+[
+ {
+  "name": "bool",
+  "template": "{{ true }} {{ false }} {{ 1 == 1 }}",
+  "context": {}
+ },
+ {
+  "name": "none",
+  "template": "[{{ none }}][{{ null }}]",
+  "context": {}
+ },
+ {
+  "name": "undefined",
+  "template": "[{{ nope }}][{{ nope.x.y }}][{{ nope[0] }}]",
+  "context": {}
+ },
+ {
+  "name": "list_repr",
+  "template": "{{ [1, 'a', true, none] }}",
+  "context": {}
+ },
+ {
+  "name": "dict_repr",
+  "template": "{{ {'a': 1, 'b': 'x'} }}",
+  "context": {}
+ },
+ {
+  "name": "nested_repr",
+  "template": "{{ {'l': [1, {'k': 'v'}]} }}",
+  "context": {}
+ },
+ {
+  "name": "bare_dict_key",
+  "template": "{% set d = {name: 'x'} %}{{ d.name }}",
+  "context": {}
+ },
+ {
+  "name": "float_render",
+  "template": "{{ 1.0 }} {{ 1.5 }} {{ 0.1 + 0.2 }}",
+  "context": {}
+ },
+ {
+  "name": "division",
+  "template": "{{ 7 / 2 }} {{ 4 / 2 }} {{ 7 // 2 }} {{ -7 // 2 }} {{ 7 % 3 }} {{ -7 % 3 }}",
+  "context": {}
+ },
+ {
+  "name": "int_float_math",
+  "template": "{{ 2 * 1.5 }} {{ 3 - 1.0 }} {{ 2 ** 10 }} {{ 2 ** 0.5 }}",
+  "context": {}
+ },
+ {
+  "name": "big_int",
+  "template": "{{ 9999999999 * 10 }}",
+  "context": {}
+ },
+ {
+  "name": "string_plus",
+  "template": "{{ 'a' + 'b' }} {{ 'a' ~ 1 }}",
+  "context": {}
+ },
+ {
+  "name": "string_plus_num",
+  "template": "{{ 'a' + 1 }}|{{ '1' + 1 }}",
+  "context": {}
+ },
+ {
+  "name": "list_plus",
+  "template": "{{ [1] + [2] }}",
+  "context": {}
+ },
+ {
+  "name": "string_times",
+  "template": "{{ 'ab' * 3 }}",
+  "context": {}
+ },
+ {
+  "name": "compare_mixed",
+  "template": "{{ 1 == '1' }} {{ 1 == 1.0 }} {{ 'a' < 'b' }}",
+  "context": {}
+ },
+ {
+  "name": "chained_compare",
+  "template": "{{ 1 < 2 < 3 }} {{ 3 > 2 > 2 }}",
+  "context": {}
+ },
+ {
+  "name": "and_or_values",
+  "template": "[{{ none or 'fb' }}][{{ 'x' and 'y' }}][{{ 0 or '' }}]",
+  "context": {}
+ },
+ {
+  "name": "juel_ops",
+  "template": "{{ !false }} {{ true && false }} {{ false || true }} {{ 1 eq 1 }} {{ 2 gt 1 }}",
+  "context": {}
+ },
+ {
+  "name": "ternary_juel",
+  "template": "{{ x ? 'y' : 'n' }}",
+  "context": {
+   "x": 1
+  }
+ },
+ {
+  "name": "inline_if_no_else",
+  "template": "[{{ 'y' if false }}]",
+  "context": {}
+ },
+ {
+  "name": "in_ops",
+  "template": "{{ 2 in [1,2] }} {{ 'z' not in 'abc' }} {{ 'k' in {'k':1} }}",
+  "context": {}
+ },
+ {
+  "name": "unary_filter",
+  "template": "{{ -3|abs }}",
+  "context": {}
+ },
+ {
+  "name": "neg_index",
+  "template": "{{ l[-1] }} {{ l[1:] }} {{ l[::-1] }} {{ 'hello'[1:3] }}",
+  "context": {
+   "l": [
+    1,
+    2,
+    3
+   ]
+  }
+ },
+ {
+  "name": "attr_numeric",
+  "template": "{{ l.0 }}",
+  "context": {
+   "l": [
+    "z"
+   ]
+  }
+ },
+ {
+  "name": "not_precedence",
+  "template": "{{ not 1 == 2 }}",
+  "context": {}
+ },
+ {
+  "name": "set_in_for",
+  "template": "{% set c = 0 %}{% for x in [1,2] %}{% set c = c + x %}{% endfor %}{{ c }}",
+  "context": {}
+ },
+ {
+  "name": "set_in_if",
+  "template": "{% if true %}{% set c = 5 %}{% endif %}{{ c }}",
+  "context": {}
+ },
+ {
+  "name": "for_dict",
+  "template": "{% for k in d %}{{ k }};{% endfor %}",
+  "context": {
+   "d": {
+    "a": 1,
+    "b": 2
+   }
+  }
+ },
+ {
+  "name": "for_dict_kv",
+  "template": "{% for k, v in d.items() %}{{ k }}={{ v }};{% endfor %}",
+  "context": {
+   "d": {
+    "a": 1,
+    "b": 2
+   }
+  }
+ },
+ {
+  "name": "for_dict_kv_direct",
+  "template": "{% for k, v in d %}{{ k }}={{ v }};{% endfor %}",
+  "context": {
+   "d": {
+    "a": 1
+   }
+  }
+ },
+ {
+  "name": "loop_vars",
+  "template": "{% for x in 'abc'|list %}{{ loop.index }}{{ loop.index0 }}{{ loop.revindex }}{{ loop.first }}{{ loop.last }}{{ loop.length }};{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "loop_cycle",
+  "template": "{% for x in range(3) %}{{ loop.cycle('a','b') }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "cycle_tag",
+  "template": "{% for x in range(3) %}{% cycle 'o','e' %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "for_filter",
+  "template": "{% for x in range(6) if x is even %}{{ x }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "for_else",
+  "template": "{% for x in [] %}x{% else %}empty{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "for_string",
+  "template": "{% for c in 'ab' %}[{{ c }}]{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "range_variants",
+  "template": "{{ range(3) }} {{ range(1,4) }} {{ range(0,10,3) }} {{ range(3,0,-1) }}",
+  "context": {}
+ },
+ {
+  "name": "do_append",
+  "template": "{% set l = [] %}{% for x in [1,2] %}{% do l.append(x) %}{% endfor %}{{ l }}",
+  "context": {}
+ },
+ {
+  "name": "dict_update",
+  "template": "{% set d = {} %}{% do d.update({'a': 1}) %}{{ d }}",
+  "context": {}
+ },
+ {
+  "name": "append_output",
+  "template": "{{ [].append(1) }}",
+  "context": {}
+ },
+ {
+  "name": "multi_set",
+  "template": "{% set a, b = [1, 2] %}{{ a }}{{ b }}",
+  "context": {}
+ },
+ {
+  "name": "block_set",
+  "template": "{% set x %}hi {{ 1 }}{% endset %}[{{ x }}]",
+  "context": {}
+ },
+ {
+  "name": "filter_block",
+  "template": "{% filter upper %}abc{% endfilter %}",
+  "context": {}
+ },
+ {
+  "name": "macro_basic",
+  "template": "{% macro m(a, b='B') %}{{ a }}{{ b }}{% endmacro %}{{ m(1) }} {{ m(1, b=2) }}",
+  "context": {}
+ },
+ {
+  "name": "macro_varargs",
+  "template": "{% macro m(a) %}{{ varargs }}|{{ kwargs }}{% endmacro %}{{ m(1, 2, 3, z=4) }}",
+  "context": {}
+ },
+ {
+  "name": "macro_outer_var",
+  "template": "{% set g = 'G' %}{% macro m() %}{{ g }}{% endmacro %}{{ m() }}",
+  "context": {}
+ },
+ {
+  "name": "call_block",
+  "template": "{% macro w(t) %}<{{ t }}>{{ caller() }}</{{ t }}>{% endmacro %}{% call w('b') %}hi{% endcall %}",
+  "context": {}
+ },
+ {
+  "name": "unless",
+  "template": "{% unless x %}no{% endunless %}",
+  "context": {}
+ },
+ {
+  "name": "elif_else_if",
+  "template": "{% if false %}a{% elif true %}b{% endif %}{% if false %}a{% else if true %}c{% endif %}",
+  "context": {}
+ },
+ {
+  "name": "whitespace_dash",
+  "template": "a  {%- if true -%}  b  {%- endif -%}  c",
+  "context": {}
+ },
+ {
+  "name": "whitespace_default",
+  "template": "<ul>\n  {% for x in [1,2] %}\n  <li>{{ x }}</li>\n  {% endfor %}\n</ul>",
+  "context": {}
+ },
+ {
+  "name": "raw",
+  "template": "{% raw %}{{ x }}{% endraw %}",
+  "context": {}
+ },
+ {
+  "name": "unknown_tag",
+  "template": "a{% frobnicate 1 %}b",
+  "context": {}
+ },
+ {
+  "name": "unknown_filter",
+  "template": "{{ 'x'|nope }}",
+  "context": {}
+ },
+ {
+  "name": "string_methods",
+  "template": "{{ 'a,b'.split(',') }} {{ 'Ab'.upper() }} {{ 'Ab'.lower() }} {{ ' x '.strip() }} {{ 'abc'.startswith('a') }}",
+  "context": {}
+ },
+ {
+  "name": "list_methods",
+  "template": "{% set l = [3,1,2] %}{{ l.index(1) }} {{ l.count(3) }} {{ l.pop() }} {{ l }}",
+  "context": {}
+ },
+ {
+  "name": "dict_methods",
+  "template": "{% set d = {'a':1} %}{{ d.keys() }} {{ d.values() }} {{ d.get('z', 'def') }} {{ d.items() }}",
+  "context": {}
+ },
+ {
+  "name": "tests",
+  "template": "{{ x is defined }} {{ y is undefined }} {{ none is none }} {{ 3 is number }} {{ 'a' is string }} {{ 9 is divisibleby 3 }} {{ 3 is odd }}",
+  "context": {
+   "x": 1
+  }
+ },
+ {
+  "name": "test_sameas",
+  "template": "{{ none is sameas none }} {{ 1 is equalto 1 }}",
+  "context": {}
+ },
+ {
+  "name": "test_truthy",
+  "template": "{{ 'a' is truthy }} {{ '' is truthy }} {{ 0 is truthy }}",
+  "context": {}
+ },
+ {
+  "name": "test_containing",
+  "template": "{{ [1,2] is containing 2 }} {{ [1,2,3] is containingall [1,2] }}",
+  "context": {}
+ },
+ {
+  "name": "f_case",
+  "template": "{{ 'hello world'|title }} {{ 'hELLO'|capitalize }} {{ \"it's ok\"|title }}",
+  "context": {}
+ },
+ {
+  "name": "f_split",
+  "template": "{{ 'a, b,,c'|split(',') }} {{ 'a b'|split }} {{ 'a,b,c'|split(',', 2) }}",
+  "context": {}
+ },
+ {
+  "name": "f_truncate",
+  "template": "{{ 'The quick brown fox'|truncate(12) }}|{{ 'The quick brown fox'|truncate(12, true) }}|{{ 'The quick brown fox'|truncate(12, false, '..') }}",
+  "context": {}
+ },
+ {
+  "name": "f_truncatehtml",
+  "template": "{{ '<p>Hello <b>big world</b></p>'|truncatehtml(9) }}",
+  "context": {}
+ },
+ {
+  "name": "f_striptags",
+  "template": "{{ '<p>a  <b>b</b></p>'|striptags }}",
+  "context": {}
+ },
+ {
+  "name": "f_replace",
+  "template": "{{ 'aaa'|replace('a','b') }} {{ 'aaa'|replace('a','b',2) }}",
+  "context": {}
+ },
+ {
+  "name": "f_trim",
+  "template": "[{{ '  x  '|trim }}]",
+  "context": {}
+ },
+ {
+  "name": "f_center",
+  "template": "[{{ 'x'|center(5) }}]",
+  "context": {}
+ },
+ {
+  "name": "f_wordcount",
+  "template": "{{ 'one two  three'|wordcount }}",
+  "context": {}
+ },
+ {
+  "name": "f_format",
+  "template": "{{ '%s is %d'|format('x', 4) }}",
+  "context": {}
+ },
+ {
+  "name": "f_indent",
+  "template": "{{ 'a\nb'|indent(2) }}|{{ 'a\nb'|indent(2, true) }}",
+  "context": {}
+ },
+ {
+  "name": "f_escape",
+  "template": "{{ '<a href=\"x\">&'|escape }}",
+  "context": {}
+ },
+ {
+  "name": "f_urlencode",
+  "template": "{{ 'a b&c/d'|urlencode }} {{ {'q': 'x y'}|urlencode }}",
+  "context": {}
+ },
+ {
+  "name": "f_xmlattr",
+  "template": "<a{{ {'href': '/x', 'skip': none}|xmlattr }}>",
+  "context": {}
+ },
+ {
+  "name": "f_tojson",
+  "template": "{{ {'a': [1, 'b', true, none]}|tojson }}",
+  "context": {}
+ },
+ {
+  "name": "f_fromjson",
+  "template": "{{ ('{\"x\": 2}'|fromjson).x }}",
+  "context": {}
+ },
+ {
+  "name": "f_int_float",
+  "template": "{{ '42'|int }} {{ 'x'|int(7) }} {{ '1.5'|float }} {{ 3.9|int }} {{ '3.9'|int }}",
+  "context": {}
+ },
+ {
+  "name": "f_round",
+  "template": "{{ 2.5|round }} {{ 3.5|round }} {{ 3.14159|round(2) }} {{ 2.1|round(0, 'ceil') }} {{ 2.9|round(0, 'floor') }}",
+  "context": {}
+ },
+ {
+  "name": "f_math",
+  "template": "{{ 5|add(3) }} {{ 4|multiply(2.5) }} {{ 9|divide(3) }} {{ 10|divisible(5) }} {{ -4|abs }}",
+  "context": {}
+ },
+ {
+  "name": "f_filesize",
+  "template": "{{ 1500|filesizeformat }} {{ 2048|filesizeformat(true) }} {{ 1|filesizeformat }}",
+  "context": {}
+ },
+ {
+  "name": "f_length",
+  "template": "{{ 'abc'|length }} {{ [1,2]|length }} {{ {'a':1}|length }} {{ nope|length }}",
+  "context": {}
+ },
+ {
+  "name": "f_first_last",
+  "template": "{{ [1,2,3]|first }} {{ [1,2,3]|last }} {{ 'abc'|first }}",
+  "context": {}
+ },
+ {
+  "name": "f_join",
+  "template": "{{ [1,2,3]|join(', ') }} {{ [1,2]|join }}",
+  "context": {}
+ },
+ {
+  "name": "f_join_attr",
+  "template": "{{ p|join(', ', 'n') }}",
+  "context": {
+   "p": [
+    {
+     "n": "a"
+    },
+    {
+     "n": "b"
+    }
+   ]
+  }
+ },
+ {
+  "name": "f_sort",
+  "template": "{{ [3,1,2]|sort }} {{ [3,1,2]|sort(true) }} {{ ['b','A','c']|sort }} {{ ['b','A','c']|sort(false, true) }}",
+  "context": {}
+ },
+ {
+  "name": "f_sort_attr",
+  "template": "{{ p|sort(false, false, 'age')|map(attribute='n')|join }}",
+  "context": {
+   "p": [
+    {
+     "n": "b",
+     "age": 30
+    },
+    {
+     "n": "a",
+     "age": 20
+    }
+   ]
+  }
+ },
+ {
+  "name": "f_selectattr",
+  "template": "{{ p|selectattr('t', 'equalto', 'x')|map(attribute='n')|join }}",
+  "context": {
+   "p": [
+    {
+     "n": "a",
+     "t": "x"
+    },
+    {
+     "n": "b",
+     "t": "y"
+    }
+   ]
+  }
+ },
+ {
+  "name": "f_select",
+  "template": "{{ range(6)|select('odd')|list }} {{ range(4)|reject('even')|list }}",
+  "context": {}
+ },
+ {
+  "name": "f_map_filter",
+  "template": "{{ ['a','b']|map('upper')|join }}",
+  "context": {}
+ },
+ {
+  "name": "f_groupby",
+  "template": "{% for g in p|groupby('t') %}{{ g.grouper }}:{{ g.list|length }};{% endfor %}",
+  "context": {
+   "p": [
+    {
+     "t": "x"
+    },
+    {
+     "t": "y"
+    },
+    {
+     "t": "x"
+    }
+   ]
+  }
+ },
+ {
+  "name": "f_batch_slice",
+  "template": "{{ range(5)|batch(2) }} {{ range(5)|slice(2) }}",
+  "context": {}
+ },
+ {
+  "name": "f_unique_sum",
+  "template": "{{ [1,2,2,3]|unique }} {{ [1,2,3]|sum }} {{ [4,2,9]|min }} {{ [4,2,9]|max }}",
+  "context": {}
+ },
+ {
+  "name": "f_sets",
+  "template": "{{ [1,2]|union([2,3]) }} {{ [1,2]|intersect([2,3]) }} {{ [1,2]|difference([2,3]) }} {{ [1,2]|symmetric_difference([2,3]) }}",
+  "context": {}
+ },
+ {
+  "name": "f_dictsort",
+  "template": "{% for k, v in {'b': 1, 'a': 2}|dictsort %}{{ k }}{{ v }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "f_reverse",
+  "template": "{{ 'abc'|reverse }} {{ [1,2]|reverse }}",
+  "context": {}
+ },
+ {
+  "name": "f_default",
+  "template": "[{{ x|default('d') }}][{{ ''|default('d') }}][{{ ''|default('d', true) }}][{{ none|default('d') }}]",
+  "context": {}
+ },
+ {
+  "name": "f_pprint",
+  "template": "{{ 'x'|pprint }} {{ 3|pprint }} {{ 1.5|pprint }} {{ [1]|pprint }} {{ true|pprint }}",
+  "context": {}
+ },
+ {
+  "name": "f_md5",
+  "template": "{{ 'hello'|md5 }}",
+  "context": {}
+ },
+ {
+  "name": "f_render",
+  "template": "{{ '{{ 1 + 1 }}'|render }}",
+  "context": {}
+ },
+ {
+  "name": "f_list",
+  "template": "{{ 'ab'|list }} {{ range(2)|list }}",
+  "context": {}
+ },
+ {
+  "name": "f_string",
+  "template": "{{ 12|string ~ 'x' }}",
+  "context": {}
+ },
+ {
+  "name": "f_bool",
+  "template": "{{ 'true'|bool }} {{ 'no'|bool }} {{ 1|bool }}",
+  "context": {}
+ },
+ {
+  "name": "f_cut",
+  "template": "{{ 'a-b-c'|cut('-') }}",
+  "context": {}
+ },
+ {
+  "name": "f_regex_replace",
+  "template": "{{ 'a1b22'|regex_replace('[0-9]+', '#') }}",
+  "context": {}
+ },
+ {
+  "name": "f_urlize",
+  "template": "{{ 'see https://x.io now'|urlize }}",
+  "context": {}
+ },
+ {
+  "name": "f_wordwrap",
+  "template": "{{ 'aaa bbb ccc'|wordwrap(7) }}",
+  "context": {}
+ },
+ {
+  "name": "f_log_root",
+  "template": "{{ 100|log(10) }} {{ 16|root }} {{ 27|root(3) }}",
+  "context": {}
+ },
+ {
+  "name": "f_escapejs",
+  "template": "{{ \"a'b\"|escapejs }}",
+  "context": {}
+ },
+ {
+  "name": "f_format_number",
+  "template": "{{ 1234567.891|format_number }} {{ 1234.5|format_number('de-DE') }}",
+  "context": {}
+ },
+ {
+  "name": "f_currency",
+  "template": "{{ 1234.5|format_currency_value('en-US', 'USD') }}",
+  "context": {}
+ },
+ {
+  "name": "d_datetimeformat",
+  "template": "{{ t|datetimeformat('%Y-%m-%d %H:%M:%S %a %B %p %I %j') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_datetimeformat_default",
+  "template": "{{ t|datetimeformat }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_datetimeformat_tz",
+  "template": "{{ t|datetimeformat('%H:%M %z', 'America/New_York') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_format_date",
+  "template": "{{ t|format_date }}|{{ t|format_date('short') }}|{{ t|format_date('long') }}|{{ t|format_date('full') }}|{{ t|format_date('yyyy/MM/dd EEEE') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_format_time",
+  "template": "{{ t|format_time }}|{{ t|format_time('short') }}|{{ t|format_time('h:mm a') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_format_datetime",
+  "template": "{{ t|format_datetime }}|{{ t|format_datetime('short') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_unixtimestamp",
+  "template": "{{ t|unixtimestamp }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_plus_minus",
+  "template": "{{ t|plus_time(1, 'days')|unixtimestamp }} {{ t|minus_time(2, 'hours')|unixtimestamp }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "d_strtotime",
+  "template": "{{ '2026-12-03 10:00'|strtotime('yyyy-MM-dd HH:mm')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "d_between",
+  "template": "{{ a|between_times(b, 'days') }}",
+  "context": {
+   "a": 1796317509000,
+   "b": 1796576709000
+  }
+ },
+ {
+  "name": "d_render_raw",
+  "template": "{{ t|plus_time(0, 'days') }}",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "neg_math_vars",
+  "template": "{{ x // 2 }} {{ x % 3 }} {{ -x }} {{ 0 - 7 // 2 }} {{ -7 }} {{ (-7) // 2 }}",
+  "context": {
+   "x": -7
+  }
+ },
+ {
+  "name": "float_math_more",
+  "template": "{{ 10 / 4 }} {{ 3 * 2 }} {{ 1.5 * 2 }} {{ 2.0|int }} {{ '2'|float }} {{ 5|divide(2) }} {{ 5.0|divide(2) }} {{ 3|multiply(2) }}",
+  "context": {}
+ },
+ {
+  "name": "float_context",
+  "template": "{{ n }} {{ n + 1 }}",
+  "context": {
+   "n": 2.0
+  }
+ },
+ {
+  "name": "for_else_nonempty",
+  "template": "{% for x in [1] %}x{% else %}E{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "not_in_prec",
+  "template": "{{ not 1 in [2] }} {{ not 'a' == 'b' }}",
+  "context": {}
+ },
+ {
+  "name": "not_filter_prec",
+  "template": "{{ not [1]|length }}",
+  "context": {}
+ },
+ {
+  "name": "with_tag",
+  "template": "{% with a = 1 %}{{ a }}{% endwith %}",
+  "context": {}
+ },
+ {
+  "name": "autoescape_tag",
+  "template": "{% autoescape %}{{ x }}{% endautoescape %}",
+  "context": {
+   "x": "<b>"
+  }
+ },
+ {
+  "name": "ifchanged_tag",
+  "template": "{% for x in [1,1,2] %}{% ifchanged %}{{ x }}{% endifchanged %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "call_args",
+  "template": "{% macro e(l) %}{% for x in l %}{{ caller(x) }}{% endfor %}{% endmacro %}{% call(i) e([1,2]) %}[{{ i }}]{% endcall %}",
+  "context": {}
+ },
+ {
+  "name": "set_tuple",
+  "template": "{% set a, b = 1, 2 %}{{ a }}{{ b }}",
+  "context": {}
+ },
+ {
+  "name": "truncate_edge",
+  "template": "{{ 'Supercalifragilistic'|truncate(5) }}|{{ 'ab cd ef gh'|truncate(5) }}|{{ 'abcdef'|truncate(6) }}|{{ 'abc def'|truncate(4) }}",
+  "context": {}
+ },
+ {
+  "name": "truncatehtml_more",
+  "template": "{{ '<p>Hello big world</p>'|truncatehtml(9) }}|{{ '<p>Hello</p><p>World again</p>'|truncatehtml(8) }}|{{ '<p>ab</p>'|truncatehtml(9) }}",
+  "context": {}
+ },
+ {
+  "name": "loop_nested",
+  "template": "{% for a in [1,2] %}{% for b in [3] %}{{ loop.depth }}{{ loop.parent.index }}{% endfor %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "items_entries",
+  "template": "{% for e in d.items() %}{{ e.key }}:{{ e.value }}|{{ e }};{% endfor %}",
+  "context": {
+   "d": {
+    "a": 1
+   }
+  }
+ },
+ {
+  "name": "strtotime_zone",
+  "template": "{{ '2026-12-03 10:00 +0000'|strtotime('yyyy-MM-dd HH:mm Z')|unixtimestamp }}",
+  "context": {}
+ },
+ {
+  "name": "escape_js_json",
+  "template": "{{ 'a\"b/c\\\\d<'|escapejs }}|{{ 'a\"b/c'|escapejson }}",
+  "context": {}
+ },
+ {
+  "name": "bool_num_compare",
+  "template": "{{ true == 1 }}",
+  "context": {}
+ },
+ {
+  "name": "range_big",
+  "template": "{{ range(2000)|length }}",
+  "context": {}
+ },
+ {
+  "name": "string_java_methods",
+  "template": "{{ 'Ab'.toUpperCase() }} {{ 'abc'.startsWith('a') }} {{ 'abc'.contains('b') }} {{ 'abc'.length() }} {{ 'a-b'.replace('-', '+') }}",
+  "context": {}
+ },
+ {
+  "name": "list_in_for_unpack",
+  "template": "{% for a, b in [[1, 2], [3, 4]] %}{{ a }}{{ b }};{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dict_attr_vs_item",
+  "template": "{{ d.items }}|{{ d['k'] }}",
+  "context": {
+   "d": {
+    "k": "v",
+    "items": "I"
+   }
+  }
+ },
+ {
+  "name": "int_filter_floats",
+  "template": "{{ 3.7|round|int }} {{ 7.5|round }} {{ -2.5|round }}",
+  "context": {}
+ },
+ {
+  "name": "float_repr_list",
+  "template": "{{ [1.0, 2.5] }}",
+  "context": {}
+ },
+ {
+  "name": "undefined_filter_chain",
+  "template": "[{{ nope|upper }}][{{ nope|length }}][{{ nope|default('d')|upper }}]",
+  "context": {}
+ },
+ {
+  "name": "is_string_methods_attr",
+  "template": "{{ 'abc'.length }}",
+  "context": {}
+ },
+ {
+  "name": "min_max_globals",
+  "template": "{{ [3,1]|max }}",
+  "context": {}
+ },
+ {
+  "name": "sum_float",
+  "template": "{{ [1.5, 2.5]|sum }}",
+  "context": {}
+ },
+ {
+  "name": "selectattr_noargs",
+  "template": "{{ p|selectattr('a')|length }}",
+  "context": {
+   "p": [
+    {
+     "a": true
+    },
+    {
+     "a": false
+    }
+   ]
+  }
+ }
+]

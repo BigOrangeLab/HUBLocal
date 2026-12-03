@@ -1,0 +1,405 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Value model. Template values are plain JS values:
+//   strings, numbers, booleans, null (None), arrays (lists/tuples),
+//   plain objects or Maps (dicts), functions (callables), plus the
+//   classes below. Behaviour follows Jinjava where it differs from Jinja2:
+//   undefined values render as "", booleans render as "true"/"false".
+
+export class Undefined {
+  readonly name: string;
+  constructor(name: string) { this.name = name; }
+  toString(): string { return ''; }
+}
+
+export const UNDEFINED = new Undefined('');
+
+export function undef(name: string): Undefined {
+  return new Undefined(name);
+}
+
+export function isUndefined(v: unknown): v is Undefined {
+  return v === undefined || v instanceof Undefined;
+}
+
+export function isNone(v: unknown): boolean {
+  return v === null || isUndefined(v);
+}
+
+/** A string already marked safe for HTML output. */
+export class SafeString {
+  readonly value: string;
+  constructor(value: string) { this.value = value; }
+  toString(): string { return this.value; }
+  get length(): number { return this.value.length; }
+}
+
+export function markSafe(v: unknown): SafeString {
+  return v instanceof SafeString ? v : new SafeString(toStr(v));
+}
+
+/** Keyword arguments handed to a callable as its final argument. */
+export class Kwargs {
+  readonly values: Record<string, unknown>;
+  constructor(values: Record<string, unknown>) { this.values = values; }
+}
+
+export function splitKwargs(args: unknown[]): { args: unknown[]; kwargs: Record<string, unknown> } {
+  const last = args[args.length - 1];
+  if (last instanceof Kwargs) return { args: args.slice(0, -1), kwargs: last.values };
+  return { args, kwargs: {} };
+}
+
+/**
+ * A float whose value happens to be integral (2.0). Jinjava keeps Long and
+ * Double apart, so `4 / 2` renders "2.0" while `2 * 2` renders "4". Non-integral
+ * floats are plain JS numbers; only integral ones need this wrapper.
+ */
+export class JDouble {
+  readonly value: number;
+  constructor(value: number) { this.value = value; }
+  valueOf(): number { return this.value; }
+  toString(): string { return formatNumber(this.value) + (Number.isInteger(this.value) ? '.0' : ''); }
+  toJSON(): number { return this.value; }
+}
+
+/** Wrap a result as a float (so 3 renders as "3.0"). */
+export function dbl(n: number): number | JDouble {
+  return Number.isInteger(n) && Number.isFinite(n) ? new JDouble(n) : n;
+}
+
+export function isNum(v: unknown): v is number | JDouble {
+  return typeof v === 'number' || v instanceof JDouble;
+}
+
+export function isFloat(v: unknown): boolean {
+  return v instanceof JDouble || (typeof v === 'number' && !Number.isInteger(v));
+}
+
+/** A dict entry as returned by dict.items(); renders as "key=value" like Java's Map.Entry. */
+export class MapEntry {
+  readonly key: string;
+  readonly value: unknown;
+  constructor(key: string, value: unknown) { this.key = key; this.value = value; }
+  getKey(): string { return this.key; }
+  getValue(): unknown { return this.value; }
+}
+
+/** Marker for template-defined macros so the renderer can pass `caller`. */
+export const MACRO = Symbol('hublocal.macro');
+
+export type Callable = ((...args: unknown[]) => unknown) & { [MACRO]?: boolean };
+
+export function isDict(v: unknown): v is Record<string, unknown> {
+  if (v === null || typeof v !== 'object') return false;
+  if (Array.isArray(v) || v instanceof SafeString || v instanceof Undefined || v instanceof Kwargs || v instanceof Date || v instanceof JDouble || v instanceof MapEntry) return false;
+  return true;
+}
+
+export function isString(v: unknown): v is string | SafeString {
+  return typeof v === 'string' || v instanceof SafeString;
+}
+
+export function str(v: unknown): string {
+  return v instanceof SafeString ? v.value : toStr(v);
+}
+
+export function dictKeys(v: unknown): string[] {
+  if (v instanceof Map) return [...v.keys()].map(String);
+  if (isDict(v)) return Object.keys(v);
+  return [];
+}
+
+export function dictGet(v: unknown, key: string): unknown {
+  if (v instanceof Map) return v.has(key) ? v.get(key) : undefined;
+  if (isDict(v) && Object.prototype.hasOwnProperty.call(v, key)) return (v as Record<string, unknown>)[key];
+  return undefined;
+}
+
+export function isTruthy(v: unknown): boolean {
+  if (isUndefined(v) || v === null || v === false) return false;
+  if (typeof v === 'number') return v !== 0 && !Number.isNaN(v);
+  if (v instanceof JDouble) return v.value !== 0;
+  if (typeof v === 'string') return v.length > 0;
+  if (v instanceof SafeString) return v.value.length > 0;
+  if (Array.isArray(v)) return v.length > 0;
+  if (v instanceof Map || v instanceof Set) return v.size > 0;
+  if (isDict(v)) return Object.keys(v).length > 0;
+  return true;
+}
+
+function formatNumber(n: number): string {
+  if (Number.isInteger(n)) return String(n);
+  if (!Number.isFinite(n)) return n > 0 ? 'Infinity' : n < 0 ? '-Infinity' : 'NaN';
+  return String(n);
+}
+
+/** Render a value to output text. */
+export function toStr(v: unknown): string {
+  if (isUndefined(v) || v === null) return '';
+  if (typeof v === 'string') return v;
+  if (v instanceof SafeString) return v.value;
+  if (typeof v === 'number') return formatNumber(v);
+  if (v instanceof JDouble) return v.toString();
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (typeof v === 'function') return '';
+  if (v instanceof Date) return formatPyishDate(v);
+  if (Array.isArray(v) || isDict(v) || v instanceof Map || v instanceof MapEntry) return repr(v);
+  return String(v);
+}
+
+function formatPyishDate(d: Date): string {
+  return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
+}
+
+/**
+ * How a value looks when printed inside a list or dict. Jinjava uses Java's
+ * toString: [1, a, true, null] and {a=1, b=x}.
+ */
+export function repr(v: unknown): string {
+  if (isUndefined(v) || v === null) return 'null';
+  if (typeof v === 'string') return v;
+  if (v instanceof SafeString) return v.value;
+  if (typeof v === 'number') return formatNumber(v);
+  if (v instanceof JDouble) return v.toString();
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (Array.isArray(v)) return '[' + v.map(repr).join(', ') + ']';
+  if (v instanceof MapEntry) return `${v.key}=${repr(v.value)}`;
+  if (v instanceof Map) return '{' + [...v.entries()].map(([k, x]) => `${String(k)}=${repr(x)}`).join(', ') + '}';
+  if (isDict(v)) return '{' + Object.entries(v).map(([k, x]) => `${k}=${repr(x)}`).join(', ') + '}';
+  if (v instanceof Date) return formatPyishDate(v);
+  return String(v);
+}
+
+export function toNumber(v: unknown): number {
+  if (typeof v === 'number') return v;
+  if (v instanceof JDouble) return v.value;
+  if (typeof v === 'boolean') return v ? 1 : 0;
+  if (isString(v)) {
+    const s = str(v).trim();
+    if (s === '') return NaN;
+    return Number(s.replace(/,/g, ''));
+  }
+  if (v instanceof Date) return v.getTime();
+  return NaN;
+}
+
+export function isNumeric(v: unknown): boolean {
+  return isNum(v) || (isString(v) && str(v).trim() !== '' && !Number.isNaN(Number(str(v).trim())));
+}
+
+export function looseEquals(a: unknown, b: unknown): boolean {
+  if (isNone(a) && isNone(b)) return true;
+  if (isNone(a) || isNone(b)) return false;
+  if (a instanceof SafeString) a = a.value;
+  if (b instanceof SafeString) b = b.value;
+  if (a instanceof JDouble) a = a.value;
+  if (b instanceof JDouble) b = b.value;
+  if (typeof a === 'number' || typeof b === 'number') {
+    if (typeof a === 'boolean' || typeof b === 'boolean') return a === b;
+    if (isNumeric(a) && isNumeric(b)) return toNumber(a) === toNumber(b);
+    return false;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => looseEquals(x, b[i]));
+  if (isDict(a) && isDict(b)) {
+    const ka = dictKeys(a);
+    const kb = dictKeys(b);
+    return ka.length === kb.length && ka.every((k) => looseEquals(dictGet(a, k), dictGet(b, k)));
+  }
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  return a === b;
+}
+
+export function compare(a: unknown, b: unknown): number {
+  if (a instanceof SafeString) a = a.value;
+  if (b instanceof SafeString) b = b.value;
+  if (isNone(a) && isNone(b)) return 0;
+  if (isNone(a)) return -1;
+  if (isNone(b)) return 1;
+  if (a instanceof Date) a = a.getTime();
+  if (b instanceof Date) b = b.getTime();
+  if (typeof a === 'string' && typeof b === 'string') return a < b ? -1 : a > b ? 1 : 0;
+  const na = toNumber(a);
+  const nb = toNumber(b);
+  if (!Number.isNaN(na) && !Number.isNaN(nb)) return na < nb ? -1 : na > nb ? 1 : 0;
+  const sa = toStr(a);
+  const sb = toStr(b);
+  return sa < sb ? -1 : sa > sb ? 1 : 0;
+}
+
+/**
+ * Turn any value into an array for iteration, the way Jinjava does: a string
+ * is a single item (not its characters) and a dict iterates its values.
+ */
+export function toList(v: unknown): unknown[] {
+  if (isUndefined(v) || v === null) return [];
+  if (Array.isArray(v)) return v;
+  if (isString(v)) return [v];
+  if (v instanceof Map) return [...v.values()];
+  if (v instanceof Set) return [...v];
+  if (isDict(v)) {
+    const it = (v as Record<PropertyKey, unknown>)[Symbol.iterator];
+    if (typeof it === 'function') return [...(v as unknown as Iterable<unknown>)];
+    return Object.values(v);
+  }
+  return [v];
+}
+
+export function length(v: unknown): number {
+  if (isUndefined(v) || v === null) return 0;
+  if (typeof v === 'string' || Array.isArray(v)) return v.length;
+  if (v instanceof SafeString) return v.value.length;
+  if (v instanceof Map || v instanceof Set) return v.size;
+  if (isDict(v)) return Object.keys(v).length;
+  return 0;
+}
+
+export function contains(container: unknown, item: unknown): boolean {
+  if (isString(container)) return str(container).includes(toStr(item));
+  if (Array.isArray(container)) return container.some((x) => looseEquals(x, item));
+  if (container instanceof Map) return container.has(toStr(item));
+  if (container instanceof Set) return container.has(item);
+  if (isDict(container)) return Object.prototype.hasOwnProperty.call(container, toStr(item));
+  return false;
+}
+
+/** Python-style methods available on built-in values (list.append, dict.items, ...). */
+export function builtinMethod(obj: unknown, name: string): Callable | undefined {
+  if (Array.isArray(obj)) {
+    const list = obj;
+    switch (name) {
+      case 'append': return (x: unknown) => { list.push(x); return true; };
+      case 'extend': return (xs: unknown) => { list.push(...toList(xs)); return true; };
+      case 'insert': return (i: unknown, x: unknown) => { list.splice(toNumber(i), 0, x); return true; };
+      case 'pop': return (i?: unknown) => {
+        if (!list.length) return null;
+        if (i === undefined) return list.pop();
+        let idx = toNumber(i);
+        if (idx < 0) idx += list.length;
+        return list.splice(idx, 1)[0];
+      };
+      case 'remove': return (x: unknown) => {
+        const idx = list.findIndex((y) => looseEquals(y, x));
+        if (idx >= 0) list.splice(idx, 1);
+        return idx >= 0;
+      };
+      case 'clear': return () => { list.length = 0; return true; };
+      case 'index': return (x: unknown) => list.findIndex((y) => looseEquals(y, x));
+      case 'count': return (x: unknown) => list.filter((y) => looseEquals(y, x)).length;
+      case 'reverse': return () => { list.reverse(); return null; };
+      case 'sort': return () => { list.sort(compare); return null; };
+      case 'copy': return () => [...list];
+      case 'contains': return (x: unknown) => contains(list, x);
+      case 'size': return () => list.length;
+      case 'isEmpty': return () => list.length === 0;
+    }
+    return undefined;
+  }
+  if (isDict(obj) && !(obj instanceof Map)) {
+    const d = obj as Record<string, unknown>;
+    switch (name) {
+      case 'items': return () => Object.entries(d).map(([k, v]) => new MapEntry(k, v));
+      case 'keys': return () => Object.keys(d);
+      case 'values': return () => Object.values(d);
+      case 'get': return (k: unknown, def: unknown = null) => (Object.prototype.hasOwnProperty.call(d, toStr(k)) ? d[toStr(k)] : def);
+      case 'update': return (other: unknown) => {
+        const { args, kwargs } = splitKwargs([other]);
+        const src = args[0];
+        for (const k of dictKeys(src)) d[k] = dictGet(src, k);
+        Object.assign(d, kwargs);
+        return null;
+      };
+      case 'pop': return (k: unknown, def: unknown = null) => {
+        const key = toStr(k);
+        if (!Object.prototype.hasOwnProperty.call(d, key)) return def;
+        const v = d[key];
+        delete d[key];
+        return v;
+      };
+      case 'put': return (k: unknown, v: unknown) => { d[toStr(k)] = v; return null; };
+      case 'setdefault': return (k: unknown, v: unknown = null) => {
+        const key = toStr(k);
+        if (!Object.prototype.hasOwnProperty.call(d, key)) d[key] = v;
+        return d[key];
+      };
+      case 'clear': return () => { for (const k of Object.keys(d)) delete d[k]; return null; };
+      case 'copy': return () => ({ ...d });
+      case 'containsKey': return (k: unknown) => Object.prototype.hasOwnProperty.call(d, toStr(k));
+      case 'size': return () => Object.keys(d).length;
+    }
+    return undefined;
+  }
+  if (obj instanceof Map) {
+    const m = obj;
+    switch (name) {
+      case 'items': return () => [...m.entries()].map(([k, v]) => new MapEntry(String(k), v));
+      case 'keys': return () => [...m.keys()];
+      case 'values': return () => [...m.values()];
+      case 'get': return (k: unknown, def: unknown = null) => (m.has(toStr(k)) ? m.get(toStr(k)) : def);
+      case 'update': return (other: unknown) => { for (const k of dictKeys(other)) m.set(k, dictGet(other, k)); return null; };
+    }
+    return undefined;
+  }
+  if (isString(obj)) {
+    // Jinjava strings are Java strings: Java's String methods work, Python's
+    // (upper, startswith, ...) do not. Use filters for those.
+    const s = str(obj);
+    switch (name) {
+      case 'split': return (sep?: unknown) => (sep === undefined ? [s] : s.split(new RegExp(toStr(sep))));
+      case 'startsWith': return (p: unknown) => s.startsWith(toStr(p));
+      case 'endsWith': return (p: unknown) => s.endsWith(toStr(p));
+      case 'toLowerCase': return () => s.toLowerCase();
+      case 'toUpperCase': return () => s.toUpperCase();
+      case 'strip': case 'trim': return () => s.trim();
+      case 'stripLeading': return () => s.trimStart();
+      case 'stripTrailing': return () => s.trimEnd();
+      case 'replace': return (x: unknown, y: unknown) => s.split(toStr(x)).join(toStr(y));
+      case 'replaceAll': return (x: unknown, y: unknown) => s.replace(new RegExp(toStr(x), 'g'), toStr(y));
+      case 'contains': return (x: unknown) => s.includes(toStr(x));
+      case 'length': return () => s.length;
+      case 'indexOf': return (x: unknown) => s.indexOf(toStr(x));
+      case 'lastIndexOf': return (x: unknown) => s.lastIndexOf(toStr(x));
+      case 'substring': return (x: unknown, y?: unknown) => s.substring(toNumber(x), y === undefined ? undefined : toNumber(y));
+      case 'charAt': return (i: unknown) => s.charAt(toNumber(i));
+      case 'isEmpty': return () => s.length === 0;
+      case 'isBlank': return () => s.trim().length === 0;
+      case 'equals': return (x: unknown) => s === toStr(x);
+      case 'equalsIgnoreCase': return (x: unknown) => s.toLowerCase() === toStr(x).toLowerCase();
+      case 'concat': return (x: unknown) => s + toStr(x);
+      case 'repeat': return (n: unknown) => s.repeat(Math.max(0, toNumber(n)));
+      case 'matches': return (re: unknown) => new RegExp(`^(?:${toStr(re)})$`).test(s);
+    }
+  }
+  return undefined;
+}
+
+/** Minimal %-style formatting used by the `format` filter. */
+export function pyFormat(fmt: string, args: unknown[]): string {
+  let i = 0;
+  return fmt.replace(/%(\(([^)]+)\))?([-+ 0#]*)(\d+)?(?:\.(\d+))?([sdifrxXeEgG%])/g, (_m, _g, key, flags: string, width, prec, conv) => {
+    if (conv === '%') return '%';
+    let v: unknown = key !== undefined ? dictGet(args[0], key) : args[i++];
+    let out: string;
+    switch (conv) {
+      case 'd': case 'i': out = String(Math.trunc(toNumber(v))); break;
+      case 'f': case 'F': out = toNumber(v).toFixed(prec !== undefined ? Number(prec) : 6); break;
+      case 'e': case 'E': out = toNumber(v).toExponential(prec !== undefined ? Number(prec) : 6); break;
+      case 'g': case 'G': out = String(toNumber(v)); break;
+      case 'x': out = Math.trunc(toNumber(v)).toString(16); break;
+      case 'X': out = Math.trunc(toNumber(v)).toString(16).toUpperCase(); break;
+      case 'r': out = repr(v); break;
+      default: out = toStr(v); if (prec !== undefined) out = out.slice(0, Number(prec));
+    }
+    if (flags.includes('+') && /^[0-9]/.test(out) && 'difeEgG'.includes(conv)) out = '+' + out;
+    if (width !== undefined) {
+      const w = Number(width);
+      if (flags.includes('-')) out = out.padEnd(w);
+      else out = out.padStart(w, flags.includes('0') && 'dif'.includes(conv) ? '0' : ' ');
+    }
+    return out;
+  });
+}
+
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}

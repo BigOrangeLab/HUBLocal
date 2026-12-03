@@ -1,0 +1,110 @@
+# Architecture
+
+```
+            ┌──────────── src/cli ────────────┐
+            │  hublocal render / hubdb ...    │
+            └───────────────┬─────────────────┘
+                            │
+            ┌──────── src/hubl ───────────────┐
+            │ createHublEnvironment()         │   HubL functions, tags, variables
+            │ hubdb_table_rows, ...           │──────────────┐
+            └───────────────┬─────────────────┘              │
+                            │                                ▼
+ ┌────────────────────── src/core ──────────────────┐   ┌──── src/providers ─────┐
+ │ lexer → parser → AST → Renderer                  │   │ HubDbProvider (types)  │
+ │ Environment (filters, tests, globals, tags,      │   │  └ SqliteHubDb         │
+ │   loader, cache)                                 │   │     hubdb-query (SQL)  │
+ │ runtime (values), filters, tests, dates, loader  │   │     hubdb-import       │
+ └──────────────────────────────────────────────────┘   └────────────────────────┘
+```
+
+## Rendering pipeline
+
+1. **Lexing** (`lexer.ts`). The source is split into text, output (`{{ }}`), tag
+   (`{% %}`) and comment segments, and whitespace control (`-`, `trimBlocks`,
+   `lstripBlocks`) is applied. `{% raw %}` is handled here. The body of each tag
+   or output is then tokenised into names, numbers, strings and operators.
+2. **Parsing** (`parser.ts`).
+   - `ExprParser` is a recursive-descent expression parser that follows Jinjava's
+     precedence (see [templates.md](templates.md#expressions)).
+   - `Parser` turns tags into an AST (`ast.ts`), matching opening and closing
+     tags. Tags it doesn't know become `Extension` nodes; registered extension
+     tags get their arguments parsed.
+   - An expression syntax error becomes an `Error` node rather than an exception,
+     which is how one bad expression on HubSpot doesn't blank the page.
+3. **Rendering** (`environment.ts`).
+   - `Renderer` walks the AST with a `RenderContext`, which holds the current
+     scope, warnings, block chains for inheritance, and an `extras` map for
+     extensions.
+   - Scopes are a parent-linked chain. `for`, macros and includes create child
+     scopes; `if` doesn't.
+   - Inheritance works by collecting block chains from the most-derived template
+     up, then rendering the root template. `super()` renders the next block in
+     the chain.
+4. **Values** (`runtime.ts`).
+   - Template values are plain JS values plus a few wrappers: `Undefined`
+     (renders as nothing), `SafeString`, `JDouble` (integral floats),
+     `MapEntry` (dict items) and `Kwargs`.
+   - The same file holds truthiness, comparison, rendering (Java-style) and the
+     built-in methods.
+
+Parsed templates are cached on the `Environment` by canonical name and re-parsed
+when a file's mtime changes.
+
+## Error model
+
+| Situation | Behaviour |
+|---|---|
+| Structural problem (unclosed block, bad tag head) | `TemplateSyntaxError` is thrown; the render stops. |
+| Bad expression, unknown filter or tag, missing include, provider error | A warning is recorded; the node renders as Jinjava would (usually nothing). |
+| Fatal-to-expression errors (e.g. `strtotime` without a zone) | The filter throws `ExpressionAbort`; the whole node renders nothing, plus a warning. |
+| `strict: true` | The first warning becomes a thrown `TemplateError`. |
+
+## Data providers
+
+The engine has no I/O except reading templates. HubL functions that need
+HubSpot data call a **provider** defined in `src/providers/types.ts`:
+
+```ts
+interface Providers {
+  hubdb?: HubDbProvider;
+  // planned: crm, blog, menus, forms, ...
+}
+```
+
+This keeps templates deterministic and testable, and makes backends easy to
+swap:
+
+| Backend | Use |
+|---|---|
+| `SqliteHubDb` | Local development. Persistent, fast and inspectable. |
+| An in-memory `SqliteHubDb(':memory:')` or a custom object | Unit tests. |
+| `pullTable` / import helpers | Copy real data from HubSpot into SQLite. |
+
+Providers are **synchronous** (node:sqlite is synchronous), so rendering stays
+synchronous and simple. Network access (`pullTable`) happens only in the CLI or
+in setup code, never during a render.
+
+### The HubDB query compiler
+
+`hubdb-query.ts` has two steps:
+
+1. `parseHubDbQuery(string)` → `{ filters, orderBy, limit, offset }`. This is pure
+   and easy to test.
+2. `buildSql(table, parsed)` → `{ sql, params }`. Column names are checked
+   against the table schema before they are quoted, and every value is a bound
+   parameter.
+
+Structured column types (SELECT, MULTISELECT, IMAGE, LOCATION, FOREIGN_ID) are
+stored as JSON and queried with SQLite's `json_extract` and `json_each`.
+`geo_distance` is a SQLite function registered at startup.
+
+## Planned pieces
+
+- `src/server`: a dev server that maps URLs to templates, serves theme assets,
+  reloads on changes, routes HubDB dynamic pages and shows an error overlay.
+- `src/hubl/modules`: module rendering (`module.html` plus `fields.json`
+  defaults) and `dnd_*` tags.
+- More providers: CRM objects, blog posts, menus, forms and request context.
+
+See [PLAN.md](../PLAN.md).

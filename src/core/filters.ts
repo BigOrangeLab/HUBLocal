@@ -1,0 +1,605 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Filters. This covers the Jinja2 built-ins plus the extra filters that
+// Jinjava and HubL provide. Argument names and defaults follow HubL's
+// documentation; behaviour follows Jinjava where it differs from Jinja2.
+
+import { createHash } from 'node:crypto';
+import type { Filter, RenderContext } from './environment.ts';
+import {
+  SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
+  compare, looseEquals, contains, dictKeys, dictGet, escapeHtml, pyFormat, isTruthy, Undefined, undef,
+  dbl, isFloat, JDouble,
+} from './runtime.ts';
+import { ExpressionAbort } from './errors.ts';
+import { toDate, strftime, formatStyled, parseWithPattern, addTime, diffTime } from './dates.ts';
+
+type Args = unknown[];
+type Kw = Record<string, unknown>;
+
+/** Read an argument by position or keyword, with a default. */
+function arg<T>(args: Args, kw: Kw, i: number, name: string, def: T): T | unknown {
+  if (Object.prototype.hasOwnProperty.call(kw, name)) return kw[name];
+  if (i < args.length && !isUndefined(args[i])) return args[i];
+  return def;
+}
+
+const has = (args: Args, kw: Kw, i: number, name: string) => Object.prototype.hasOwnProperty.call(kw, name) || (i < args.length && !isUndefined(args[i]));
+
+/** Resolve "a.b.c" against an object, as attribute= arguments allow. */
+export function getPath(obj: unknown, path: unknown): unknown {
+  let cur = obj;
+  for (const part of toStr(path).split('.')) {
+    if (isUndefined(cur) || cur === null) return undef(part);
+    if (Array.isArray(cur) && /^-?\d+$/.test(part)) {
+      const i = Number(part);
+      cur = cur[i < 0 ? cur.length + i : i];
+      continue;
+    }
+    const v = dictGet(cur, part);
+    if (v !== undefined) { cur = v; continue; }
+    if (cur && typeof cur === 'object' && part in (cur as object)) { cur = (cur as Record<string, unknown>)[part]; continue; }
+    return undef(part);
+  }
+  return cur === undefined ? undef(toStr(path)) : cur;
+}
+
+function keepSafe(input: unknown, output: string): string | SafeString {
+  return input instanceof SafeString ? new SafeString(output) : output;
+}
+
+function num(v: unknown, def = 0): number {
+  const n = toNumber(v);
+  return Number.isNaN(n) ? def : n;
+}
+
+function roundTo(n: number, precision: number, method = 'common'): number {
+  const f = 10 ** precision;
+  if (method === 'ceil') return Math.ceil(n * f) / f;
+  if (method === 'floor') return Math.floor(n * f) / f;
+  // round half away from zero, avoiding binary float surprises
+  const r = Math.round((Math.abs(n) * f) + Number.EPSILON * f) / f;
+  return n < 0 ? -r : r;
+}
+
+function striptags(s: string): string {
+  return s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function unescapeHtml(s: string): string {
+  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', '#39': "'" };
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e: string) => {
+    if (e[0] === '#') return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    return named[e.toLowerCase()] ?? m;
+  });
+}
+
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+
+/** Truncate visible text in HTML to `len` characters, closing any tags left open. */
+export function truncateHtml(html: string, len: number, end = '...', breakword = false): string {
+  const tokens = html.match(/<[^>]*>|[^<]+/g) ?? [];
+  const open: string[] = [];
+  let out = '';
+  let count = 0;
+  let truncated = false;
+  for (const t of tokens) {
+    if (t.startsWith('<')) {
+      const m = /^<\s*(\/)?\s*([a-zA-Z0-9-]+)/.exec(t);
+      if (m) {
+        const name = m[2].toLowerCase();
+        if (m[1]) { const idx = open.lastIndexOf(name); if (idx >= 0) open.splice(idx, 1); }
+        else if (!VOID_TAGS.has(name) && !t.endsWith('/>')) open.push(name);
+      }
+      out += t;
+      continue;
+    }
+    if (count + t.length <= len) { out += t; count += t.length; continue; }
+    let ptr = len - count;
+    if (!breakword) ptr = movePointerToJustBeforeLastWord(ptr, t) - 1;
+    out += t.slice(0, Math.max(0, ptr)) + end;
+    truncated = true;
+    break;
+  }
+  if (!truncated) return closeHtml(html);
+  for (let i = open.length - 1; i >= 0; i--) out += `</${open[i]}>`;
+  return out;
+}
+
+export function closeHtml(html: string): string {
+  const open: string[] = [];
+  for (const m of html.matchAll(/<\s*(\/)?\s*([a-zA-Z0-9-]+)[^>]*?(\/)?>/g)) {
+    const name = m[2].toLowerCase();
+    if (VOID_TAGS.has(name) || m[3]) continue;
+    if (m[1]) { const idx = open.lastIndexOf(name); if (idx >= 0) open.splice(idx, 1); }
+    else open.push(name);
+  }
+  return html + open.reverse().map((t) => `</${t}>`).join('');
+}
+
+/** Jinjava's helper: walk back from `pointer` to just after the previous whitespace. */
+function movePointerToJustBeforeLastWord(pointer: number, s: string): number {
+  while (pointer > 0 && pointer < s.length) {
+    if (/\s/.test(s.charAt(--pointer))) break;
+  }
+  return pointer + 1;
+}
+
+function truncate(s: string, length: number, killwords: boolean, end: string): string {
+  if (s.length <= length) return s;
+  if (!killwords) length = movePointerToJustBeforeLastWord(length, s);
+  return s.slice(0, Math.max(length, 0)) + end;
+}
+
+/** java.net.URLEncoder: spaces become "+", and only A-Z a-z 0-9 . - * _ stay as they are. */
+function javaUrlEncode(s: string): string {
+  return encodeURIComponent(s).replace(/[!'()~]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g, '+');
+}
+
+function escapeXml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+/** Jinjava 2.8's escapejs: quotes and backslashes, control characters, and non-ASCII as \uXXXX. */
+function escapeJs(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    const c = ch.charCodeAt(0);
+    if (ch === '"') out += '\\"';
+    else if (ch === '\\') out += '\\\\';
+    else if (ch === '\n') out += '\\n';
+    else if (ch === '\t') out += '\\t';
+    else if (ch === '\r') out += '\\r';
+    else if (ch === '\b') out += '\\b';
+    else if (ch === '\f') out += '\\f';
+    else if (c < 32 || c > 0x7f) out += '\\u' + c.toString(16).toUpperCase().padStart(4, '0');
+    else out += ch;
+  }
+  return out;
+}
+
+function urlize(s: string, trimLen?: number, nofollow = false, target?: string): string {
+  return s.replace(/((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)\]'"])|([\w.+-]+@[\w-]+\.[\w.-]+)/g, (m, url: string, email: string) => {
+    if (email) return `<a href="mailto:${email}">${email}</a>`;
+    const href = url.startsWith('www.') ? 'http://' + url : url;
+    const text = trimLen && url.length > trimLen ? url.slice(0, trimLen) + '...' : url;
+    const rel = nofollow ? ' rel="nofollow"' : '';
+    const tgt = target ? ` target="${escapeHtml(target)}"` : '';
+    void m;
+    return `<a href="${escapeHtml(href)}"${rel}${tgt}>${escapeHtml(text)}</a>`;
+  });
+}
+
+function wordwrap(s: string, width: number, breakLong = true, wrapstring = '\n'): string {
+  const lines: string[] = [];
+  for (const para of s.split('\n')) {
+    let line = '';
+    for (let word of para.split(/ +/)) {
+      while (breakLong && word.length > width) {
+        if (line) { lines.push(line); line = ''; }
+        lines.push(word.slice(0, width));
+        word = word.slice(width);
+      }
+      if (!line) line = word;
+      else if (line.length + 1 + word.length <= width) line += ' ' + word;
+      else { lines.push(line); line = word; }
+    }
+    lines.push(line);
+  }
+  return lines.join(wrapstring);
+}
+
+function filesizeformat(v: unknown, binary: boolean): string {
+  const bytes = num(v);
+  const base = binary ? 1024 : 1000;
+  const units = binary ? ['KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB'] : ['KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+  if (bytes === 1) return '1 Byte';
+  if (bytes < base) return `${bytes} Bytes`;
+  let unit = -1;
+  let n = bytes;
+  do { n /= base; unit++; } while (n >= base && unit < units.length - 1);
+  return `${n.toFixed(1)} ${units[unit]}`;
+}
+
+function sortKey(caseSensitive: boolean) {
+  return (v: unknown) => (!caseSensitive && isString(v) ? str(v).toLowerCase() : v);
+}
+
+/** Java-ish type names for pprint, which Jinjava formats as "(Type: value)". */
+function javaType(v: unknown): string {
+  if (isString(v)) return 'String';
+  if (typeof v === 'number') return Number.isInteger(v) ? 'Long' : 'Double';
+  if (v instanceof JDouble) return 'Double';
+  if (typeof v === 'boolean') return 'Boolean';
+  if (Array.isArray(v)) return 'SizeLimitingPyList';
+  if (isDict(v)) return 'SizeLimitingPyMap';
+  if (v instanceof Date) return 'PyishDate';
+  return 'Object';
+}
+
+function applyTest(ctx: RenderContext, item: unknown, testName: unknown, testArgs: Args): boolean {
+  if (isUndefined(testName) || testName === null) return isTruthy(item);
+  return ctx.callTest(toStr(testName), item, testArgs);
+}
+
+function tz(args: Args, kw: Kw, i: number): string {
+  const t = arg(args, kw, i, 'timezone', 'UTC') ?? arg(args, kw, i, 'tz', 'UTC');
+  const s = toStr(t) || 'UTC';
+  try { new Intl.DateTimeFormat('en-US', { timeZone: s }); return s; } catch { return 'UTC'; }
+}
+
+function locale(args: Args, kw: Kw, i: number): string {
+  return (toStr(arg(args, kw, i, 'locale', 'en-US')) || 'en-US').replace('_', '-');
+}
+
+function dateOrWarn(v: unknown, ctx: RenderContext, filter: string): Date | null {
+  if (isNone(v)) return new Date(); // HubL treats a missing date as "now" in date filters
+  const d = toDate(v);
+  if (!d) ctx.warn(`${filter}: could not read "${toStr(v)}" as a date`);
+  return d;
+}
+
+function setOp(a: unknown, b: unknown, op: 'union' | 'intersect' | 'difference' | 'symdiff'): unknown[] {
+  const la = toList(a);
+  const lb = toList(b);
+  const inB = (x: unknown) => lb.some((y) => looseEquals(x, y));
+  const inA = (x: unknown) => la.some((y) => looseEquals(x, y));
+  const uniq = (xs: unknown[]) => xs.filter((x, i) => xs.findIndex((y) => looseEquals(x, y)) === i);
+  switch (op) {
+    case 'union': return uniq([...la, ...lb]);
+    case 'intersect': return uniq(la.filter(inB));
+    case 'difference': return uniq(la.filter((x) => !inB(x)));
+    case 'symdiff': return uniq([...la.filter((x) => !inB(x)), ...lb.filter((x) => !inA(x))]);
+  }
+}
+
+function toJson(v: unknown): string {
+  return JSON.stringify(v, (_k, x) => {
+    if (x instanceof Undefined) return null;
+    if (x instanceof SafeString) return x.value;
+    if (x instanceof Map) return Object.fromEntries(x);
+    if (typeof x === 'function') return undefined;
+    return x;
+  }) ?? 'null';
+}
+
+export const defaultFilters: Record<string, Filter> = {
+  // ---- strings ----------------------------------------------------------
+  upper: (v) => keepSafe(v, toStr(v).toUpperCase()),
+  lower: (v) => keepSafe(v, toStr(v).toLowerCase()),
+  capitalize: (v) => { const s = toStr(v); return keepSafe(v, s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()); },
+  title: (v) => keepSafe(v, toStr(v).replace(/[A-Za-z0-9À-￿']+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())),
+  trim: (v, a, kw) => {
+    const chars = arg(a, kw, 0, 'chars', null);
+    if (chars === null) return keepSafe(v, toStr(v).trim());
+    const set = toStr(chars).replace(/[\]\\^-]/g, '\\$&');
+    return keepSafe(v, toStr(v).replace(new RegExp(`^[${set}]+|[${set}]+$`, 'g'), ''));
+  },
+  center: (v, a, kw) => {
+    const s = toStr(v);
+    const w = num(arg(a, kw, 0, 'width', 80));
+    if (s.length >= w) return s;
+    const left = Math.floor((w - s.length) / 2);
+    return ' '.repeat(left) + s + ' '.repeat(w - s.length - left);
+  },
+  replace: (v, a, kw) => {
+    const s = toStr(v);
+    const old = toStr(arg(a, kw, 0, 'old', ''));
+    const nw = toStr(arg(a, kw, 1, 'new', ''));
+    const count = has(a, kw, 2, 'count') ? num(arg(a, kw, 2, 'count', -1)) : -1;
+    if (count < 0) return keepSafe(v, s.split(old).join(nw));
+    let out = s;
+    let from = 0;
+    for (let i = 0; i < count; i++) {
+      const idx = out.indexOf(old, from);
+      if (idx < 0) break;
+      out = out.slice(0, idx) + nw + out.slice(idx + old.length);
+      from = idx + nw.length;
+    }
+    return keepSafe(v, out);
+  },
+  regex_replace: (v, a, kw) => {
+    const pattern = toStr(arg(a, kw, 0, 'regex', ''));
+    const repl = toStr(arg(a, kw, 1, 'new', ''));
+    try { return keepSafe(v, toStr(v).replace(new RegExp(pattern, 'g'), repl)); } catch { return v; }
+  },
+  cut: (v, a, kw) => keepSafe(v, toStr(v).split(toStr(arg(a, kw, 0, 'to_remove', ''))).join('')),
+  split: (v, a, kw) => {
+    // Jinjava's split trims each piece and drops empty strings.
+    const sep = toStr(arg(a, kw, 0, 'separator', ' ')) || ' ';
+    const limit = num(arg(a, kw, 1, 'limit', 0));
+    const parts = toStr(v).split(sep).map((x) => x.trim()).filter((x) => x !== '');
+    if (limit > 0 && parts.length > limit) return [...parts.slice(0, limit - 1), parts.slice(limit - 1).join(sep)];
+    return parts;
+  },
+  truncate: (v, a, kw) => {
+    if (!isString(v)) return v;
+    return keepSafe(v, truncate(str(v), num(arg(a, kw, 0, 'length', 255)), isTruthy(arg(a, kw, 1, 'killwords', false)), toStr(arg(a, kw, 2, 'end', '...'))));
+  },
+  truncatehtml: (v, a, kw) => new SafeString(truncateHtml(toStr(v), num(arg(a, kw, 0, 'length', 255)), toStr(arg(a, kw, 1, 'end', '...')), isTruthy(arg(a, kw, 2, 'breakword', false)))),
+  closehtml: (v) => new SafeString(closeHtml(toStr(v))),
+  striptags: (v) => striptags(toStr(v)),
+  wordcount: (v) => (toStr(v).match(/\S+/g) ?? []).length,
+  wordwrap: (v, a, kw) => wordwrap(toStr(v), num(arg(a, kw, 0, 'width', 79)), isTruthy(arg(a, kw, 1, 'break_long_words', true)), toStr(arg(a, kw, 2, 'wrapstring', '\n'))),
+  indent: (v, a, kw) => {
+    const w = arg(a, kw, 0, 'width', 4);
+    const pad = typeof w === 'string' ? w : ' '.repeat(num(w, 4));
+    const first = isTruthy(arg(a, kw, 1, 'indentfirst', isTruthy(kw.first)));
+    const lines = toStr(v).split('\n');
+    return lines.map((l, i) => ((i === 0 && !first) || l === '' ? l : pad + l)).join('\n');
+  },
+  format: (v, a) => pyFormat(toStr(v), a),
+  urlize: (v, a, kw) => new SafeString(urlize(toStr(v), has(a, kw, 0, 'trim_url_limit') ? num(arg(a, kw, 0, 'trim_url_limit', 0)) : undefined, isTruthy(arg(a, kw, 1, 'nofollow', false)), kw.target !== undefined ? toStr(kw.target) : has(a, kw, 2, 'target') ? toStr(a[2]) : undefined)),
+  string: (v) => (v instanceof SafeString ? v : toStr(v)),
+  reverse: (v) => (isString(v) ? keepSafe(v, [...str(v)].reverse().join('')) : [...toList(v)].reverse()),
+
+  // ---- escaping ---------------------------------------------------------
+  safe: (v) => markSafe(v),
+  escape: (v) => (v instanceof SafeString ? v : new SafeString(escapeHtml(toStr(v)))),
+  e: (v) => (v instanceof SafeString ? v : new SafeString(escapeHtml(toStr(v)))),
+  escape_html: (v) => new SafeString(escapeHtml(toStr(v))),
+  forceescape: (v) => new SafeString(escapeHtml(toStr(v))),
+  escape_attr: (v) => new SafeString(escapeHtml(toStr(v))),
+  escapejs: (v) => escapeJs(toStr(v)),
+  escape_js: (v) => escapeJs(toStr(v)),
+  escapejson: (v) => JSON.stringify(toStr(v)).slice(1, -1).replace(/\//g, '\\/'),
+  escape_json: (v) => JSON.stringify(toStr(v)).slice(1, -1).replace(/\//g, '\\/'),
+  escape_jinjava: (v) => toStr(v).replace(/\{/g, '&lbrace;').replace(/\}/g, '&rbrace;'),
+  unescape_html: (v) => unescapeHtml(toStr(v)),
+  urlencode: (v) => {
+    if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlEncode(k)}=${javaUrlEncode(toStr(dictGet(v, k)))}`).join('&');
+    return javaUrlEncode(toStr(v));
+  },
+  escape_url: (v) => encodeURIComponent(toStr(v)),
+  urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
+  xmlattr: (v, a, kw) => {
+    const autospace = isTruthy(arg(a, kw, 0, 'autospace', true));
+    if (!isDict(v)) return v;
+    // Jinjava keeps null values (as "") and joins attributes with newlines.
+    const parts = dictKeys(v).map((k) => `${k}="${escapeXml(toStr(dictGet(v, k)))}"`);
+    return new SafeString((autospace ? ' ' : '') + parts.join('\n'));
+  },
+
+  // ---- numbers ----------------------------------------------------------
+  int: (v, a, kw) => {
+    const def = num(arg(a, kw, 0, 'default', 0));
+    if (typeof v === 'number') return Math.trunc(v);
+    const s = toStr(v).trim();
+    const base = num(arg(a, kw, 1, 'base', 10), 10);
+    if (base !== 10) { const n = parseInt(s, base); return Number.isNaN(n) ? def : n; }
+    const n = Number(s);
+    return s === '' || Number.isNaN(n) ? def : Math.trunc(n);
+  },
+  float: (v, a, kw) => {
+    const def = num(arg(a, kw, 0, 'default', 0));
+    const n = toNumber(v);
+    return dbl(Number.isNaN(n) ? def : n);
+  },
+  abs: (v) => (isFloat(v) ? dbl(Math.abs(num(v))) : Math.abs(num(v))),
+  round: (v, a, kw) => roundTo(num(v), num(arg(a, kw, 0, 'precision', 0)), toStr(arg(a, kw, 1, 'method', 'common'))),
+  add: (v, a, kw) => num(v) + num(arg(a, kw, 0, 'addend', 0)),
+  multiply: (v, a, kw) => {
+    const m = arg(a, kw, 0, 'multiplier', 1);
+    const r = num(v) * num(m);
+    return isFloat(v) || isFloat(m) ? dbl(r) : r;
+  },
+  divide: (v, a, kw, ctx) => {
+    // Jinjava divides as BigDecimal with the dividend's scale, rounding half-up.
+    const d = num(arg(a, kw, 0, 'divisor', 1));
+    if (d === 0) { ctx.warn('divide: division by zero'); return v; }
+    const scale = typeof v === 'number' && !Number.isInteger(v) ? (String(v).split('.')[1] ?? '').length : 0;
+    const f = 10 ** scale;
+    const q = num(v) / d;
+    return Math.sign(q) * Math.round(Math.abs(q) * f + Number.EPSILON) / f;
+  },
+  divisible: (v, a, kw) => { const d = num(arg(a, kw, 0, 'divisor', 1)); return d !== 0 && num(v) % d === 0; },
+  log: (v, a, kw) => {
+    const base = has(a, kw, 0, 'base') ? num(arg(a, kw, 0, 'base', Math.E)) : Math.E;
+    return dbl(Math.log(num(v)) / Math.log(base));
+  },
+  root: (v, a, kw) => {
+    const n = num(arg(a, kw, 0, 'root', 2), 2);
+    return dbl(n === 2 ? Math.sqrt(num(v)) : Math.round(num(v) ** (1 / n) * 1e12) / 1e12);
+  },
+  filesizeformat: (v, a, kw) => filesizeformat(v, isTruthy(arg(a, kw, 0, 'binary', false))),
+  format_number: (v, a, kw) => {
+    const loc = locale(a, kw, 0);
+    const maxDp = has(a, kw, 1, 'max_decimal_precision') ? num(arg(a, kw, 1, 'max_decimal_precision', 3)) : 3;
+    return new Intl.NumberFormat(loc, { maximumFractionDigits: maxDp }).format(num(v));
+  },
+  format_currency_value: (v, a, kw) => {
+    const loc = locale(a, kw, 0);
+    const currency = toStr(arg(a, kw, 1, 'currency', 'USD')) || 'USD';
+    const opts: Intl.NumberFormatOptions = { style: 'currency', currency };
+    if (has(a, kw, 2, 'max_decimal_digits')) opts.maximumFractionDigits = num(arg(a, kw, 2, 'max_decimal_digits', 2));
+    if (has(a, kw, 3, 'min_decimal_digits')) opts.minimumFractionDigits = num(arg(a, kw, 3, 'min_decimal_digits', 2));
+    try { return new Intl.NumberFormat(loc, opts).format(num(v)).replace(/\u00a0/g, ' '); } catch { return toStr(v); }
+  },
+  bool: (v) => {
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'number') return v !== 0;
+    const s = toStr(v).trim().toLowerCase();
+    return s === 'true' || s === '1' || s === 'yes' || s === 'on';
+  },
+
+  // ---- sequences --------------------------------------------------------
+  length: (v) => length(v),
+  count: (v) => length(v),
+  first: (v) => { const l = toList(v); return l.length ? l[0] : undef('first'); },
+  last: (v) => { const l = toList(v); return l.length ? l[l.length - 1] : undef('last'); },
+  list: (v) => (isString(v) ? [...str(v)] : [...toList(v)]),
+  join: (v, a, kw) => {
+    const sep = toStr(arg(a, kw, 0, 'd', arg(a, kw, 0, 'separator', '')));
+    const attr = arg(a, kw, 1, 'attribute', null);
+    const items = toList(v).map((x) => (attr !== null ? getPath(x, attr) : x));
+    const anyUnsafe = items.some((x) => !(x instanceof SafeString));
+    const out = items.map(toStr).join(sep);
+    return anyUnsafe ? out : new SafeString(out);
+  },
+  sort: (v, a, kw) => {
+    const reverse = isTruthy(arg(a, kw, 0, 'reverse', false));
+    const cs = isTruthy(arg(a, kw, 1, 'case_sensitive', false));
+    const attr = arg(a, kw, 2, 'attribute', null);
+    const key = sortKey(cs);
+    const items = [...toList(v)];
+    items.sort((x, y) => compare(key(attr !== null ? getPath(x, attr) : x), key(attr !== null ? getPath(y, attr) : y)));
+    return reverse ? items.reverse() : items;
+  },
+  dictsort: (v, a, kw) => {
+    const cs = isTruthy(arg(a, kw, 0, 'case_sensitive', false));
+    const by = toStr(arg(a, kw, 1, 'by', 'key'));
+    const reverse = isTruthy(arg(a, kw, 2, 'reverse', false));
+    const key = sortKey(cs);
+    const items = dictKeys(v).map((k) => [k, dictGet(v, k)] as [string, unknown]);
+    items.sort((x, y) => compare(key(by === 'value' ? x[1] : x[0]), key(by === 'value' ? y[1] : y[0])));
+    return reverse ? items.reverse() : items;
+  },
+  unique: (v, a, kw) => {
+    const attr = arg(a, kw, 0, 'attr', arg(a, kw, 0, 'attribute', null));
+    const seen: unknown[] = [];
+    return toList(v).filter((x) => {
+      const k = attr !== null ? getPath(x, attr) : x;
+      if (seen.some((s) => looseEquals(s, k))) return false;
+      seen.push(k);
+      return true;
+    });
+  },
+  sum: (v, a, kw) => {
+    const attr = arg(a, kw, 0, 'attribute', null);
+    const start = arg(a, kw, 1, 'start', 0);
+    const items = toList(v).map((x) => (attr !== null ? getPath(x, attr) : x));
+    const total = items.reduce<number>((acc, x) => acc + num(x), num(start));
+    return items.some(isFloat) || isFloat(start) ? dbl(total) : total;
+  },
+  batch: (v, a, kw) => {
+    const size = num(arg(a, kw, 0, 'linecount', 0));
+    if (size <= 0) return [];
+    const fill = arg(a, kw, 1, 'fill_with', null);
+    const out: unknown[][] = [];
+    const items = toList(v);
+    for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+    if (out.length) { const last = out[out.length - 1]; while (last.length < size) last.push(fill); }
+    return out;
+  },
+  // Jinjava's slice splits into chunks of N items (not N chunks, as Jinja2 does).
+  slice: (v, a, kw) => {
+    const n = Math.max(1, num(arg(a, kw, 0, 'slices', 3)));
+    const out: unknown[][] = [];
+    const items = toList(v);
+    for (let i = 0; i < items.length; i += n) out.push(items.slice(i, i + n));
+    if (has(a, kw, 1, 'fill_with') && out.length) {
+      const fill = arg(a, kw, 1, 'fill_with', null);
+      const last = out[out.length - 1];
+      while (last.length < n) last.push(fill);
+    }
+    return out;
+  },
+  groupby: (v, a, kw) => {
+    const attr = arg(a, kw, 0, 'attribute', '');
+    const groups: Array<{ grouper: unknown; list: unknown[] }> = [];
+    for (const x of toList(v)) {
+      const k = getPath(x, attr);
+      let g = groups.find((gg) => looseEquals(gg.grouper, k));
+      if (!g) { g = { grouper: k, list: [] }; groups.push(g); }
+      g.list.push(x);
+    }
+    return groups.map((g) => Object.assign(g, { items: g.list }));
+  },
+  map: (v, a, kw, ctx) => {
+    const items = toList(v);
+    if (kw.attribute !== undefined) {
+      const def = kw.default;
+      return items.map((x) => { const r = getPath(x, kw.attribute); return isUndefined(r) && def !== undefined ? def : r; });
+    }
+    if (!a.length) return items;
+    const filterName = toStr(a[0]);
+    return items.map((x) => ctx.callFilter(filterName, x, a.slice(1), {}));
+  },
+  select: (v, a, _kw, ctx) => toList(v).filter((x) => applyTest(ctx, x, a[0], a.slice(1))),
+  reject: (v, a, _kw, ctx) => toList(v).filter((x) => !applyTest(ctx, x, a[0], a.slice(1))),
+  selectattr: (v, a, kw, ctx) => toList(v).filter((x) => applyTest(ctx, getPath(x, a[0] ?? kw.attr), a[1] ?? kw.exp_test, a.slice(2))),
+  rejectattr: (v, a, kw, ctx) => toList(v).filter((x) => !applyTest(ctx, getPath(x, a[0] ?? kw.attr), a[1] ?? kw.exp_test, a.slice(2))),
+  attr: (v, a, kw) => getPath(v, arg(a, kw, 0, 'name', '')),
+  random: (v) => { const l = toList(v); return l.length ? l[Math.floor(Math.random() * l.length)] : undef('random'); },
+  shuffle: (v) => {
+    const l = [...toList(v)];
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    return l;
+  },
+  union: (v, a) => setOp(v, a[0], 'union'),
+  intersect: (v, a) => setOp(v, a[0], 'intersect'),
+  difference: (v, a) => setOp(v, a[0], 'difference'),
+  symmetric_difference: (v, a) => setOp(v, a[0], 'symdiff'),
+
+  // ---- data -------------------------------------------------------------
+  default: (v, a, kw) => {
+    const def = arg(a, kw, 0, 'default_value', '');
+    const boolean = isTruthy(arg(a, kw, 1, 'truthy', arg(a, kw, 1, 'boolean', false)));
+    if (boolean ? !isTruthy(v) : isUndefined(v) || v === null) return def;
+    return v;
+  },
+  d: (v, a, kw, ctx) => defaultFilters.default(v, a, kw, ctx),
+  tojson: (v) => toJson(v),
+  fromjson: (v, _a, _kw, ctx) => { try { return JSON.parse(toStr(v)); } catch (e) { ctx.warn(`fromjson: ${(e as Error).message}`); return undef('fromjson'); } },
+  pprint: (v) => (isNone(v) ? 'null' : `(${javaType(v)}: ${Array.isArray(v) || isDict(v) ? repr(v) : toStr(v)})`),
+  md5: (v) => createHash('md5').update(toStr(v)).digest('hex'),
+  sha256: (v) => createHash('sha256').update(toStr(v)).digest('hex'),
+  base64encode: (v) => Buffer.from(toStr(v), 'utf8').toString('base64'),
+  base64decode: (v) => Buffer.from(toStr(v), 'base64').toString('utf8'),
+  ipaddr: (v, a) => {
+    const s = toStr(v).trim();
+    const kind = toStr(a[0] ?? '');
+    const v4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(\/\d{1,2})?$/.test(s);
+    const v6 = !v4 && /^[0-9a-f:]+(\/\d{1,3})?$/i.test(s) && s.includes(':');
+    if (kind === 'ipv4') return v4;
+    if (kind === 'ipv6') return v6;
+    return v4 || v6;
+  },
+  render: (v, _a, _kw, ctx) => new SafeString(ctx.renderString(toStr(v), `${ctx.template}#render`)),
+
+  // ---- dates ------------------------------------------------------------
+  datetimeformat: (v, a, kw, ctx) => {
+    const d = dateOrWarn(v, ctx, 'datetimeformat');
+    if (!d) return '';
+    return strftime(d, toStr(arg(a, kw, 0, 'format', '%H:%M / %d-%m-%Y')), tz(a, kw, 1), locale(a, kw, 2));
+  },
+  format_date: (v, a, kw, ctx) => {
+    const d = dateOrWarn(v, ctx, 'format_date');
+    return d ? formatStyled(d, 'date', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2)) : '';
+  },
+  format_time: (v, a, kw, ctx) => {
+    const d = dateOrWarn(v, ctx, 'format_time');
+    return d ? formatStyled(d, 'time', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2)) : '';
+  },
+  format_datetime: (v, a, kw, ctx) => {
+    const d = dateOrWarn(v, ctx, 'format_datetime');
+    return d ? formatStyled(d, 'datetime', toStr(arg(a, kw, 0, 'format', 'medium')), tz(a, kw, 1), locale(a, kw, 2)) : '';
+  },
+  unixtimestamp: (v, _a, _kw, ctx) => { const d = dateOrWarn(v, ctx, 'unixtimestamp'); return d ? d.getTime() : ''; },
+  strtotime: (v, a, kw, ctx) => {
+    const pattern = toStr(arg(a, kw, 0, 'format', ''));
+    // HubSpot parses into a zoned datetime, so the pattern must include a zone or offset.
+    if (pattern && !/[XxZzVO]/.test(pattern.replace(/'[^']*'/g, ''))) {
+      throw new ExpressionAbort(`strtotime: the format "${pattern}" has no timezone (add Z, X or z); HubSpot cannot parse it`);
+    }
+    const d = parseWithPattern(toStr(v), pattern, tz(a, kw, 1));
+    if (!d) throw new ExpressionAbort(`strtotime: could not match "${toStr(v)}" with format "${pattern}"`);
+    return d;
+  },
+  strtodate: (v, a, kw, ctx) => defaultFilters.strtotime(v, a, kw, ctx),
+  plus_time: (v, a, kw, ctx) => {
+    const d = dateOrWarn(v, ctx, 'plus_time');
+    return d ? addTime(d, num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))) : undef('plus_time');
+  },
+  minus_time: (v, a, kw, ctx) => {
+    const d = dateOrWarn(v, ctx, 'minus_time');
+    return d ? addTime(d, -num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))) : undef('minus_time');
+  },
+  between_times: (v, a, kw, ctx) => {
+    const d1 = dateOrWarn(v, ctx, 'between_times');
+    const d2 = dateOrWarn(arg(a, kw, 0, 'end', null), ctx, 'between_times');
+    return d1 && d2 ? diffTime(d1, d2, toStr(arg(a, kw, 1, 'timeunit', 'days'))) : undef('between_times');
+  },
+};
+
+export { contains };

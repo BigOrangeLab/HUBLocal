@@ -1,0 +1,764 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import type { Expr, Node, TemplateAST, MacroParam } from './ast.ts';
+import { parse, type ExtensionTagSpec } from './parser.ts';
+import { TemplateError, TemplateNotFoundError, ExpressionAbort, type RenderWarning } from './errors.ts';
+import {
+  Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
+  isTruthy, toStr, toNumber, looseEquals, compare, toList, contains, isDict, dictGet, dictKeys,
+  builtinMethod, escapeHtml, markSafe, splitKwargs, isString, str, length,
+  MapEntry, JDouble, dbl, isNum, isFloat,
+} from './runtime.ts';
+import { defaultFilters } from './filters.ts';
+import { defaultTests } from './tests.ts';
+import { defaultGlobals } from './globals.ts';
+import type { Loader } from './loader.ts';
+
+export type Filter = (value: unknown, args: unknown[], kwargs: Record<string, unknown>, ctx: RenderContext) => unknown;
+export type Test = (value: unknown, args: unknown[], ctx: RenderContext) => boolean;
+
+export interface TagCall {
+  name: string;
+  args: unknown[];
+  kwargs: Record<string, unknown>;
+  /** Render the tag's body (if it has one) in the current scope. */
+  body(): string;
+  ctx: RenderContext;
+  line: number;
+}
+
+export interface ExtensionTag extends ExtensionTagSpec {
+  render(call: TagCall): unknown;
+}
+
+export interface EnvironmentOptions {
+  loader?: Loader;
+  trimBlocks?: boolean;
+  lstripBlocks?: boolean;
+  autoescape?: boolean;
+  /** Throw on the first render warning instead of collecting it. */
+  strict?: boolean;
+  /** Maximum include/macro recursion depth. */
+  maxDepth?: number;
+}
+
+export class Scope {
+  readonly vars = new Map<string, unknown>();
+  readonly parent: Scope | null;
+  constructor(parent: Scope | null = null, init?: Record<string, unknown>) {
+    this.parent = parent;
+    if (init) for (const [k, v] of Object.entries(init)) this.vars.set(k, v);
+  }
+  lookup(name: string): { found: boolean; value: unknown } {
+    for (let s: Scope | null = this; s; s = s.parent) {
+      if (s.vars.has(name)) return { found: true, value: s.vars.get(name) };
+    }
+    return { found: false, value: undefined };
+  }
+  set(name: string, value: unknown): void { this.vars.set(name, value); }
+  child(init?: Record<string, unknown>): Scope { return new Scope(this, init); }
+  /** All visible variables, inner scopes winning. */
+  flatten(): Record<string, unknown> {
+    const chain: Scope[] = [];
+    for (let s: Scope | null = this; s; s = s.parent) chain.unshift(s);
+    const out: Record<string, unknown> = {};
+    for (const s of chain) for (const [k, v] of s.vars) out[k] = v;
+    return out;
+  }
+}
+
+/** Per-render state shared across included/extended templates. */
+export class RenderContext {
+  readonly env: Environment;
+  readonly warnings: RenderWarning[] = [];
+  /** Free-form storage for extensions (e.g. collected require_css calls). */
+  readonly extras = new Map<string, unknown>();
+  blocks = new Map<string, Array<{ node: Extract<Node, { type: 'Block' }>; template: string }>>();
+  template: string;
+  scope: Scope;
+  autoescape: boolean;
+  depth = 0;
+  line = 0;
+  ifChanged = new WeakMap<object, string>();
+
+  constructor(env: Environment, template: string, scope: Scope) {
+    this.env = env;
+    this.template = template;
+    this.scope = scope;
+    this.autoescape = !!env.options.autoescape;
+  }
+
+  warn(message: string, line?: number): void {
+    const w = { message, template: this.template, line: line ?? this.line };
+    if (this.env.options.strict) throw new TemplateError(message, w.line, w.template);
+    this.warnings.push(w);
+  }
+
+  /** Look a variable up in the current scope, falling back to globals. */
+  resolve(name: string): unknown {
+    const r = this.scope.lookup(name);
+    if (r.found) return r.value;
+    if (Object.prototype.hasOwnProperty.call(this.env.globals, name)) return this.env.globals[name];
+    return undef(name);
+  }
+
+  callFilter(name: string, value: unknown, args: unknown[] = [], kwargs: Record<string, unknown> = {}): unknown {
+    const f = this.env.filters.get(name);
+    if (!f) { this.warn(`Unknown filter "${name}"`); return undef(name); }
+    return f(value, args, kwargs, this);
+  }
+
+  callTest(name: string, value: unknown, args: unknown[] = []): boolean {
+    const t = this.env.tests.get(name);
+    if (!t) { this.warn(`Unknown test "${name}"`); return false; }
+    return t(value, args, this);
+  }
+
+  /** Render a template string with the current scope (used by the `render` filter and HubL modules). */
+  renderString(src: string, name = '<string>', vars?: Record<string, unknown>): string {
+    const ast = this.env.parseString(src, name);
+    const r = new Renderer(this);
+    const prevScope = this.scope;
+    const prevTemplate = this.template;
+    this.scope = vars ? this.scope.child(vars) : this.scope;
+    this.template = name;
+    try {
+      const out: string[] = [];
+      r.renderNodes(ast.body, out);
+      return out.join('');
+    } finally {
+      this.scope = prevScope;
+      this.template = prevTemplate;
+    }
+  }
+
+  /** Render a named template from the loader in an isolated scope seeded with `vars`. */
+  renderTemplate(name: string, vars: Record<string, unknown> = {}, from?: string): string {
+    const tpl = this.env.loadAST(name, from ?? this.template);
+    const prevScope = this.scope;
+    const prevTemplate = this.template;
+    const prevBlocks = this.blocks;
+    this.scope = new Scope(null, vars);
+    this.blocks = new Map();
+    try {
+      const out: string[] = [];
+      new Renderer(this).renderTemplate(tpl, out);
+      return out.join('');
+    } finally {
+      this.scope = prevScope;
+      this.template = prevTemplate;
+      this.blocks = prevBlocks;
+    }
+  }
+}
+
+export class Renderer {
+  readonly ctx: RenderContext;
+  constructor(ctx: RenderContext) { this.ctx = ctx; }
+
+  get scope(): Scope { return this.ctx.scope; }
+
+  withScope<T>(scope: Scope, fn: () => T): T {
+    const prev = this.ctx.scope;
+    this.ctx.scope = scope;
+    try { return fn(); } finally { this.ctx.scope = prev; }
+  }
+
+  // ---- templates & inheritance ------------------------------------------
+
+  renderTemplate(ast: TemplateAST, out: string[]): void {
+    const prevTemplate = this.ctx.template;
+    this.ctx.template = ast.name;
+    try {
+      this.collectBlocks(ast.body, ast.name);
+      const ext = ast.body.find((n): n is Extract<Node, { type: 'Extends' }> => n.type === 'Extends');
+      if (!ext) { this.renderNodes(ast.body, out); return; }
+      // Child template: run top-level code for its side effects (sets, imports), discard output.
+      this.renderNodes(ast.body.filter((n) => n.type !== 'Extends'), [], true);
+      this.ctx.line = ext.line;
+      const parentName = toStr(this.eval(ext.template));
+      const parent = this.ctx.env.loadAST(parentName, ast.name);
+      this.guardDepth(() => this.renderTemplate(parent, out));
+    } finally {
+      this.ctx.template = prevTemplate;
+    }
+  }
+
+  collectBlocks(nodes: Node[], template: string): void {
+    for (const n of nodes) {
+      if (n.type === 'Block') {
+        const chain = this.ctx.blocks.get(n.name) ?? [];
+        chain.push({ node: n, template });
+        this.ctx.blocks.set(n.name, chain);
+        this.collectBlocks(n.body, template);
+      } else if (n.type === 'If') {
+        for (const b of n.branches) this.collectBlocks(b.body, template);
+        if (n.else) this.collectBlocks(n.else, template);
+      } else if (n.type === 'For' || n.type === 'Autoescape' || n.type === 'IfChanged') {
+        this.collectBlocks(n.body, template);
+      }
+    }
+  }
+
+  renderBlock(name: string, level: number, out: string[]): void {
+    const chain = this.ctx.blocks.get(name);
+    if (!chain || level >= chain.length) return;
+    const { node, template } = chain[level];
+    const prevTemplate = this.ctx.template;
+    this.ctx.template = template;
+    const scope = this.scope.child({
+      super: () => {
+        const o: string[] = [];
+        this.renderBlock(name, level + 1, o);
+        return new SafeString(o.join(''));
+      },
+    });
+    try {
+      this.withScope(scope, () => this.renderNodes(node.body, out));
+    } finally {
+      this.ctx.template = prevTemplate;
+    }
+  }
+
+  guardDepth<T>(fn: () => T): T {
+    const max = this.ctx.env.options.maxDepth ?? 50;
+    if (this.ctx.depth >= max) throw new TemplateError(`Maximum render depth (${max}) exceeded; is a template including itself?`, this.ctx.line, this.ctx.template);
+    this.ctx.depth++;
+    try { return fn(); } finally { this.ctx.depth--; }
+  }
+
+  // ---- statements -------------------------------------------------------
+
+  renderNodes(nodes: Node[], out: string[], discard = false): void {
+    for (const n of nodes) {
+      if (discard && n.type !== 'Set' && n.type !== 'SetBlock' && n.type !== 'Macro' && n.type !== 'Import' && n.type !== 'FromImport' && n.type !== 'Do') continue;
+      this.renderNode(n, out);
+    }
+  }
+
+  renderToString(nodes: Node[]): string {
+    const out: string[] = [];
+    this.renderNodes(nodes, out);
+    return out.join('');
+  }
+
+  output(value: unknown, out: string[]): void {
+    if (value instanceof SafeString) { out.push(value.value); return; }
+    const s = toStr(value);
+    out.push(this.ctx.autoescape ? escapeHtml(s) : s);
+  }
+
+  renderNode(n: Node, out: string[]): void {
+    if ('line' in n) this.ctx.line = n.line;
+    try {
+      this.renderNodeInner(n, out);
+    } catch (e) {
+      if (!(e instanceof ExpressionAbort)) throw e;
+      this.ctx.warn(e.message);
+    }
+  }
+
+  renderNodeInner(n: Node, out: string[]): void {
+    switch (n.type) {
+      case 'Text': out.push(n.value); return;
+
+      case 'Output':
+        if (n.warn) this.ctx.warn(n.warn);
+        this.output(this.eval(n.expr), out);
+        return;
+
+      case 'If': {
+        for (const b of n.branches) {
+          if (isTruthy(this.eval(b.test))) { this.renderNodes(b.body, out); return; }
+        }
+        if (n.else) this.renderNodes(n.else, out);
+        return;
+      }
+
+      case 'For': return this.renderFor(n, out);
+
+      case 'Set': {
+        const value = this.eval(n.value);
+        if (n.targets.length === 1) { this.scope.set(n.targets[0], value); return; }
+        const items = toList(value);
+        n.targets.forEach((t, i) => this.scope.set(t, i < items.length ? items[i] : undef(t)));
+        return;
+      }
+
+      case 'SetBlock': {
+        let value: unknown = this.renderToString(n.body);
+        if (n.filters) value = this.withScope(this.scope.child({ __block__: value }), () => this.eval(n.filters!));
+        this.scope.set(n.target, value);
+        return;
+      }
+
+      case 'Macro': this.scope.set(n.name, this.makeMacro(n.name, n.params, n.body, this.scope)); return;
+
+      case 'CallBlock': {
+        if (n.call.type !== 'Call') { this.eval(n.call); return; }
+        const caller = this.makeMacro('caller', [], n.body, this.scope);
+        const call = n.call;
+        const fn = this.eval(call.callee);
+        if (typeof fn !== 'function') { this.ctx.warn(`"call" target is not a macro`); return; }
+        const args = call.args.map((a) => this.eval(a));
+        const kwargs: Record<string, unknown> = {};
+        for (const [k, v] of call.kwargs) kwargs[k] = this.eval(v);
+        kwargs.caller = caller;
+        this.output(fn(...args, new Kwargs(kwargs)), out);
+        return;
+      }
+
+      case 'Include': {
+        const name = this.eval(n.template);
+        const names = Array.isArray(name) ? name.map(toStr) : [toStr(name)];
+        let ast: TemplateAST | null = null;
+        for (const nm of names) {
+          try { ast = this.ctx.env.loadAST(nm, this.ctx.template); break; } catch (e) {
+            if (!(e instanceof TemplateNotFoundError)) throw e;
+          }
+        }
+        if (!ast) {
+          if (!n.ignoreMissing) this.ctx.warn(`Template not found: "${names.join('", "')}"`);
+          return;
+        }
+        const scope = n.withContext ? this.scope.child() : new Scope();
+        const prevBlocks = this.ctx.blocks;
+        this.ctx.blocks = new Map();
+        try {
+          this.guardDepth(() => this.withScope(scope, () => this.renderTemplate(ast!, out)));
+        } finally {
+          this.ctx.blocks = prevBlocks;
+        }
+        return;
+      }
+
+      case 'Import': {
+        const mod = this.importTemplate(toStr(this.eval(n.template)));
+        if (mod) this.scope.set(n.alias, mod);
+        return;
+      }
+
+      case 'FromImport': {
+        const mod = this.importTemplate(toStr(this.eval(n.template)));
+        if (!mod) return;
+        for (const [name, alias] of n.names) {
+          if (Object.prototype.hasOwnProperty.call(mod, name)) this.scope.set(alias, mod[name]);
+          else { this.ctx.warn(`"${name}" is not defined in imported template`); this.scope.set(alias, undef(name)); }
+        }
+        return;
+      }
+
+      case 'Extends':
+        // Only meaningful at the top level; handled in renderTemplate.
+        return;
+
+      case 'Block': this.renderBlock(n.name, 0, out); return;
+
+      case 'Do': this.eval(n.expr); return;
+
+      case 'Cycle': {
+        const loop = this.ctx.resolve('loop') as { index0?: number } | Undefined;
+        const idx = loop && !(loop instanceof Undefined) && typeof loop.index0 === 'number' ? loop.index0 : 0;
+        const vals = n.values.length === 1 ? toList(this.eval(n.values[0])) : n.values.map((v) => this.eval(v));
+        const v = vals.length ? vals[idx % vals.length] : '';
+        if (n.alias) this.scope.set(n.alias, v);
+        else this.output(v, out);
+        return;
+      }
+
+      case 'Autoescape': {
+        const prev = this.ctx.autoescape;
+        this.ctx.autoescape = n.enabled ? isTruthy(this.eval(n.enabled)) : true;
+        try { this.renderNodes(n.body, out); } finally { this.ctx.autoescape = prev; }
+        return;
+      }
+
+      case 'IfChanged': {
+        if (n.expr.type === 'Error') { this.eval(n.expr); return; }
+        const key = JSON.stringify(toStr(this.eval(n.expr)));
+        if (this.ctx.ifChanged.get(n) !== key) { this.ctx.ifChanged.set(n, key); this.renderNodes(n.body, out); }
+        return;
+      }
+
+      case 'Extension': {
+        const tag = this.ctx.env.tags.get(n.tag);
+        if (!tag) { this.ctx.warn(`Unknown tag "${n.tag}"`); return; }
+        const args = n.args.map((a) => this.eval(a));
+        const kwargs: Record<string, unknown> = {};
+        for (const [k, v] of n.kwargs) kwargs[k] = this.eval(v);
+        const body = n.body;
+        const result = tag.render({
+          name: n.tag, args, kwargs, ctx: this.ctx, line: n.line,
+          body: () => (body ? this.renderToString(body) : ''),
+        });
+        if (result !== undefined && result !== null) out.push(result instanceof SafeString ? result.value : toStr(result));
+        return;
+      }
+    }
+  }
+
+  renderFor(n: Extract<Node, { type: 'For' }>, out: string[]): void {
+    // Jinjava iterates dict values, and treats a string as a single item.
+    const items = toList(this.eval(n.iter));
+    if (!items.length || !n.targets.length) return;
+
+    const bind = (scope: Scope, item: unknown) => {
+      if (n.targets.length === 1) { scope.set(n.targets[0], item); return; }
+      const parts = item instanceof MapEntry ? [item.key, item.value] : Array.isArray(item) ? item : null;
+      n.targets.forEach((t, i) => scope.set(t, parts && i < parts.length ? parts[i] : undef(t)));
+    };
+
+    const len = items.length;
+    let lastChanged: unknown = Symbol('none');
+    const loopScope = this.scope.child();
+    for (let i = 0; i < len; i++) {
+      const loop = {
+        index: i + 1, index0: i, revindex: len - i, revindex0: len - i - 1,
+        first: i === 0, last: i === len - 1, length: len,
+        // Jinjava doesn't track nesting: depth is always 1 and there is no loop.parent.
+        depth: 1, depth0: 0,
+        previtem: i > 0 ? items[i - 1] : undef('previtem'),
+        nextitem: i < len - 1 ? items[i + 1] : undef('nextitem'),
+        cycle: (...vals: unknown[]) => { const { args } = splitKwargs(vals); return args.length ? args[i % args.length] : ''; },
+        changed: (...vals: unknown[]) => {
+          const key = JSON.stringify(vals.map(toStr));
+          if (key !== lastChanged) { lastChanged = key; return true; }
+          return false;
+        },
+      };
+      // Each iteration gets a fresh scope so variables set in the body don't leak out.
+      const s = loopScope.child({ loop });
+      bind(s, items[i]);
+      this.withScope(s, () => this.renderNodes(n.body, out));
+    }
+  }
+
+  makeMacro(name: string, params: MacroParam[], body: Node[], defScope: Scope): Callable {
+    const fn: Callable = (...raw: unknown[]) => {
+      const { args, kwargs } = splitKwargs(raw);
+      const scope = defScope.child();
+      const extraKw: Record<string, unknown> = { ...kwargs };
+      params.forEach((p, i) => {
+        if (i < args.length) scope.set(p.name, args[i]);
+        else if (Object.prototype.hasOwnProperty.call(kwargs, p.name)) scope.set(p.name, kwargs[p.name]);
+        else if (p.default) scope.set(p.name, this.withScope(scope, () => this.eval(p.default!)));
+        else scope.set(p.name, undef(p.name));
+        delete extraKw[p.name];
+      });
+      if ('caller' in extraKw) { scope.set('caller', extraKw.caller); delete extraKw.caller; }
+      scope.set('varargs', args.slice(params.length));
+      scope.set('kwargs', extraKw);
+      const prevBlocks = this.ctx.blocks;
+      return this.guardDepth(() => this.withScope(scope, () => {
+        try { return new SafeString(this.renderToString(body)); } finally { this.ctx.blocks = prevBlocks; }
+      }));
+    };
+    fn[MACRO] = true;
+    Object.defineProperty(fn, 'name', { value: name });
+    return fn;
+  }
+
+  importTemplate(name: string): Record<string, unknown> | null {
+    let ast: TemplateAST;
+    try { ast = this.ctx.env.loadAST(name, this.ctx.template); } catch (e) {
+      if (e instanceof TemplateNotFoundError) { this.ctx.warn(`Template not found: "${name}"`); return null; }
+      throw e;
+    }
+    const scope = new Scope();
+    const prevBlocks = this.ctx.blocks;
+    this.ctx.blocks = new Map();
+    try {
+      this.guardDepth(() => this.withScope(scope, () => this.renderTemplate(ast, [])));
+    } finally {
+      this.ctx.blocks = prevBlocks;
+    }
+    return Object.fromEntries(scope.vars);
+  }
+
+  // ---- expressions ------------------------------------------------------
+
+  eval(e: Expr): unknown {
+    switch (e.type) {
+      case 'Literal': return e.value;
+      case 'Name': return this.ctx.resolve(e.name);
+      case 'List': return e.items.map((x) => this.eval(x));
+      case 'Tuple': return e.items.map((x) => this.eval(x));
+      case 'Dict': {
+        const d: Record<string, unknown> = {};
+        for (const [k, v] of e.entries) d[toStr(this.eval(k))] = this.eval(v);
+        return d;
+      }
+      case 'Attr': return this.getAttr(this.eval(e.object), e.name, false);
+      case 'Item': return this.getItem(this.eval(e.object), this.eval(e.index));
+      case 'Slice': return this.slice(this.eval(e.object), e.start && this.eval(e.start), e.stop && this.eval(e.stop), e.step && this.eval(e.step));
+      case 'Call': return this.call(e);
+      case 'Filter': {
+        const value = this.eval(e.value);
+        const args = e.args.map((a) => this.eval(a));
+        const kwargs: Record<string, unknown> = {};
+        for (const [k, v] of e.kwargs) kwargs[k] = this.eval(v);
+        return this.ctx.callFilter(e.name, value, args, kwargs);
+      }
+      case 'Test': {
+        const r = this.ctx.callTest(e.name, this.eval(e.value), e.args.map((a) => this.eval(a)));
+        return e.negated ? !r : r;
+      }
+      case 'Unary': {
+        const v = this.eval(e.operand);
+        if (e.op === 'not') return !isTruthy(v);
+        const num = toNumber(v);
+        if (Number.isNaN(num)) { this.ctx.warn(`Cannot apply unary "${e.op}" to non-number`); return undef(''); }
+        const r = e.op === '-' ? -num : num;
+        return isFloat(v) ? dbl(r) : r;
+      }
+      case 'Error':
+        this.ctx.warn(e.message);
+        return undef('');
+      case 'Binary': return this.binary(e);
+      case 'Compare': {
+        let left = this.eval(e.first);
+        for (const [op, rx] of e.ops) {
+          const right = this.eval(rx);
+          if ((op === '==' || op === '!=') && ((typeof left === 'boolean' && isNum(right)) || (typeof right === 'boolean' && isNum(left)))) {
+            this.ctx.warn(`Cannot compare a boolean with a number`);
+            return undef('');
+          }
+          let ok: boolean;
+          switch (op) {
+            case '==': ok = looseEquals(left, right); break;
+            case '!=': ok = !looseEquals(left, right); break;
+            case '<': ok = compare(left, right) < 0; break;
+            case '>': ok = compare(left, right) > 0; break;
+            case '<=': ok = compare(left, right) <= 0; break;
+            case '>=': ok = compare(left, right) >= 0; break;
+            case 'in': ok = contains(right, left); break;
+            case 'notin': ok = !contains(right, left); break;
+            default: ok = false;
+          }
+          if (!ok) return false;
+          left = right;
+        }
+        return true;
+      }
+      case 'Cond': {
+        if (isTruthy(this.eval(e.test))) return this.eval(e.then);
+        return e.else ? this.eval(e.else) : undef('');
+      }
+    }
+  }
+
+  binary(e: Extract<Expr, { type: 'Binary' }>): unknown {
+    // Jinjava: `or` returns the first truthy operand, `and` returns a boolean.
+    if (e.op === 'and') return isTruthy(this.eval(e.left)) && isTruthy(this.eval(e.right));
+    if (e.op === 'or') { const l = this.eval(e.left); return isTruthy(l) ? l : this.eval(e.right); }
+    const l = this.eval(e.left);
+    const r = this.eval(e.right);
+    if (e.op === '~') return toStr(l) + toStr(r);
+    if (e.op === '+') {
+      if (Array.isArray(l) && Array.isArray(r)) return [...l, ...r];
+      if (isDict(l) && isDict(r)) return { ...l, ...r };
+      // Any string operand means concatenation: '1' + 1 is "11".
+      if (isString(l) || isString(r)) return toStr(l) + toStr(r);
+    }
+    const a = isUndefined(l) || l === null ? 0 : toNumber(l);
+    const b = isUndefined(r) || r === null ? 0 : toNumber(r);
+    if (Number.isNaN(a) || Number.isNaN(b) || typeof l === 'boolean' || typeof r === 'boolean') {
+      this.ctx.warn(`Cannot apply "${e.op}" to ${typeName(l)} and ${typeName(r)}`);
+      return undef('');
+    }
+    const float = isFloat(l) || isFloat(r);
+    const wrap = (x: number) => (float ? dbl(x) : x);
+    switch (e.op) {
+      case '+': return wrap(a + b);
+      case '-': return wrap(a - b);
+      case '*': return wrap(a * b);
+      case '/': if (b === 0) { this.ctx.warn('Division by zero'); return undef(''); } return dbl(a / b);
+      case '//': if (b === 0) { this.ctx.warn('Division by zero'); return undef(''); } return wrap(Math.floor(a / b));
+      // Java remainder: the sign follows the dividend (-7 % 3 is -1).
+      case '%': if (b === 0) { this.ctx.warn('Modulo by zero'); return undef(''); } return wrap(a % b);
+      case '**': return wrap(a ** b);
+    }
+    return undef('');
+  }
+
+  /** `forCall` is true when the attribute is about to be called, e.g. `list.append(x)`. */
+  getAttr(obj: unknown, name: string, forCall = false): unknown {
+    if (isUndefined(obj) || obj === null) return undef(name);
+    if (obj instanceof Map) {
+      if (obj.has(name)) return obj.get(name);
+    } else if (isDict(obj)) {
+      if (name in (obj as object)) {
+        const v = (obj as Record<string, unknown>)[name];
+        if (typeof v === 'function' && !(v as Callable)[MACRO]) return (v as Function).bind(obj);
+        return v;
+      }
+    }
+    const m = builtinMethod(obj, name);
+    if (m) {
+      if (forCall) return m;
+      // A method referenced without calling it (e.g. "abc".length) doesn't resolve in Jinjava.
+      this.ctx.warn(`Cannot resolve property "${name}" on ${typeName(obj)}; did you mean ${name}()?`);
+      return undef(name);
+    }
+    if (obj instanceof MapEntry && (name === 'key' || name === 'value')) return obj[name];
+    // Missing dict keys are silent; a missing property on anything else is a Jinjava warning.
+    if (!isDict(obj) && !(obj instanceof Map)) this.ctx.warn(`Cannot resolve property "${name}" on ${typeName(obj)}`);
+    return undef(name);
+  }
+
+  getItem(obj: unknown, key: unknown): unknown {
+    if (isUndefined(obj) || obj === null) return undef(toStr(key));
+    if (Array.isArray(obj) || isString(obj)) {
+      const seq: unknown[] | string = Array.isArray(obj) ? obj : str(obj);
+      let i = toNumber(key);
+      if (Number.isNaN(i)) return this.getAttr(obj, toStr(key));
+      i = Math.trunc(i);
+      if (i < 0) i += seq.length;
+      return i >= 0 && i < seq.length ? seq[i] : undef(toStr(key));
+    }
+    return this.getAttr(obj, toStr(key));
+  }
+
+  slice(obj: unknown, start: unknown, stop: unknown, step: unknown): unknown {
+    const isStr = isString(obj);
+    const seq = isStr ? [...str(obj)] : toList(obj);
+    const n = seq.length;
+    const st = isUndefined(step) || step === null ? 1 : toNumber(step);
+    if (st === 0) { this.ctx.warn('Slice step cannot be zero'); return isStr ? '' : []; }
+    const norm = (v: unknown, def: number) => {
+      if (isUndefined(v) || v === null) return def;
+      let x = Math.trunc(toNumber(v));
+      if (x < 0) x += n;
+      return st > 0 ? Math.min(Math.max(x, 0), n) : Math.min(Math.max(x, -1), n - 1);
+    };
+    const a = norm(start, st > 0 ? 0 : n - 1);
+    const b = norm(stop, st > 0 ? n : -1);
+    const out: unknown[] = [];
+    if (st > 0) for (let i = a; i < b; i += st) out.push(seq[i]);
+    else for (let i = a; i > b; i += st) out.push(seq[i]);
+    return isStr ? out.join('') : out;
+  }
+
+  call(e: Extract<Expr, { type: 'Call' }>): unknown {
+    const fn = e.callee.type === 'Attr' ? this.getAttr(this.eval(e.callee.object), e.callee.name, true) : this.eval(e.callee);
+    const args = e.args.map((a) => this.eval(a));
+    const kwargs: Record<string, unknown> = {};
+    for (const [k, v] of e.kwargs) kwargs[k] = this.eval(v);
+    if (typeof fn !== 'function') {
+      const label = e.callee.type === 'Name' ? e.callee.name : e.callee.type === 'Attr' ? e.callee.name : 'expression';
+      this.ctx.warn(`"${label}" is not callable`);
+      return undef(label);
+    }
+    if (e.kwargs.length) args.push(new Kwargs(kwargs));
+    try {
+      return (fn as (...a: unknown[]) => unknown).call(this.ctx, ...args);
+    } catch (err) {
+      if (err instanceof TemplateError || err instanceof ExpressionAbort) throw err;
+      this.ctx.warn(`Error calling "${e.callee.type === 'Name' ? e.callee.name : 'function'}": ${(err as Error).message}`);
+      return undef('');
+    }
+  }
+}
+
+function isNumericLike(v: unknown): boolean {
+  return typeof v === 'number' || (isString(v) && str(v).trim() !== '' && !Number.isNaN(Number(str(v))));
+}
+
+function typeName(v: unknown): string {
+  if (isUndefined(v)) return 'undefined';
+  if (v === null) return 'none';
+  if (Array.isArray(v)) return 'list';
+  if (isDict(v)) return 'dict';
+  if (isString(v)) return 'string';
+  if (v instanceof JDouble) return 'number';
+  return typeof v;
+}
+
+export interface RenderResult {
+  output: string;
+  warnings: RenderWarning[];
+  /** Data that extensions stored during the render (e.g. collected CSS/JS). */
+  extras: Map<string, unknown>;
+}
+
+export class Template {
+  readonly env: Environment;
+  readonly ast: TemplateAST;
+  constructor(env: Environment, ast: TemplateAST) {
+    this.env = env;
+    this.ast = ast;
+  }
+
+  render(vars: Record<string, unknown> = {}): string {
+    return this.renderWithDetails(vars).output;
+  }
+
+  renderWithDetails(vars: Record<string, unknown> = {}, setup?: (ctx: RenderContext) => void): RenderResult {
+    const ctx = new RenderContext(this.env, this.ast.name, new Scope(null, vars));
+    setup?.(ctx);
+    const out: string[] = [];
+    new Renderer(ctx).renderTemplate(this.ast, out);
+    return { output: out.join(''), warnings: ctx.warnings, extras: ctx.extras };
+  }
+}
+
+export class Environment {
+  readonly options: EnvironmentOptions;
+  readonly filters = new Map<string, Filter>();
+  readonly tests = new Map<string, Test>();
+  readonly tags = new Map<string, ExtensionTag>();
+  globals: Record<string, unknown> = {};
+  loader?: Loader;
+  private cache = new Map<string, TemplateAST>();
+
+  constructor(options: EnvironmentOptions = {}) {
+    this.options = options;
+    this.loader = options.loader;
+    for (const [k, v] of Object.entries(defaultFilters)) this.filters.set(k, v);
+    for (const [k, v] of Object.entries(defaultTests)) this.tests.set(k, v);
+    Object.assign(this.globals, defaultGlobals);
+  }
+
+  addFilter(name: string, f: Filter): this { this.filters.set(name, f); return this; }
+  addTest(name: string, t: Test): this { this.tests.set(name, t); return this; }
+  addGlobal(name: string, v: unknown): this { this.globals[name] = v; return this; }
+  addTag(name: string, tag: ExtensionTag): this { this.tags.set(name, tag); this.cache.clear(); return this; }
+
+  private parseOpts() {
+    const extensionTags = new Map<string, ExtensionTagSpec>();
+    for (const [k, v] of this.tags) extensionTags.set(k, { hasBody: v.hasBody });
+    return { trimBlocks: this.options.trimBlocks, lstripBlocks: this.options.lstripBlocks, extensionTags };
+  }
+
+  parseString(src: string, name = '<string>'): TemplateAST {
+    return parse(src, name, this.parseOpts());
+  }
+
+  fromString(src: string, name = '<string>'): Template {
+    return new Template(this, this.parseString(src, name));
+  }
+
+  renderString(src: string, vars: Record<string, unknown> = {}): string {
+    return this.fromString(src).render(vars);
+  }
+
+  loadAST(name: string, from?: string): TemplateAST {
+    if (!this.loader) throw new TemplateNotFoundError(`No loader configured; cannot load "${name}"`);
+    const resolved = this.loader.resolve(name, from);
+    if (!resolved) throw new TemplateNotFoundError(`Template not found: "${name}"`, undefined, from);
+    const cached = this.cache.get(resolved.name);
+    if (cached && (!resolved.mtime || (cached as TemplateAST & { mtime?: number }).mtime === resolved.mtime)) return cached;
+    const ast = parse(resolved.load(), resolved.name, this.parseOpts()) as TemplateAST & { mtime?: number };
+    ast.mtime = resolved.mtime;
+    this.cache.set(resolved.name, ast);
+    return ast;
+  }
+
+  getTemplate(name: string, from?: string): Template {
+    return new Template(this, this.loadAST(name, from));
+  }
+
+  clearCache(): void { this.cache.clear(); }
+}
+
+export { markSafe, length };

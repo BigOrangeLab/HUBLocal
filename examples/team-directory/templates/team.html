@@ -1,0 +1,12 @@
+{% extends "./base.html" %}
+{% import "./partials/macros.html" as ui %}
+{% block title %}Engineering team – {{ super() }}{% endblock %}
+{% block body %}
+{% set people = hubdb_table_rows("team", "department=Engineering&active=true&orderBy=-years") %}
+<p>{{ people|length }} engineers, {{ people|sum(attribute="years") }} years combined.</p>
+<ul>
+{% for person in people %}
+  {{ ui.card(person) }}
+{% endfor %}
+</ul>
+{% endblock %}

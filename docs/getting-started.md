@@ -1,0 +1,140 @@
+# Getting started
+
+## Requirements
+
+- **Node.js 24 or later.** HUBLocal is written in TypeScript and runs directly
+  on Node's built-in type stripping, with SQLite from the built-in `node:sqlite`.
+  It has no native modules and needs no build step.
+- Optional: the HubSpot CLI (`hs`), to export HubDB tables from a portal.
+- Optional: Docker, only to run the Jinjava comparison suite.
+
+Check your Node version:
+
+```console
+$ node --version
+v24.x.x
+```
+
+## Install
+
+```console
+git clone https://github.com/BigOrangeLab/HUBLocal.git
+cd HUBLocal
+npm install
+npm link
+```
+
+`npm link` puts the `hublocal` command on your PATH and lets other projects run
+`npm link hublocal` to use it as a library.
+
+> **Why not `npm install hublocal`?** Node refuses to run TypeScript from inside
+> `node_modules`. A linked clone works because Node follows the symlink back to
+> your checkout. A compiled npm release is on the [roadmap](../PLAN.md).
+
+To check that it works:
+
+```console
+$ hublocal --help
+hublocal — render HubL templates locally
+...
+```
+
+## Render your first template
+
+Create `hello.html`:
+
+```jinja
+{% set items = ["HubL", "HubDB", "SQLite"] %}
+<h1>Hello, {{ name|default("world") }}!</h1>
+<ul>
+{% for item in items %}
+  <li>{{ loop.index }}. {{ item|upper }}</li>
+{% endfor %}
+</ul>
+```
+
+Render it:
+
+```console
+$ hublocal render hello.html
+<h1>Hello, world!</h1>
+...
+```
+
+Pass variables with a JSON file:
+
+```console
+$ echo '{"name": "George"}' > vars.json
+$ hublocal render hello.html --context vars.json
+<h1>Hello, George!</h1>
+```
+
+## Render a theme
+
+Point `--root` at the theme folder, so that `include`, `import` and `extends`
+can find partials:
+
+```console
+hublocal render my-theme/templates/home.html --root my-theme
+```
+
+Paths inside templates follow HubSpot's rules:
+- `./partials/header.html` and `../macros.html` are relative to the current file.
+- `/templates/base.html` is relative to the root.
+- A bare `partials/header.html` is tried relative to the current file first, then
+  to the root.
+
+## Add HubDB data
+
+HUBLocal keeps HubDB tables in a SQLite file, `./hublocal.sqlite` by default.
+There are three ways to fill it.
+
+**From your portal, with the HubSpot CLI.** This needs no extra login:
+
+```console
+hs hubdb fetch 1234567 team.json
+hublocal hubdb import team.json
+```
+
+**From a CSV file.** Column types are inferred:
+
+```console
+hublocal hubdb import team.csv --name team --type Department=SELECT
+```
+
+**Straight from the HubSpot API**, with a service key or private app token that
+has the `hubdb` scope:
+
+```console
+HUBSPOT_ACCESS_TOKEN=pat-na1-... hublocal hubdb pull team
+```
+
+Then use it in a template:
+
+```jinja
+{% for person in hubdb_table_rows("team", "department=Engineering&orderBy=-years") %}
+  <p>{{ person.full_name }} — {{ person.department.name }}</p>
+{% endfor %}
+```
+
+`hublocal render` picks up `./hublocal.sqlite` automatically. Use `--db` to
+point it at a different file.
+
+## Try the example
+
+The repository includes a small theme driven by HubDB:
+
+```console
+cd examples/team-directory
+hublocal hubdb import data/team.csv --name team --type Department=SELECT
+hublocal render templates/team.html
+```
+
+It uses template inheritance with `super()`, includes, an imported macro, and
+`hubdb_table_rows` with filtering and sorting.
+
+## Next steps
+
+- [CLI reference](cli.md)
+- [HubDB guide](hubdb.md)
+- [Fidelity: how HubL differs from Jinja2](fidelity.md), worth reading if you know Jinja2

@@ -1,0 +1,44 @@
+{
+  "name": "hublocal",
+  "version": "0.1.0",
+  "description": "Render HubSpot HubL templates locally, with HubDB backed by SQLite. Follows HubSpot’s Jinjava engine.",
+  "license": "GPL-3.0-or-later",
+  "author": "Big Orange Lab",
+  "homepage": "https://github.com/BigOrangeLab/HUBLocal#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BigOrangeLab/HUBLocal.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BigOrangeLab/HUBLocal/issues"
+  },
+  "keywords": [
+    "hubspot",
+    "hubl",
+    "hubdb",
+    "jinja",
+    "jinjava",
+    "templates",
+    "cms",
+    "sqlite"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "hublocal": "./src/cli/index.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "oracle": "node oracle/compare.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

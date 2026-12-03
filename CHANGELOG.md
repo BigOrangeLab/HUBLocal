@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Core HubL engine in TypeScript:
+  - Lexer and parser with whitespace control.
+  - `extends`/`block`/`super()`, `include`, `import`/`from`, `macro`/`call`.
+  - `if`/`elif`/`unless`, `for`, `set`, `do`, `cycle`, `autoescape`, `ifchanged`, `raw`.
+- About 100 filters, 40 tests, and date formatting (strftime and Java patterns).
+- Behaviour that matches Jinjava, checked by a comparison harness (`oracle/`) that
+  renders test cases with real Jinjava 2.8.0: 147 of 152 cases match, and the
+  differences are documented.
+- Non-fatal error handling: bad expressions, unknown tags and unknown filters
+  produce warnings without stopping the render, as on HubSpot.
+- A SQLite-backed HubDB store (`SqliteHubDb`) with the full query language:
+  - Operators, `orderBy`, `limit` and `offset`.
+  - SELECT/MULTISELECT matching.
+  - `geo_distance`.
+  - FOREIGN_ID resolution.
+- HubL functions `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table` and `hubdb_table_column`.
+- HubDB import from `hs hubdb fetch` JSON, HubDB v3 API JSON and CSV; `hubdb pull` from the live API.
+- The `hublocal` CLI: `render` and `hubdb list|import|query|pull`.

@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Expression tests: `{% if x is defined %}`. Names follow Jinjava, which
+// includes the Jinja2 set plus a few extras (truthy, containing, ...).
+
+import type { Test } from './environment.ts';
+import {
+  isUndefined, isTruthy, isDict, isString, str, toNumber, looseEquals, compare, contains, toList, MACRO, SafeString,
+} from './runtime.ts';
+
+const num = (v: unknown) => toNumber(v);
+
+export const defaultTests: Record<string, Test> = {
+  defined: (v) => !isUndefined(v),
+  undefined: (v) => isUndefined(v),
+  none: (v) => v === null,
+  null: (v) => v === null,
+  number: (v) => typeof v === 'number',
+  integer: (v) => typeof v === 'number' && Number.isInteger(v),
+  float: (v) => typeof v === 'number' && !Number.isInteger(v),
+  boolean: (v) => typeof v === 'boolean',
+  string: (v) => isString(v),
+  mapping: (v) => isDict(v) || v instanceof Map,
+  sequence: (v) => Array.isArray(v) || isString(v) || isDict(v),
+  iterable: (v) => Array.isArray(v) || isString(v) || isDict(v) || v instanceof Map || v instanceof Set,
+  list: (v) => Array.isArray(v),
+  callable: (v) => typeof v === 'function',
+  macro: (v) => typeof v === 'function' && !!(v as { [MACRO]?: boolean })[MACRO],
+  odd: (v) => Math.abs(num(v) % 2) === 1,
+  even: (v) => num(v) % 2 === 0,
+  divisibleby: (v, [n]) => num(n) !== 0 && num(v) % num(n) === 0,
+  sameas: (v, [o]) => v === o || (v === null && o === null),
+  lower: (v) => isString(v) && str(v) === str(v).toLowerCase(),
+  upper: (v) => isString(v) && str(v) === str(v).toUpperCase(),
+  equalto: (v, [o]) => looseEquals(v, o),
+  eq: (v, [o]) => looseEquals(v, o),
+  '==': (v, [o]) => looseEquals(v, o),
+  ne: (v, [o]) => !looseEquals(v, o),
+  '!=': (v, [o]) => !looseEquals(v, o),
+  lt: (v, [o]) => compare(v, o) < 0,
+  lessthan: (v, [o]) => compare(v, o) < 0,
+  le: (v, [o]) => compare(v, o) <= 0,
+  gt: (v, [o]) => compare(v, o) > 0,
+  greaterthan: (v, [o]) => compare(v, o) > 0,
+  ge: (v, [o]) => compare(v, o) >= 0,
+  in: (v, [seq]) => contains(seq, v),
+  within: (v, [seq]) => contains(seq, v),
+  containing: (v, [x]) => contains(v, x),
+  containingall: (v, [xs]) => toList(xs).every((x) => contains(v, x)),
+  string_containing: (v, [x]) => isString(v) && str(v).includes(str(x)),
+  string_startingwith: (v, [x]) => isString(v) && str(v).startsWith(str(x)),
+  truthy: (v) => isTruthy(v),
+  escaped: (v) => v instanceof SafeString,
+  safe: (v) => v instanceof SafeString,
+};

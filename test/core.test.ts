@@ -1,0 +1,162 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { Environment, MemoryLoader, TemplateSyntaxError } from '../src/index.ts';
+
+const env = new Environment();
+const r = (src: string, vars: Record<string, unknown> = {}) => env.renderString(src, vars);
+
+describe('output and literals', () => {
+  test('text passes through', () => assert.equal(r('hello'), 'hello'));
+  test('variables', () => assert.equal(r('Hi {{ name }}!', { name: 'Ada' }), 'Hi Ada!'));
+  test('undefined renders empty', () => assert.equal(r('[{{ nope }}][{{ nope.deeper.still }}]'), '[][]'));
+  test('booleans render lowercase like Jinjava', () => assert.equal(r('{{ true }} {{ 1 == 2 }}'), 'true false'));
+  test('none renders empty', () => assert.equal(r('[{{ none }}]'), '[]'));
+  test('lists and dicts render Java-style, as in Jinjava', () => {
+    assert.equal(r("{{ [1, 'a', true, none] }}"), '[1, a, true, null]');
+    assert.equal(r("{{ {'a': 1, 'b': [2]} }}"), '{a=1, b=[2]}');
+  });
+  test('floats keep their type', () => assert.equal(r('{{ 1.0 }} {{ 4 / 2 }} {{ 2 * 2 }} {{ 2 * 1.5 }} {{ [1.0] }}'), '1.0 2.0 4 3.0 [1.0]'));
+  test('leading minus in output is dropped (Jinjava quirk) with a warning', () => {
+    const res = env.fromString('{{ -7 }}|{{ (0 - 7) }}').renderWithDetails();
+    assert.equal(res.output, '7|-7');
+    assert.match(res.warnings[0].message, /leading "-"/);
+  });
+  test('bare identifier dict keys are strings', () => assert.equal(r('{% set d = {name: "x"} %}{{ d.name }}'), 'x'));
+  test('string escapes', () => assert.equal(r('{{ "a\\"b" }}'), 'a"b'));
+  test('comments vanish', () => assert.equal(r('a{# hidden #}b'), 'ab'));
+  test('raw', () => assert.equal(r('{% raw %}{{ x }}{% endraw %}'), '{{ x }}'));
+});
+
+describe('whitespace control', () => {
+  test('dash trims', () => assert.equal(r('a  {%- if true -%}  b  {%- endif -%}  c'), 'abc'));
+  test('output trims', () => assert.equal(r('a {{- "b" -}} c'), 'abc'));
+  test('trimBlocks/lstripBlocks', () => {
+    const e = new Environment({ trimBlocks: true, lstripBlocks: true });
+    assert.equal(e.renderString('<ul>\n  {% for x in [1,2] %}\n  <li>{{ x }}</li>\n  {% endfor %}\n</ul>'), '<ul>\n  <li>1</li>\n  <li>2</li>\n</ul>');
+  });
+});
+
+describe('expressions', () => {
+  test('arithmetic', () => assert.equal(r('{{ 1 + 2 * 3 }} {{ 7 // 2 }} {{ 7 % 3 }} {{ 2 ** 3 }} {{ 7 / 2 }}'), '7 3 1 8 3.5'));
+  test('floor division and Java remainder', () => assert.equal(r('{{ x // 2 }} {{ x % 3 }}', { x: -7 }), '-4 -1'));
+  test('concat', () => assert.equal(r('{{ "a" ~ 1 ~ none }}'), 'a1'));
+  test('string plus concatenates, even with numbers', () => assert.equal(r('{{ "a" + "b" }} {{ "1" + 1 }}'), 'ab 11'));
+  test('list plus', () => assert.equal(r('{{ [1] + [2] }}'), '[1, 2]'));
+  test('comparisons', () => assert.equal(r('{{ 1 < 2 }} {{ 1 == "1" }} {{ "b" > "a" }}'), 'true true true'));
+  test('chained comparisons are an error, as on HubSpot', () => {
+    const res = env.fromString('[{{ 1 < 2 < 3 }}]').renderWithDetails();
+    assert.equal(res.output, '[]');
+    assert.match(res.warnings[0].message, /Chained comparisons/);
+  });
+  test('not binds tighter than == (JUEL)', () => assert.equal(r('{{ not "a" == "b" }} {{ not 1 in [2] }} {{ not [1]|length }}'), 'false false false'));
+  test('in / not in', () => assert.equal(r('{{ 2 in [1,2] }} {{ "z" not in "abc" }} {{ "k" in {"k": 1} }}'), 'true true true'));
+  test('or returns an operand, and returns a boolean', () => assert.equal(r('{{ none or "fallback" }} {{ "x" and "y" }}'), 'fallback true'));
+  test('JUEL operators', () => assert.equal(r('{{ !false }} {{ true && false }} {{ false || true }} {{ 1 eq 1 }}'), 'true false true true'));
+  test('inline if', () => assert.equal(r('{{ "y" if x else "n" }}|{{ "y" if x }}|', { x: false }), 'n||'));
+  test('ternary', () => assert.equal(r('{{ x ? "y" : "n" }}', { x: 1 }), 'y'));
+  test('subscripts and slices', () => {
+    assert.equal(r('{{ l[0] }} {{ l[-1] }} {{ l[1:] }} {{ l[:2] }} {{ "hello"[1:3] }}', { l: [1, 2, 3] }), '1 3 [2, 3] [1, 2] el');
+    assert.equal(r('[{{ l[::-1] }}]', { l: [1] }), '[]');
+  });
+  test('subscript with string key', () => assert.equal(r('{{ d["a-b"] }}', { d: { 'a-b': 1 } }), '1'));
+  test('unary minus with filter', () => assert.equal(r('{{ -3|abs }}'), '3'));
+});
+
+describe('tags', () => {
+  test('if / elif / else', () => {
+    const t = '{% if n > 1 %}big{% elif n == 1 %}one{% else %}none{% endif %}';
+    assert.equal(r(t, { n: 5 }), 'big');
+    assert.equal(r(t, { n: 1 }), 'one');
+    assert.equal(r(t, { n: 0 }), 'none');
+  });
+  test('unless', () => assert.equal(r('{% unless x %}no{% endunless %}'), 'no'));
+  test('for with loop vars', () => {
+    assert.equal(r('{% for x in l %}{{ loop.index }}{{ x }}{% if not loop.last %},{% endif %}{% endfor %}', { l: ['a', 'b'] }), '1a,2b');
+  });
+  test('for has no else: the else tag is ignored inside the body', () => {
+    assert.equal(r('{% for x in [] %}x{% else %}E{% endfor %}'), '');
+    assert.equal(r('{% for x in [1] %}x{% else %}E{% endfor %}'), 'xE');
+  });
+  test('for over dict items and unpacking', () => {
+    assert.equal(r('{% for k, v in d.items() %}{{ k }}={{ v }};{% endfor %}', { d: { a: 1, b: 2 } }), 'a=1;b=2;');
+    assert.equal(r('{% for e in d.items() %}{{ e.key }}:{{ e.value }}|{{ e }};{% endfor %}', { d: { a: 1 } }), 'a:1|a=1;');
+    assert.equal(r('{% for a, b in [[1, 2], [3, 4]] %}{{ a }}{{ b }};{% endfor %}'), '12;34;');
+  });
+  test('for over a dict iterates values; over a string, once', () => {
+    assert.equal(r('{% for v in d %}{{ v }};{% endfor %}', { d: { a: 1, b: 2 } }), '1;2;');
+    assert.equal(r('{% for c in "ab" %}[{{ c }}]{% endfor %}'), '[ab]');
+  });
+  test('for ... if is not a filter on HubSpot (it is an inline if)', () => assert.equal(r('{% for x in range(6) if x is even %}{{ x }}{% endfor %}'), ''));
+  test('loop.cycle', () => assert.equal(r('{% for x in range(3) %}{{ loop.cycle("a","b") }}{% endfor %}'), 'aba'));
+  test('cycle tag', () => assert.equal(r("{% for x in range(3) %}{% cycle 'odd','even' %}{% endfor %}"), 'oddevenodd'));
+  test('set in loop does not leak', () => assert.equal(r('{% set c = 0 %}{% for x in [1,2] %}{% set c = c + x %}{% endfor %}{{ c }}'), '0'));
+  test('do with append works across loop', () => assert.equal(r('{% set l = [] %}{% for x in [1,2] %}{% do l.append(x) %}{% endfor %}{{ l }}'), '[1, 2]'));
+  test('dict update', () => assert.equal(r('{% set d = {} %}{% do d.update({"a": 1}) %}{{ d.a }}'), '1'));
+  test('multi-set needs a matching tuple', () => {
+    assert.equal(r('{% set a, b = 1, 2 %}{{ a }}{{ b }}'), '12');
+    assert.equal(r('{% set a, b = [1, 2] %}{{ a }}{{ b }}'), '');
+  });
+  test('block set with filter', () => assert.equal(r('{% set x | upper %}hi{% endset %}{{ x }}'), 'HI'));
+  test('filter and with blocks are not HubL: tags ignored, body rendered', () => {
+    const res = env.fromString('{% filter upper %}abc{% endfilter %}{% with a = 1 %}[{{ a }}]{% endwith %}').renderWithDetails();
+    assert.equal(res.output, 'abc[]');
+    assert.equal(res.warnings.length, 4);
+  });
+  test('ifchanged watches a variable', () => assert.equal(r('{% for x in [1,1,2] %}{% ifchanged x %}{{ x }}{% endifchanged %}{% endfor %}'), '12'));
+  test('macro with defaults, kwargs and varargs', () => {
+    assert.equal(r('{% macro m(a, b="B") %}{{ a }}{{ b }}{{ varargs }}{% endmacro %}{{ m(1) }} {{ m(1, b=2) }} {{ m(1, 2, 3) }}'), '1B[] 12[] 12[3]');
+  });
+  test('call block', () => {
+    assert.equal(r('{% macro wrap(t) %}<{{ t }}>{{ caller() }}</{{ t }}>{% endmacro %}{% call wrap("b") %}hi{% endcall %}'), '<b>hi</b>');
+  });
+  test('call block with caller args is not HubL', () => {
+    assert.equal(r('{% macro each(l) %}{% for x in l %}{{ caller(x) }}{% endfor %}{% endmacro %}{% call(i) each([1,2]) %}[{{ i }}]{% endcall %}'), '');
+  });
+  test('recursive macro', () => {
+    assert.equal(r('{% macro f(n) %}{{ n }}{% if n > 0 %}{{ f(n - 1) }}{% endif %}{% endmacro %}{{ f(3) }}'), '3210');
+  });
+  test('autoescape', () => assert.equal(r('{% autoescape %}{{ x }}{{ x|safe }}{% endautoescape %}', { x: '<b>' }), '&lt;b&gt;<b>'));
+  test('unknown tag warns but renders the rest', () => {
+    const res = env.fromString('a{% frobnicate 1 %}b').renderWithDetails();
+    assert.equal(res.output, 'ab');
+    assert.match(res.warnings[0].message, /Unknown tag "frobnicate"/);
+  });
+  test('syntax errors are thrown with a line number', () => {
+    assert.throws(() => r('\n\n{% if %}'), (e: unknown) => e instanceof TemplateSyntaxError && e.line === 3);
+    assert.throws(() => r('{% for x in y %}'), /Unclosed "for"/);
+  });
+});
+
+describe('tests', () => {
+  test('defined / none / number', () => assert.equal(r('{{ x is defined }} {{ y is not defined }} {{ none is none }} {{ 3 is number }}', { x: 1 }), 'true true true true'));
+  test('divisibleby without parens', () => assert.equal(r('{{ 9 is divisibleby 3 }}'), 'true'));
+  test('string_containing', () => assert.equal(r('{{ "hello" is string_containing "ell" }}'), 'true'));
+});
+
+describe('templates', () => {
+  const loader = new MemoryLoader({
+    'base.html': '<title>{% block title %}Default{% endblock %}</title>{% block body %}{% endblock %}',
+    'mid.html': '{% extends "base.html" %}{% block title %}Mid - {{ super() }}{% endblock %}',
+    'page.html': '{% extends "./mid.html" %}{% set who = "page" %}{% block body %}Hi {{ who }}{% endblock %}',
+    'partials/header.html': '<h1>{{ heading }}</h1>{% include "./sub.html" %}',
+    'partials/sub.html': '<sub>{{ heading|lower }}</sub>',
+    'macros.html': '{% macro btn(label) %}<button>{{ label }}</button>{% endmacro %}{% set version = 2 %}',
+    'uses.html': '{% import "macros.html" as m %}{% from "macros.html" import btn as b, version %}{{ m.btn("A") }}{{ b("B") }}v{{ version }}',
+  });
+  const tenv = new Environment({ loader });
+
+  test('three-level inheritance with super()', () => {
+    assert.equal(tenv.getTemplate('page.html').render(), '<title>Mid - Default</title>Hi page');
+  });
+  test('include with relative paths', () => {
+    assert.equal(tenv.fromString('{% include "partials/header.html" %}').render({ heading: 'HELLO' }), '<h1>HELLO</h1><sub>hello</sub>');
+  });
+  test('import and from-import', () => {
+    assert.equal(tenv.getTemplate('uses.html').render(), '<button>A</button><button>B</button>v2');
+  });
+  test('missing include warns', () => {
+    const res = tenv.fromString('a{% include "nope.html" %}b').renderWithDetails();
+    assert.equal(res.output, 'ab');
+    assert.equal(res.warnings.length, 1);
+  });
+});

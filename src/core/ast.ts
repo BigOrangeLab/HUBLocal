@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// ---- Expressions ----------------------------------------------------------
+
+export type Expr =
+  | { type: 'Literal'; value: unknown }
+  | { type: 'Name'; name: string }
+  | { type: 'List'; items: Expr[] }
+  | { type: 'Tuple'; items: Expr[] }
+  | { type: 'Dict'; entries: Array<[Expr, Expr]> }
+  | { type: 'Attr'; object: Expr; name: string }
+  | { type: 'Item'; object: Expr; index: Expr }
+  | { type: 'Slice'; object: Expr; start: Expr | null; stop: Expr | null; step: Expr | null }
+  | { type: 'Call'; callee: Expr; args: Expr[]; kwargs: Array<[string, Expr]> }
+  | { type: 'Filter'; value: Expr; name: string; args: Expr[]; kwargs: Array<[string, Expr]> }
+  | { type: 'Test'; value: Expr; name: string; args: Expr[]; negated: boolean }
+  | { type: 'Unary'; op: 'not' | '-' | '+'; operand: Expr }
+  | { type: 'Binary'; op: string; left: Expr; right: Expr }
+  | { type: 'Compare'; first: Expr; ops: Array<[string, Expr]> }
+  | { type: 'Cond'; test: Expr; then: Expr; else: Expr | null }
+  /** An expression that failed to parse. Jinjava reports it and renders nothing, so do we. */
+  | { type: 'Error'; message: string };
+
+// ---- Statements -----------------------------------------------------------
+
+export interface MacroParam {
+  name: string;
+  default: Expr | null;
+}
+
+export type Node =
+  | { type: 'Text'; value: string }
+  | { type: 'Output'; expr: Expr; line: number; warn?: string }
+  | { type: 'If'; branches: Array<{ test: Expr; body: Node[] }>; else: Node[] | null; line: number }
+  | { type: 'For'; targets: string[]; iter: Expr; body: Node[]; line: number }
+  | { type: 'Set'; targets: SetTarget[]; value: Expr; line: number }
+  | { type: 'SetBlock'; target: string; filters: Expr | null; body: Node[]; line: number }
+  | { type: 'Macro'; name: string; params: MacroParam[]; body: Node[]; line: number }
+  | { type: 'CallBlock'; call: Expr; body: Node[]; line: number }
+  | { type: 'Include'; template: Expr; ignoreMissing: boolean; withContext: boolean; line: number }
+  | { type: 'Import'; template: Expr; alias: string; line: number }
+  | { type: 'FromImport'; template: Expr; names: Array<[string, string]>; line: number }
+  | { type: 'Extends'; template: Expr; line: number }
+  | { type: 'Block'; name: string; body: Node[]; line: number }
+  | { type: 'Do'; expr: Expr; line: number }
+  | { type: 'Cycle'; values: Expr[]; alias: string | null; line: number }
+  | { type: 'Autoescape'; enabled: Expr | null; body: Node[]; line: number }
+  | { type: 'IfChanged'; expr: Expr; body: Node[]; line: number }
+  | { type: 'Extension'; tag: string; args: Expr[]; kwargs: Array<[string, Expr]>; body: Node[] | null; line: number };
+
+/** `{% set x = 1 %}` targets a name; `{% set x.y = 1 %}` is not Jinja, so targets are names only. */
+export type SetTarget = string;
+
+export interface TemplateAST {
+  name: string;
+  body: Node[];
+}

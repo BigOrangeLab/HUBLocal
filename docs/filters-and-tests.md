@@ -1,0 +1,135 @@
+# Filters and tests
+
+Filters transform a value (`{{ value|filter(arg, key=value) }}`); tests check a
+value (`{% if value is test(arg) %}`). In the tables, arguments are listed with
+their defaults, and each can be passed by position or by name.
+
+A filter name that isn't listed here renders **nothing** and produces a warning,
+as on HubSpot.
+
+## Strings
+
+| Filter | Arguments | Description |
+|---|---|---|
+| `upper`, `lower` | | Change case. |
+| `capitalize` | | First character upper case, the rest lower case. |
+| `title` | | Capitalise each word. |
+| `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. |
+| `center` | `width=80` | Pad both sides with spaces to `width`. |
+| `replace` | `old, new, count=all` | Replace occurrences. |
+| `regex_replace` | `regex, new` | Replace regex matches (Java/JS regex syntax). `$1` refers to a group. |
+| `cut` | `to_remove` | Remove every occurrence of a substring. |
+| `split` | `separator=" ", limit=0` | Split into a list. **Trims each piece and drops empty ones** (Jinjava): `"a, b,,c"\|split(",")` is `[a, b, c]`. With `limit`, the last piece holds the rest. |
+| `truncate` | `length=255, killwords=false, end="..."` | Shorten to `length`. Without `killwords`, cuts back to the previous space and keeps it: `"The quick brown fox"\|truncate(12)` is `"The quick ..."`. |
+| `truncatehtml` | `length=255, end="...", breakword=false` | Truncate the visible text of HTML and close any tags left open. |
+| `closehtml` | | Close unclosed HTML tags. |
+| `striptags` | | Remove tags and collapse whitespace. |
+| `wordcount` | | Number of words. |
+| `wordwrap` | `width=79, break_long_words=true, wrapstring="\n"` | Wrap text. |
+| `indent` | `width=4, indentfirst=false` | Indent each line except the first. `width` can also be a string. |
+| `format` | `*args` | `%`-style formatting: `"%s has %d"\|format(name, n)`. |
+| `urlize` | `trim_url_limit, nofollow=false, target` | Turn URLs and email addresses into links. |
+| `string` | | Convert to a string. |
+| `reverse` | | Reverse a string or a list. |
+| `md5`, `sha256` | | Hex digest. |
+| `base64encode`, `base64decode` | | UTF-8 Base64. |
+
+## Escaping and encoding
+
+| Filter | Description |
+|---|---|
+| `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '`. The result is marked safe. |
+| `safe` | Mark a value as safe, so `autoescape` won't escape it. |
+| `unescape_html` | Decode HTML entities. |
+| `escapejs`, `escape_js` | Escape for a JS string: `"`, `\`, control characters and non-ASCII characters (as `\uXXXX`). |
+| `escapejson`, `escape_json` | Escape for a JSON string, including `/` as `\/`. |
+| `escape_jinjava` | Replace `{` and `}` with entities. |
+| `urlencode` | URL-encode a string or a dict with Java's `URLEncoder` rules (space becomes `+`, `/` becomes `%2F`). |
+| `escape_url` | `encodeURIComponent`. |
+| `urldecode` | Decode a URL-encoded string. |
+| `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). |
+| `tojson` | Compact JSON. |
+| `fromjson` | Parse JSON. Invalid JSON gives a warning and an undefined result. |
+
+## Numbers
+
+| Filter | Arguments | Description |
+|---|---|---|
+| `int` | `default=0, base=10` | Convert to an integer, truncating. Unparseable values give `default`. |
+| `float` | `default=0.0` | Convert to a float (prints `2.0`). |
+| `abs` | | Absolute value. |
+| `round` | `precision=0, method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. |
+| `add` | `addend` | `5\|add(3)` is `8`. |
+| `multiply` | `multiplier` | Gives a float if either side is a float (`4\|multiply(2.5)` is `10.0`). |
+| `divide` | `divisor` | Divides and **rounds half-up to the dividend's decimal places** (Jinjava): `5\|divide(2)` is `3`. Use `/` for exact division. |
+| `divisible` | `divisor` | Boolean. |
+| `log` | `base=e` | Logarithm (float). |
+| `root` | `root=2` | Nth root (float). |
+| `filesizeformat` | `binary=false` | `1500` → `1.5 KB`; with `binary`, `2048` → `2.0 KiB`. |
+| `format_number` | `locale="en-US", max_decimal_precision=3` | Locale-aware number formatting. |
+| `format_currency_value` | `locale="en-US", currency="USD", max_decimal_digits, min_decimal_digits` | Locale-aware currency formatting. HubSpot-only, so not checked against Jinjava. |
+| `bool` | | `"true"`, `"1"`, `"yes"` and `"on"` give true. |
+
+## Lists and dicts
+
+| Filter | Arguments | Description |
+|---|---|---|
+| `length`, `count` | | Number of items or characters. Undefined gives 0. |
+| `first`, `last` | | First or last item. A string counts as a single item, so it is returned whole. |
+| `list` | | Convert to a list. A string becomes a list of its characters. |
+| `join` | `separator="", attribute` | Join items, optionally taking an attribute of each. |
+| `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. |
+| `dictsort` | `case_sensitive=false, by="key", reverse=false` | Sorted `(key, value)` pairs. |
+| `unique` | `attr` | Remove duplicates. |
+| `sum` | `attribute, start=0` | Add items up; gives a float if any item is a float. |
+| `batch` | `linecount, fill_with=none` | Chunks of `linecount` items. **The last chunk is padded with `fill_with`** (none by default, which prints as `null`). |
+| `slice` | `slices, fill_with` | In Jinjava this makes **chunks of `slices` items** (not `slices` chunks, as in Jinja2). |
+| `groupby` | `attribute` | A list of `{grouper, list}` objects, in first-seen order. |
+| `map` | `attribute=` or `filter_name, *args` | `items\|map(attribute="name")` or `items\|map("upper")`. |
+| `select`, `reject` | `test, *args` | Keep or drop items that pass a test: `nums\|select("odd")`. |
+| `selectattr`, `rejectattr` | `attr, test, *args` | Same, on an attribute: `people\|selectattr("dept", "equalto", "Sales")`. With no test, uses truthiness. |
+| `attr` | `name` | Look up an attribute by name. |
+| `random`, `shuffle` | | Random item, or a shuffled copy. |
+| `union`, `intersect`, `difference`, `symmetric_difference` | `other` | Set operations that keep order. |
+| `default`, `d` | `default_value="", boolean=false` | Use the default if the value is undefined or none, or, with `boolean`, if it is falsy. |
+| `pprint` | | Debug output with the Java type: `(String: x)`, `(Long: 3)`, `(SizeLimitingPyList: [1])`. |
+| `render` | | Render a string as a template in the current scope. |
+| `ipaddr` | `"ipv4"`/`"ipv6"` | Boolean: is the value an IP address? |
+
+There are no `min` and `max` filters in HubL. To get the smallest item, sort and
+take the first: `{{ (items|sort)|first }}`.
+
+## Dates
+
+Date values can be epoch milliseconds (HubSpot's usual format), JS `Date`
+objects or ISO strings. A missing value means "now". The default timezone is UTC.
+
+| Filter | Arguments | Description |
+|---|---|---|
+| `datetimeformat` | `format="%H:%M / %d-%m-%Y", timezone="UTC", locale="en-US"` | strftime formatting: `%Y %m %d %H %I %M %S %p %a %A %b %B %j %z %Z %U %W %c %x %X`, plus `%-d` (no padding). |
+| `format_date` | `format="medium", timezone, locale` | `short`, `medium`, `long`, `full`, or a Java pattern (`"yyyy/MM/dd EEEE"`). |
+| `format_time` | `format="medium", timezone, locale` | Same for times. Preset styles put a narrow no-break space before AM/PM, as Java 21 does. |
+| `format_datetime` | `format="medium", timezone, locale` | Date and time together. |
+| `unixtimestamp` | | Epoch milliseconds. |
+| `strtotime`, `strtodate` | `format, timezone` | Parse with a Java pattern. **The pattern must include a zone** (`Z`, `X`, `z`); without one, the expression renders nothing, as on HubSpot. |
+| `plus_time`, `minus_time` | `diff, timeunit="days"` | Add or subtract `years`, `months`, `weeks`, `days`, `hours`, `minutes`, `seconds` or `millis`. |
+| `between_times` | `end, timeunit="days"` | Whole units between two dates. |
+
+## Tests
+
+| Test | Description |
+|---|---|
+| `defined`, `undefined` | Whether the variable exists. |
+| `none` (`null`) | The value is none. |
+| `number`, `integer`, `float`, `boolean`, `string`, `mapping`, `sequence`, `iterable`, `list`, `callable`, `macro` | Type checks. |
+| `odd`, `even`, `divisibleby(n)` | Number checks. |
+| `lower`, `upper` | The string is entirely lower or upper case. |
+| `equalto(x)` / `eq` / `==`, `ne` / `!=`, `lt` / `lessthan`, `le`, `gt` / `greaterthan`, `ge` | Comparisons. |
+| `sameas(x)` | The same object. |
+| `in(seq)` / `within(seq)` | The value is in the sequence. |
+| `containing(x)`, `containingall(list)` | The sequence contains x, or all of the list. |
+| `string_containing(x)`, `string_startingwith(x)` | String checks. |
+| `truthy` | Truthiness. |
+| `safe` / `escaped` | The value is marked safe. |
+
+A single argument can be written without parentheses: `{% if n is divisibleby 3 %}`.

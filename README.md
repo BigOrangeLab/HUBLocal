@@ -1,0 +1,110 @@
+# HUBLocal
+
+Render HubSpot **HubL** templates on your own machine, with **HubDB backed by SQLite**.
+Free software under the [GPL-3.0-or-later](LICENSE).
+
+HUBLocal is an independent project. It is not made or endorsed by HubSpot.
+
+```console
+$ cd examples/team-directory
+$ hublocal hubdb import data/team.csv --name team --type Department=SELECT
+Imported team (4 rows) into hublocal.sqlite
+$ hublocal render templates/team.html
+<!doctype html>
+...
+<p>2 engineers, 32 years combined.</p>
+<ul>
+  <li><a href="/team/grace">Grace Hopper</a> — Engineering Manager (20 yrs, Engineering)</li>
+  <li><a href="/team/ada">Ada Lovelace</a> — Principal Engineer (12 yrs, Engineering)</li>
+</ul>
+```
+
+## Why
+
+HubSpot only renders HubL on its own servers, so every template change means an
+upload and a page refresh, and every HubDB-driven page needs live data. HUBLocal
+renders the same templates locally:
+
+- **Close to HubSpot's output.** HubL runs on HubSpot's Jinjava engine, which
+  differs from Python's Jinja2 in many small ways. HUBLocal follows Jinjava, and
+  CI renders a set of test cases through real Jinjava on every change to make
+  sure it still does.
+- **Warnings about problems HubSpot would hide.** Where HubSpot would error or
+  silently drop output, HUBLocal produces the same output and prints a warning
+  that explains why.
+- **No network access.** HubDB is a local SQLite file. You can fill it from
+  `hs hubdb fetch` output, a CSV, or HubSpot's API.
+- **No native dependencies.** You only need Node 24, which has SQLite built in.
+
+## Install
+
+HUBLocal needs **Node.js 24 or later**. Until a build step is added (see the
+[roadmap](PLAN.md)), install from a clone:
+
+```console
+git clone https://github.com/BigOrangeLab/HUBLocal.git
+cd HUBLocal
+npm install
+npm link            # puts `hublocal` on your PATH
+```
+
+## Quick start
+
+```console
+# 1. Load HubDB data (from `hs hubdb fetch`, CSV, or the live API)
+hs hubdb fetch 1234567 team.json
+hublocal hubdb import team.json
+
+# 2. Render a template from your theme
+hublocal render my-theme/templates/team.html --root my-theme --context vars.json
+```
+
+Or use it as a library:
+
+```ts
+import { createHublEnvironment, SqliteHubDb } from 'hublocal';
+
+const env = createHublEnvironment({
+  root: './my-theme',
+  providers: { hubdb: new SqliteHubDb('hublocal.sqlite') },
+});
+const { output, warnings } = env.getTemplate('templates/home.html').renderWithDetails({ site_name: 'Acme' });
+```
+
+## Documentation
+
+| Guide | Contents |
+|---|---|
+| [Getting started](docs/getting-started.md) | Install, render a first template, load HubDB data |
+| [CLI reference](docs/cli.md) | Every command and option |
+| [Library API](docs/library-api.md) | Environments, loaders, render results, custom filters, tags and functions |
+| [HubL language support](docs/templates.md) | Supported tags, expressions, scoping, inheritance and includes |
+| [Filters and tests](docs/filters-and-tests.md) | Every filter and test, with arguments |
+| [HubDB](docs/hubdb.md) | The SQLite store, query language, column types, import and pull |
+| [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
+| [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
+| [Troubleshooting](docs/troubleshooting.md) | What each warning means, and FAQs |
+
+The roadmap is in [PLAN.md](PLAN.md). Contributors and coding agents should read
+[CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## Status
+
+Early, but usable for templates that rely on core HubL and HubDB.
+
+| Area | Status |
+|---|---|
+| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (147/152 cases match; the rest are documented) |
+| HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ |
+| HubDB import (`hs hubdb fetch` JSON, API JSON, CSV) and `hubdb pull` | ✅ |
+| HubL globals (`today`, `local_dt`, `require_css`, `menu`, `blog_*`, ...) | 🚧 next |
+| Theme modules, `dnd_area`, dev server with live reload | 🗓 planned |
+| CRM objects, blog posts, menus, forms (local stand-ins) | 🗓 planned |
+
+## License
+
+Copyright © Big Orange Lab and contributors. Licensed under the GNU General Public
+License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
+
+"HubSpot" and "HubL" are trademarks of HubSpot, Inc. They are used here only to
+describe what HUBLocal is compatible with.

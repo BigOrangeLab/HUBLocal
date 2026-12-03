@@ -1,0 +1,225 @@
+# HubL language support
+
+HubL is HubSpot's dialect of Jinja, rendered by HubSpot's Java engine, Jinjava.
+This page lists what HUBLocal supports. Where Jinjava behaves differently from
+Python's Jinja2, HUBLocal follows Jinjava. The differences are summarised in
+[Fidelity](fidelity.md).
+
+## Syntax
+
+| Syntax | Meaning |
+|---|---|
+| `{{ expression }}` | Output a value. |
+| `{% tag ... %}` | A statement: `if`, `for`, `set`, and so on. |
+| `{# comment #}` | Removed from the output. |
+| `{%- ... -%}`, `{{- ... -}}`, `{#- ... -#}` | Strip whitespace before (`-` on the left) or after (`-` on the right). |
+| `{% raw %}...{% endraw %}` | Output the contents literally. |
+
+> ⚠️ **`{{ -x }}` drops the minus.** Jinjava reads a leading `-` inside `{{` as
+> whitespace control, even with a space in between, so `{{ -7 }}` renders `7`.
+> HUBLocal copies this and warns. Write `{{ 0 - x }}` or `{{ (-x) }}` instead.
+
+End tags can be written `{% endfor %}` or `{% end_for %}`.
+
+## Expressions
+
+**Literals**
+
+| Kind | Examples |
+|---|---|
+| Strings | `"double"` or `'single'`, with `\n`, `\t`, `\uXXXX` escapes. Adjacent string literals are joined. |
+| Numbers | `42` (integer) and `4.2` (float). Integers and floats are separate types (see [Fidelity → Numbers](fidelity.md#numbers)). |
+| Booleans | `true` / `True`, `false` / `False` |
+| None | `none` / `None` / `null` |
+| Lists | `[1, 2, 3]` |
+| Tuples | `(1, 2)` |
+| Dicts | `{"key": value}`. Bare identifiers are string keys, so `{name: "Ada"}` is the same as `{"name": "Ada"}`. |
+
+**Operators**, from loosest to tightest binding:
+
+| Operator | Notes |
+|---|---|
+| `a if cond else b`, `cond ? a : b` | Inline if. Without `else`, the result is undefined. |
+| `or`, `\|\|` | Returns the first truthy operand: `x or "default"`. |
+| `and`, `&&` | Returns a **boolean**, not an operand. |
+| `==` `!=` `<` `>` `<=` `>=`, `in`, `not in`, `eq ne lt gt le ge` | **One comparison per expression**: `a < b < c` is an error. `1 == "1"` is true. |
+| `~` | String concatenation. |
+| `+` `-` | `+` concatenates if either side is a string, so `'1' + 1` is `"11"`. Lists can be added together. |
+| `*` `/` `//` `%` `div` `mod` | `/` always gives a float. `//` floors. `%` keeps the dividend's sign (`-7 % 3` is `-1`). |
+| `**` | Power. |
+| `not`, `!`, unary `-` / `+` | `not` binds tighter than comparisons: `not a == b` means `(not a) == b`. |
+| `\|filter`, `is test` | Filters bind tighter than `not`: `not x\|length` means `not (x\|length)`. |
+| `.attr`, `[key]`, `[a:b]`, `(args)` | Attribute access, subscripts, slices, calls. |
+
+**Access and calls**
+- `obj.name` and `obj["name"]` both look up dict keys. On lists, use `list[0]`;
+  `list.0` is a syntax error in HubL.
+- Slices `seq[a:b]` work, and negative indexes count from the end. A step
+  (`seq[::2]`) is a syntax error.
+- Calls accept positional and keyword arguments: `macro(1, b=2)`.
+
+**Methods on values**
+- Lists: `append`, `extend`, `insert`, `pop`, `remove`, `index`, `count`,
+  `reverse`, `sort`, `copy`, `clear`.
+- Dicts: `items`, `keys`, `values`, `get`, `update`, `pop`, `setdefault`,
+  `copy`, `clear`. `items()` returns entries with `.key` and `.value` that
+  unpack in `for k, v in d.items()`.
+- Strings: Java `String` methods only, such as `toUpperCase()`,
+  `startsWith(x)`, `contains(x)`, `replace(a, b)`, `substring(a, b)`,
+  `length()`, `split(regex)`, `strip()`. Python string methods (`upper()`,
+  `startswith()`) don't exist; use filters such as `|upper` instead.
+
+## Tags
+
+### `if` / `elif` / `else` / `unless`
+
+```jinja
+{% if user.is_admin %}Admin{% elif user %}Member{% else %}Guest{% endif %}
+{% unless items %}No items{% endunless %}
+```
+
+`elseif` and `else if` work as aliases of `elif`.
+
+### `for`
+
+```jinja
+{% for item in items %}
+  {{ loop.index }}/{{ loop.length }}: {{ item }}{% if not loop.last %},{% endif %}
+{% endfor %}
+
+{% for key, value in data.items() %}{{ key }}={{ value }}{% endfor %}
+{% for a, b in [[1, 2], [3, 4]] %}{{ a }}{{ b }}{% endfor %}
+```
+
+**How iteration works:**
+- Looping over a dict gives its **values**. Use `.items()` for key/value pairs.
+- A string is a single item: the loop runs once, with the whole string.
+- `none` or undefined loops zero times.
+
+**Loop variables:** `loop.index`, `index0`, `revindex`, `revindex0`, `first`,
+`last`, `length`, `previtem`, `nextitem`, `cycle(...)` and `changed(...)`.
+`loop.depth` is always 1, and there is no `loop.parent`.
+
+**Not supported by HubL:**
+- `{% else %}` inside `for` is ignored: its content becomes part of the loop body.
+- `for x in y if cond` is read as an inline-if (`y if cond`), not as a filter.
+- `{% break %}` and `{% continue %}`.
+
+Variables set inside a loop don't survive the loop. To collect values, append
+to a list or update a dict:
+
+```jinja
+{% set names = [] %}
+{% for p in people %}{% do names.append(p.name) %}{% endfor %}
+```
+
+### `set`
+
+```jinja
+{% set title = "Hello" %}
+{% set a, b = 1, 2 %}                 {# the number of values must match #}
+{% set html %}<b>{{ title }}</b>{% endset %}
+{% set loud | upper %}hello{% endset %}
+```
+
+`{% set a, b = some_list %}` is an error in HubL: the number of names and values
+must match.
+
+### `do`
+
+Evaluates an expression and throws the result away, for its side effects:
+`{% do list.append(x) %}`, `{% do dict.update({"k": 1}) %}`.
+
+### `macro` and `call`
+
+```jinja
+{% macro button(label, style="primary") %}
+  <button class="btn btn-{{ style }}" {{ kwargs|xmlattr }}>{{ label }}{{ caller() if caller }}</button>
+{% endmacro %}
+
+{{ button("Save") }}
+{{ button("Delete", style="danger") }}
+{% call button("More") %} <span class="caret"></span>{% endcall %}
+```
+
+- Inside a macro, `varargs` holds extra positional arguments and `kwargs` holds
+  extra keyword arguments.
+- Macros can call themselves.
+- `{% call(x) ... %}` (passing arguments to `caller`) isn't supported in HubL.
+
+### `include`, `import`, `from`
+
+```jinja
+{% include "./partials/header.html" %}
+{% include "./partials/optional.html" ignore missing %}
+{% import "./macros.html" as ui %}{{ ui.button("Go") }}
+{% from "./macros.html" import button, card as c %}
+```
+
+- An included template sees the current variables, but variables it sets don't
+  leak back.
+- An imported template is rendered in isolation. Its top-level macros and `set`
+  variables become attributes of the import.
+
+### `extends`, `block`, `super()`
+
+```jinja
+{# base.html #}
+<title>{% block title %}Site{% endblock %}</title>
+{% block content %}{% endblock %}
+
+{# page.html #}
+{% extends "./base.html" %}
+{% block title %}About – {{ super() }}{% endblock %}
+{% block content %}...{% endblock %}
+```
+
+Templates can extend templates that extend others, to any depth. In a child
+template, code outside blocks runs (so `set` and `import` work) but its output is
+discarded.
+
+### `cycle`, `autoescape`, `ifchanged`
+
+```jinja
+{% for row in rows %}<tr class="{% cycle 'odd','even' %}">...{% endfor %}
+{% autoescape %}{{ user_input }}{% endautoescape %}
+{% for p in posts %}{% ifchanged p.year %}<h2>{{ p.year }}</h2>{% endifchanged %}...{% endfor %}
+```
+
+`ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
+
+### Not HubL (warned and ignored)
+
+`{% filter %}` and `{% with %}` exist in Jinja2 but not in HubL. HUBLocal does
+what HubSpot does: it ignores these tags (with a warning) and renders their
+contents as ordinary content.
+
+### HubSpot-specific tags
+
+Module and theme tags (`module`, `dnd_area`, `require_css`, `require_js` and so
+on) are on the [roadmap](../PLAN.md). Until they land, an unknown tag produces a
+warning and renders nothing, and the rest of the template still renders.
+
+## Global functions
+
+| Function | Description |
+|---|---|
+| `range(stop)`, `range(start, stop[, step])` | List of integers, capped at 1000 items as in Jinjava. |
+| `dict(a=1, ...)` / `namespace(...)` | Build a dict. |
+| `cycler(a, b, ...)` | `.next()`, `.current`, `.reset()`. |
+| `joiner(sep=", ")` | Returns a callable that outputs `""` the first time and `sep` after that. |
+| `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column` | See [HubDB](hubdb.md#hubl-functions). |
+
+## Undefined values and errors
+
+- Undefined variables, and attributes of undefined values, render as nothing.
+  Jinjava doesn't report undefined variables, so HUBLocal doesn't warn about them.
+- A missing property on a non-dict value (for example `"abc".length`) renders
+  nothing and produces a warning.
+- An expression with a syntax error renders nothing and produces a warning. The
+  rest of the template still renders.
+- An unknown filter renders nothing and produces a warning.
+- Structural errors (an unclosed `{% if %}`) stop the render with a
+  `TemplateSyntaxError`.
+
+See [Troubleshooting](troubleshooting.md) for the full list of warnings.

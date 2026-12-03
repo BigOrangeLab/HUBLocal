@@ -1,0 +1,217 @@
+# Library API
+
+Everything is exported from the package root:
+
+```ts
+import {
+  createHublEnvironment, Environment, Template,
+  FileSystemLoader, MemoryLoader,
+  SqliteHubDb, importJson, importCsv, pullTable,
+  TemplateError, TemplateSyntaxError, TemplateNotFoundError,
+} from 'hublocal';
+```
+
+See [Getting started](getting-started.md#install) for installing from a linked
+clone.
+
+## Creating an environment
+
+An **environment** holds the configuration: filters, tests, globals, tags, the
+template loader and the data providers. Create one per theme and reuse it, since
+parsed templates are cached on it.
+
+```ts
+const env = createHublEnvironment({
+  root: './my-theme',                         // builds a FileSystemLoader
+  providers: { hubdb: new SqliteHubDb('hublocal.sqlite') },
+});
+```
+
+`createHublEnvironment(options)` returns a core `Environment` with the HubL
+functions registered. Options:
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `root` | `string` | none | Theme root; shorthand for `loader: new FileSystemLoader(root)`. |
+| `loader` | `Loader` | none | Custom template loader. Takes precedence over `root`. |
+| `providers` | `{ hubdb?: HubDbProvider }` | `{}` | Data sources for HubL functions. |
+| `strict` | `boolean` | `false` | Throw a `TemplateError` on the first warning. |
+| `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output. HubSpot doesn't do this by default. |
+| `trimBlocks` | `boolean` | `false` | Remove the first newline after a block tag. Jinjava's default is off. |
+| `lstripBlocks` | `boolean` | `false` | Strip whitespace before a block tag on its line. |
+| `maxDepth` | `number` | `50` | Maximum include, extends and macro nesting, to catch infinite recursion. |
+
+Use `new Environment(options)` for the bare engine without any HubL functions.
+
+## Rendering
+
+```ts
+// From the loader
+const tpl = env.getTemplate('templates/home.html');
+const html = tpl.render({ site_name: 'Acme' });
+
+// From a string
+env.renderString('Hello {{ name }}', { name: 'Ada' });
+const t = env.fromString('{{ x|upper }}', 'inline.html');   // the name appears in warnings
+```
+
+`render()` returns just the output. `renderWithDetails()` also returns warnings
+and data that extensions collected:
+
+```ts
+const { output, warnings, extras } = tpl.renderWithDetails(vars);
+for (const w of warnings) console.warn(`${w.template}:${w.line} ${w.message}`);
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `output` | `string` | The rendered text. |
+| `warnings` | `RenderWarning[]` | `{ message, template?, line? }` for each non-fatal problem (see [Troubleshooting](troubleshooting.md)). |
+| `extras` | `Map<string, unknown>` | Data that tags and functions stored during the render, such as collected `require_css` calls once those are added. |
+
+### Errors
+
+| Error | When |
+|---|---|
+| `TemplateSyntaxError` | A structural problem: an unclosed `{% if %}`, a bad tag head, an unterminated string. It has `.line` and `.template`. Problems inside a single expression become warnings instead, as on HubSpot. |
+| `TemplateNotFoundError` | `getTemplate()` couldn't find the file. A missing `include` is only a warning. |
+| `TemplateError` | Recursion deeper than `maxDepth`, or any warning when `strict` is on. |
+
+## Template variables
+
+Variables are plain JavaScript values:
+
+| JS value | In HubL |
+|---|---|
+| `string`, `number`, `boolean`, `null` | string, number, boolean, `none` |
+| arrays | lists |
+| plain objects, `Map` | dicts. Attribute (`d.key`) and item (`d['key']`) access both work. |
+| functions | callables. Called with `this` set to the `RenderContext`; keyword arguments arrive as a trailing `Kwargs`. |
+| `Date` | datetime. Works with the date filters, and prints as `yyyy-MM-dd HH:mm:ss` (UTC). |
+| `SafeString` | a string that is never auto-escaped |
+| `JDouble` | a float with an integral value, which prints as `2.0` (see [Fidelity](fidelity.md#numbers)) |
+
+Numbers that come from JSON lose the int/float distinction (`2.0` becomes `2`).
+Wrap them with `dbl(n)` if a template's output depends on it.
+
+## Loaders
+
+```ts
+new FileSystemLoader('/path/to/theme')         // reads from disk, re-reads changed files
+new MemoryLoader({ 'base.html': '...', 'partials/nav.html': '...' })   // for tests
+```
+
+A custom loader implements:
+
+```ts
+interface Loader {
+  resolve(name: string, from?: string): { name: string; mtime?: number; load(): string } | null;
+}
+```
+
+`from` is the canonical name of the template doing the including, so relative
+paths can be resolved. Return a canonical, root-relative `name`; it is used as
+the cache key and appears in warnings. `joinTemplatePath(name, from)` from
+`src/core/loader.ts` implements HubSpot's path rules if you want to reuse them.
+
+## Extending
+
+### Filters
+
+```ts
+env.addFilter('shout', (value, args, kwargs, ctx) => {
+  const times = Number(args[0] ?? kwargs.times ?? 1);
+  return String(value).toUpperCase() + '!'.repeat(times);
+});
+// {{ "hi"|shout(3) }}  →  HI!!!
+```
+
+Return a `SafeString` (`markSafe(html)`) for HTML output. Call `ctx.warn(msg)`
+to report a problem without stopping the render.
+
+### Tests
+
+```ts
+env.addTest('prime', (value) => isPrime(Number(value)));
+// {% if n is prime %}
+```
+
+### Globals and functions
+
+```ts
+env.addGlobal('site', { name: 'Acme', year: 2026 });
+env.addGlobal('today_iso', function (this: RenderContext) { return new Date().toISOString().slice(0, 10); });
+```
+
+### Tags
+
+HubL-style tags (`{% name arg1 key=value %}`, optionally with a body closed by
+`{% end_name %}` or `{% endname %}`) need no parser changes:
+
+```ts
+env.addTag('callout', {
+  hasBody: true,
+  render({ args, kwargs, body, ctx }) {
+    const kind = String(kwargs.kind ?? 'info');
+    return markSafe(`<aside class="callout callout--${kind}">${body()}</aside>`);
+  },
+});
+// {% callout kind="warning" %}Careful!{% end_callout %}
+```
+
+`body()` renders the tag's contents in the current scope. Register tags before
+loading templates; `addTag` clears the template cache.
+
+## HubDB from code
+
+```ts
+const db = new SqliteHubDb('hublocal.sqlite');   // or ':memory:'
+
+db.createTable({
+  name: 'events',
+  label: 'Events',
+  useForPages: true,
+  columns: [
+    { name: 'title', type: 'TEXT' },
+    { name: 'starts', type: 'DATETIME' },
+    { name: 'kind', type: 'SELECT', options: ['webinar', 'meetup'] },
+    { name: 'venue', type: 'LOCATION' },
+  ],
+});
+
+db.insertRows('events', [
+  { hs_path: 'launch', hs_name: 'Launch', values: { title: 'Launch party', starts: '2026-12-10T18:00:00Z', kind: 'meetup', venue: '42.36,-71.06' } },
+]);
+
+db.getRows('events', 'kind=meetup&orderBy=starts');
+db.getRowByPath('events', 'launch');
+db.listTables();
+db.dropTable('events');
+```
+
+Import helpers:
+
+```ts
+importJson(db, JSON.parse(fs.readFileSync('team.json', 'utf8')), { replace: true });
+importCsv(db, fs.readFileSync('team.csv', 'utf8'), { name: 'team', types: { Department: 'SELECT' } });
+await pullTable(db, 'team', { token: process.env.HUBSPOT_ACCESS_TOKEN! });
+```
+
+See the [HubDB guide](hubdb.md) for value formats.
+
+### Writing your own HubDB provider
+
+Anything that implements `HubDbProvider` can back the `hubdb_*` functions. For
+example, a fixture-only provider for unit tests:
+
+```ts
+interface HubDbProvider {
+  getTable(idOrName: string | number): HubDbTable | null;
+  getRows(idOrName: string | number, query?: string): HubDbRow[];
+  getRow(idOrName: string | number, rowId: number | string): HubDbRow | null;
+  getRowByPath(idOrName: string | number, path: string): HubDbRow | null;
+}
+```
+
+Throw `HubDbQueryError` for problems the template author should see. The HubL
+functions turn it into a warning and return no rows.

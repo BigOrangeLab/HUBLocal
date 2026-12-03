@@ -1,0 +1,98 @@
+# AGENTS.md
+
+Instructions for coding agents (and people) working on HUBLocal: a GPL-3.0-or-later
+HubL renderer written in TypeScript, with SQLite-backed HubDB.
+
+## Commands
+
+```console
+npm test             # unit tests (node:test), all files in test/
+npm run typecheck    # tsc --noEmit; must be clean
+oracle/run.sh        # render oracle/cases.json with real Jinjava (needs Docker)
+npm run oracle       # diff hublocal against oracle/jinjava-results.json
+node src/cli/index.ts render <file> --root <dir>   # run the CLI without npm link
+```
+
+Node 24 runs `.ts` files directly. There is no build step. Don't add one, or a
+bundler or transpiler, without discussing it first (see PLAN.md, milestone 6).
+
+## Layout
+
+```
+src/core/       Engine. No HubSpot-specific code here.
+  lexer.ts        segments ({{ }}, {% %}, {# #}) + expression tokens, whitespace control
+  parser.ts       ExprParser (expressions) and Parser (tags) → AST (ast.ts)
+  environment.ts  Environment, Template, RenderContext, Renderer (tree-walking evaluator)
+  runtime.ts      value model: Undefined, SafeString, JDouble, MapEntry, truthiness, rendering, methods
+  filters.ts      filters; tests.ts tests; globals.ts range/dict/...; dates.ts date formatting
+  loader.ts       FileSystemLoader, MemoryLoader, path resolution
+src/hubl/       HubSpot layer: createHublEnvironment(), HubL functions (hubdb.ts, ...)
+src/providers/  Data sources. types.ts holds the interfaces; hubdb-sqlite.ts, hubdb-query.ts, hubdb-import.ts
+src/cli/        `hublocal` command
+test/           unit tests (*.test.ts)
+oracle/         Jinjava comparison harness (Maven project + compare.ts)
+docs/           user documentation
+examples/       sample themes and data
+```
+
+## Rules that matter
+
+1. **Match Jinjava, not Jinja2.** HubSpot renders HubL with Jinjava, which differs
+   from Jinja2 in many ways (see `docs/fidelity.md`). When you're unsure, add a case
+   to `oracle/cases.json`, run `oracle/run.sh`, and follow the result. Never
+   "fix" behaviour that matches Jinjava just because Jinja2 does it differently.
+2. **Where HubSpot errors, output the same thing and warn.** If Jinjava errors or
+   silently drops output, HUBLocal produces the same output and calls
+   `ctx.warn(...)` with a message that explains the problem and how to fix it.
+   Rendering never stops for an expression-level problem: bad expressions become
+   `Error` AST nodes, and errors Jinjava treats as fatal to an expression throw
+   `ExpressionAbort`. Throw `TemplateSyntaxError` only for structural problems
+   (an unclosed block, a bad tag head).
+3. **The engine never makes network calls.** Anything that reads HubSpot data goes
+   through a provider interface in `src/providers/types.ts`, and the HubL function
+   is registered in `src/hubl/`. Providers are synchronous (node:sqlite is
+   synchronous); keep it that way.
+4. **Keep `src/core` free of HubSpot-specific code.** HubL-specific functions,
+   tags and variables belong in `src/hubl/`.
+5. **Build SQL with parameters only.** Quote identifiers with `quoteIdent()`, and
+   only after checking them against the table's columns. User values always go
+   in as bound parameters.
+6. **Use only erasable TypeScript** (`erasableSyntaxOnly`): no enums, namespaces or
+   parameter properties. Import with `.ts` extensions, and use `import type` for types.
+7. **License.** Every source file starts with `// SPDX-License-Identifier: GPL-3.0-or-later`.
+   Don't paste HubSpot documentation into the repo. Reading Jinjava's
+   Apache-2.0 source to learn its behaviour is fine; if you port code from it,
+   say so in a comment and keep Apache's attribution.
+
+## Adding things
+
+- **A filter:** add it to `defaultFilters` in `src/core/filters.ts` (core Jinjava
+  filters) or register it in `src/hubl/` (HubSpot-only filters). The signature is
+  `(value, args, kwargs, ctx)`. Read arguments with `arg(args, kw, i, name, default)`.
+  Return a `SafeString` if the output is HTML. Return `dbl(n)` when Jinjava would
+  give a Double. Then add a unit test, an oracle case, and an entry in
+  `docs/filters-and-tests.md`.
+- **A tag:** HubL-style tags (`{% name args key=val %}`, optionally with a body
+  closed by `end_name`) go through `env.addTag(name, { hasBody, render(call) })`;
+  the parser needs no changes. Add a case to `Parser.parseTag` only for tags that
+  need new syntax.
+- **A HubL function:** `env.addGlobal(name, function (this: RenderContext, ...args) {...})`.
+  `this` is the render context, so you can call `this.warn()`. Keyword arguments
+  arrive as a trailing `Kwargs`; use `splitKwargs(args)`.
+- **A data provider:** define the interface in `src/providers/types.ts`, add it to
+  `Providers`, write a SQLite backend, and register its HubL functions from
+  `createHublEnvironment`.
+
+## Tests
+
+- Each behaviour change needs a unit test, and an oracle case if Jinjava can
+  confirm it.
+- `oracle/known-differences.json` lists accepted differences, each with its
+  reason. Add an entry only for a deliberate difference, never to hide a bug.
+- Commit `oracle/jinjava-results.json` whenever you change `oracle/cases.json`, so
+  people without Docker can still run `npm run oracle`.
+
+## Before you finish
+
+`npm run typecheck && npm test && npm run oracle` must all pass. Update the docs
+in `docs/` whenever user-visible behaviour changes.

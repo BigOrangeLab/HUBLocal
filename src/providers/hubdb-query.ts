@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Parses HubL's HubDB query strings and turns them into parameterised SQL
+// for the SQLite store. Query syntax (as passed to hubdb_table_rows):
+//
+//   column=value | column__op=value   filters, combined with AND
+//   orderBy=column | orderBy=-column  sorting (repeatable)
+//   limit=N, offset=N                 paging
+//   geo_distance(col,lat,long,unit)__lt=10  distance filter; also valid in orderBy
+//
+// Operators: eq ne contains icontains startswith like not_like lt lte gt gte
+//            is_null not_null in not_in range
+
+import { HubDbQueryError, type HubDbColumn, type HubDbColumnType, type HubDbTable } from './types.ts';
+
+export const OPERATORS = [
+  'eq', 'ne', 'contains', 'icontains', 'startswith', 'like', 'not_like',
+  'lt', 'lte', 'gt', 'gte', 'is_null', 'not_null', 'in', 'not_in', 'range',
+] as const;
+export type Operator = (typeof OPERATORS)[number];
+
+export interface GeoRef { column: string; lat: number; lon: number; unit: string }
+
+export interface QueryFilter { column: string; op: Operator; value: string; geo?: GeoRef }
+export interface QueryOrder { column: string; desc: boolean; geo?: GeoRef }
+
+export interface ParsedQuery {
+  filters: QueryFilter[];
+  orderBy: QueryOrder[];
+  limit: number;
+  offset: number;
+}
+
+export const DEFAULT_LIMIT = 1000;
+export const MAX_LIMIT = 10000;
+
+const GEO_RE = /^geo_distance\(\s*([A-Za-z0-9_]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*(?:,\s*([A-Za-z]+)\s*)?\)$/i;
+
+function parseGeo(s: string): GeoRef | undefined {
+  const m = GEO_RE.exec(s.trim());
+  if (!m) return undefined;
+  return { column: m[1], lat: Number(m[2]), lon: Number(m[3]), unit: (m[4] ?? 'MI').toUpperCase() };
+}
+
+export function parseHubDbQuery(query: string | undefined | null): ParsedQuery {
+  const out: ParsedQuery = { filters: [], orderBy: [], limit: DEFAULT_LIMIT, offset: 0 };
+  if (!query) return out;
+  const params = new URLSearchParams(String(query).trim().replace(/^[?&]+/, ''));
+  for (const [rawKey, value] of params) {
+    const key = rawKey.trim();
+    if (!key) continue;
+    const lower = key.toLowerCase();
+    if (lower === 'orderby' || lower === 'order_by' || lower === 'sort') {
+      for (const part of splitOutsideParens(value)) {
+        const p = part.trim();
+        if (!p) continue;
+        const desc = p.startsWith('-');
+        const col = desc ? p.slice(1) : p;
+        const geo = parseGeo(col);
+        out.orderBy.push({ column: geo ? geo.column : col, desc, geo });
+      }
+      continue;
+    }
+    if (lower === 'limit') { out.limit = clampInt(value, DEFAULT_LIMIT, 0, MAX_LIMIT); continue; }
+    if (lower === 'offset') { out.offset = clampInt(value, 0, 0, Number.MAX_SAFE_INTEGER); continue; }
+
+    let column = key;
+    let op: Operator = 'eq';
+    const idx = key.lastIndexOf('__');
+    if (idx > 0) {
+      const suffix = key.slice(idx + 2).toLowerCase();
+      if ((OPERATORS as readonly string[]).includes(suffix)) {
+        column = key.slice(0, idx);
+        op = suffix as Operator;
+      }
+    }
+    const geo = parseGeo(column);
+    if (geo && !['lt', 'lte', 'gt', 'gte', 'eq', 'ne', 'range'].includes(op)) {
+      throw new HubDbQueryError(`geo_distance only supports numeric comparisons, not "${op}"`);
+    }
+    out.filters.push({ column: geo ? geo.column : column, op, value, geo });
+  }
+  return out;
+}
+
+function splitOutsideParens(s: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const c of s) {
+    if (c === '(') depth++;
+    if (c === ')') depth--;
+    if (c === ',' && depth === 0) { parts.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  parts.push(cur);
+  return parts;
+}
+
+function clampInt(v: string, def: number, min: number, max: number): number {
+  const n = parseInt(v, 10);
+  if (Number.isNaN(n)) return def;
+  return Math.min(Math.max(n, min), max);
+}
+
+// ---- SQL ------------------------------------------------------------------
+
+export const SYSTEM_COLUMNS: Record<string, HubDbColumnType> = {
+  hs_id: 'NUMBER',
+  hs_path: 'TEXT',
+  hs_name: 'TEXT',
+  hs_child_table_id: 'NUMBER',
+  hs_created_at: 'DATETIME',
+  hs_updated_at: 'DATETIME',
+};
+
+export function quoteIdent(name: string): string {
+  return '"' + name.replace(/"/g, '""') + '"';
+}
+
+/** Name of the SQLite table holding a HubDB table's rows. */
+export function rowTableName(tableId: number): string {
+  return `hubdb_rows_${tableId}`;
+}
+
+const JSON_TYPES = new Set<HubDbColumnType>(['SELECT', 'MULTISELECT', 'IMAGE', 'VIDEO', 'FILE', 'LOCATION', 'FOREIGN_ID', 'HUBSPOT_USER']);
+export const isJsonColumn = (t: HubDbColumnType) => JSON_TYPES.has(t);
+
+export function sqliteType(t: HubDbColumnType): string {
+  switch (t) {
+    case 'NUMBER': case 'CURRENCY': return 'REAL';
+    case 'BOOLEAN': case 'DATE': case 'DATETIME': return 'INTEGER';
+    default: return 'TEXT';
+  }
+}
+
+function toDateMs(v: string): number {
+  const s = v.trim();
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  const t = Date.parse(s.length === 10 ? s + 'T00:00:00Z' : s);
+  if (Number.isNaN(t)) throw new HubDbQueryError(`"${v}" is not a valid date`);
+  return t;
+}
+
+function scalar(type: HubDbColumnType, v: string): string | number {
+  switch (type) {
+    case 'NUMBER': case 'CURRENCY': {
+      const n = Number(v);
+      if (Number.isNaN(n)) throw new HubDbQueryError(`"${v}" is not a number`);
+      return n;
+    }
+    case 'BOOLEAN': return ['true', '1', 'yes'].includes(v.trim().toLowerCase()) ? 1 : 0;
+    case 'DATE': case 'DATETIME': return toDateMs(v);
+    default: return v;
+  }
+}
+
+const list = (v: string) => v.split(',').map((x) => x.trim()).filter((x) => x !== '');
+
+const GEO_UNITS: Record<string, number> = { MI: 1, MILES: 1, KM: 1.609344, KILOMETERS: 1.609344, M: 1609.344, METERS: 1609.344, FT: 5280, FEET: 5280, NM: 0.868976 };
+
+export function geoUnitFactor(unit: string): number {
+  const f = GEO_UNITS[unit.toUpperCase()];
+  if (!f) throw new HubDbQueryError(`Unknown geo_distance unit "${unit}" (use MI, KM, M, FT or NM)`);
+  return f;
+}
+
+export interface SqlQuery { sql: string; params: Array<string | number | null> }
+
+export function buildSql(table: HubDbTable, q: ParsedQuery): SqlQuery {
+  const cols = new Map<string, HubDbColumn>(table.columns.map((c) => [c.name, c]));
+  const typeOf = (name: string): HubDbColumnType => {
+    if (name in SYSTEM_COLUMNS) return SYSTEM_COLUMNS[name];
+    const c = cols.get(name);
+    if (!c) throw new HubDbQueryError(`Column "${name}" does not exist in table "${table.name}"`);
+    return c.type;
+  };
+  const params: Array<string | number | null> = [];
+  const where: string[] = [];
+
+  const geoExpr = (g: GeoRef) => {
+    if (typeOf(g.column) !== 'LOCATION') throw new HubDbQueryError(`geo_distance needs a LOCATION column; "${g.column}" is ${typeOf(g.column)}`);
+    params.push(g.lat, g.lon, geoUnitFactor(g.unit));
+    return `hubdb_geo_distance(${quoteIdent(g.column)}, ?, ?, ?)`;
+  };
+
+  for (const f of q.filters) {
+    if (f.geo) {
+      const expr = geoExpr(f.geo);
+      where.push(numericCompare(expr, f.op, f.value, params));
+      continue;
+    }
+    const type = typeOf(f.column);
+    const col = quoteIdent(f.column);
+    where.push(filterSql(col, type, f.op, f.value, params));
+  }
+
+  const order: string[] = [];
+  for (const o of q.orderBy) {
+    const dir = o.desc ? 'DESC' : 'ASC';
+    if (o.geo) { order.push(`${geoExpr(o.geo)} ${dir}`); continue; }
+    const type = typeOf(o.column);
+    const col = quoteIdent(o.column);
+    if (type === 'SELECT') order.push(`json_extract(${col}, '$.name') ${dir}`);
+    else if (type === 'TEXT' || type === 'RICHTEXT' || type === 'URL') order.push(`${col} COLLATE NOCASE ${dir}`);
+    else order.push(`${col} ${dir}`);
+  }
+  order.push('hs_order ASC', 'hs_id ASC');
+
+  let sql = `SELECT * FROM ${quoteIdent(rowTableName(table.id))}`;
+  if (where.length) sql += ` WHERE ${where.join(' AND ')}`;
+  sql += ` ORDER BY ${order.join(', ')} LIMIT ? OFFSET ?`;
+  params.push(q.limit, q.offset);
+  return { sql, params };
+}
+
+function numericCompare(expr: string, op: Operator, value: string, params: Array<string | number | null>): string {
+  const n = (v: string) => { const x = Number(v); if (Number.isNaN(x)) throw new HubDbQueryError(`"${v}" is not a number`); return x; };
+  switch (op) {
+    case 'eq': params.push(n(value)); return `${expr} = ?`;
+    case 'ne': params.push(n(value)); return `${expr} != ?`;
+    case 'lt': params.push(n(value)); return `${expr} < ?`;
+    case 'lte': params.push(n(value)); return `${expr} <= ?`;
+    case 'gt': params.push(n(value)); return `${expr} > ?`;
+    case 'gte': params.push(n(value)); return `${expr} >= ?`;
+    case 'range': {
+      const [a, b] = list(value);
+      params.push(n(a), n(b));
+      return `${expr} BETWEEN ? AND ?`;
+    }
+  }
+  throw new HubDbQueryError(`Operator "${op}" is not valid here`);
+}
+
+/** SQL matching one option of a SELECT column (by name, label or id). */
+function optionMatch(jsonExpr: string, values: string[], params: Array<string | number | null>): string {
+  const ph = values.map(() => '?').join(', ');
+  params.push(...values, ...values);
+  return `(json_extract(${jsonExpr}, '$.name') IN (${ph}) OR CAST(json_extract(${jsonExpr}, '$.id') AS TEXT) IN (${ph}))`;
+}
+
+function filterSql(col: string, type: HubDbColumnType, op: Operator, value: string, params: Array<string | number | null>): string {
+  if (op === 'is_null') {
+    return type === 'MULTISELECT' || type === 'FOREIGN_ID'
+      ? `(${col} IS NULL OR json_array_length(${col}) = 0)`
+      : `(${col} IS NULL OR ${col} = '')`;
+  }
+  if (op === 'not_null') {
+    return type === 'MULTISELECT' || type === 'FOREIGN_ID'
+      ? `(${col} IS NOT NULL AND json_array_length(${col}) > 0)`
+      : `(${col} IS NOT NULL AND ${col} != '')`;
+  }
+
+  if (type === 'SELECT') {
+    switch (op) {
+      case 'eq': return optionMatch(col, [value], params);
+      case 'ne': return `NOT ${optionMatch(col, [value], params)}`;
+      case 'in': return optionMatch(col, list(value), params);
+      case 'not_in': return `(${col} IS NULL OR NOT ${optionMatch(col, list(value), params)})`;
+    }
+    throw new HubDbQueryError(`Operator "${op}" is not supported for SELECT columns`);
+  }
+
+  if (type === 'MULTISELECT' || type === 'FOREIGN_ID') {
+    const vals = list(value);
+    const anyOf = (vs: string[]) => `EXISTS (SELECT 1 FROM json_each(${col}) AS o WHERE ${optionMatch('o.value', vs, params)})`;
+    switch (op) {
+      case 'in': return anyOf(vals);
+      case 'not_in': return `NOT ${anyOf(vals)}`;
+      case 'contains': return '(' + vals.map((v) => anyOf([v])).join(' AND ') + ')';
+      case 'eq': {
+        params.push(vals.length);
+        return `(json_array_length(${col}) = ? AND ${'(' + vals.map((v) => anyOf([v])).join(' AND ') + ')'})`;
+      }
+      case 'ne': return `NOT ${anyOf(vals)}`;
+    }
+    throw new HubDbQueryError(`Operator "${op}" is not supported for ${type} columns`);
+  }
+
+  if (isJsonColumn(type)) throw new HubDbQueryError(`Filtering on ${type} columns only supports is_null / not_null`);
+
+  switch (op) {
+    case 'eq': params.push(scalar(type, value)); return `${col} = ?`;
+    case 'ne': params.push(scalar(type, value)); return `(${col} IS NULL OR ${col} != ?)`;
+    case 'lt': params.push(scalar(type, value)); return `${col} < ?`;
+    case 'lte': params.push(scalar(type, value)); return `${col} <= ?`;
+    case 'gt': params.push(scalar(type, value)); return `${col} > ?`;
+    case 'gte': params.push(scalar(type, value)); return `${col} >= ?`;
+    case 'range': {
+      const [a, b] = list(value);
+      if (a === undefined || b === undefined) throw new HubDbQueryError('range needs two comma-separated values');
+      params.push(scalar(type, a), scalar(type, b));
+      return `${col} BETWEEN ? AND ?`;
+    }
+    case 'in': case 'not_in': {
+      const vals = list(value).map((v) => scalar(type, v));
+      params.push(...vals);
+      const ph = vals.map(() => '?').join(', ');
+      return op === 'in' ? `${col} IN (${ph})` : `(${col} IS NULL OR ${col} NOT IN (${ph}))`;
+    }
+    case 'contains': params.push(value); return `instr(${col}, ?) > 0`;
+    case 'icontains': params.push(value.toLowerCase()); return `instr(lower(${col}), ?) > 0`;
+    case 'startswith': params.push(value, value); return `substr(${col}, 1, length(?)) = ?`;
+    case 'like': params.push(value); return `${col} LIKE ?`;
+    case 'not_like': params.push(value); return `(${col} IS NULL OR ${col} NOT LIKE ?)`;
+  }
+  throw new HubDbQueryError(`Unknown operator "${op}"`);
+}

@@ -15,6 +15,7 @@ import {
   HubDbQueryError,
   type HubDbColumn, type HubDbColumnType, type HubDbOption, type HubDbProvider, type HubDbRow, type HubDbTable,
 } from './types.ts';
+import { parseDateString } from '../core/dates.ts';
 import { buildSql, isJsonColumn, parseHubDbQuery, quoteIdent, rowTableName, sqliteType } from './hubdb-query.ts';
 
 export interface ColumnDefinition {
@@ -62,7 +63,7 @@ function toMs(v: unknown): number | null {
   if (v instanceof Date) return v.getTime();
   const s = String(v).trim();
   if (/^-?\d+$/.test(s)) return Number(s);
-  const t = Date.parse(s.length === 10 ? s + 'T00:00:00Z' : s);
+  const t = parseDateString(s);
   return Number.isNaN(t) ? null : t;
 }
 

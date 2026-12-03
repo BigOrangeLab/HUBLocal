@@ -107,8 +107,27 @@ function roundDecimal(s: string, p: number, method: string): string {
   return `${neg ? '-' : ''}${head}.${digits.slice(digits.length - p)}`;
 }
 
+/**
+ * Remove every `open ... close` span, as s.replace(/open[\s\S]*?close/g, '')
+ * would (or /<[^>]*>/g, for "<" and ">"), but in linear time: a regex retries
+ * from every opener when there's no closer, which is quadratic.
+ */
+function removeSpans(s: string, open: string, close: string): string {
+  let out = '';
+  let i = 0;
+  for (;;) {
+    const start = s.indexOf(open, i);
+    if (start === -1) break;
+    const end = s.indexOf(close, start + open.length);
+    if (end === -1) break; // no closer after this opener, so none after any later one either
+    out += s.slice(i, start);
+    i = end + close.length;
+  }
+  return out + s.slice(i);
+}
+
 function striptags(s: string): string {
-  return s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  return removeSpans(removeSpans(s, '<!--', '-->'), '<', '>').replace(/\s+/g, ' ').trim();
 }
 
 function unescapeHtml(s: string): string {
@@ -131,8 +150,30 @@ const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'i
 /** Truncate visible text in HTML to `len` characters, closing any tags left open. */
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dd', 'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
 
+/** Tags and the text between them; the same tokens as html.match(/<[^>]*>|[^<]+/g), in linear time. */
+function htmlTokens(html: string): string[] {
+  const tokens: string[] = [];
+  let i = 0;
+  const lastGt = html.lastIndexOf('>');
+  while (i < html.length) {
+    if (html[i] === '<') {
+      // A "<" with no ">" after it matches neither alternative and is skipped.
+      if (lastGt < i) { i++; continue; }
+      const close = html.indexOf('>', i);
+      tokens.push(html.slice(i, close + 1));
+      i = close + 1;
+      continue;
+    }
+    let j = html.indexOf('<', i);
+    if (j === -1) j = html.length;
+    tokens.push(html.slice(i, j));
+    i = j;
+  }
+  return tokens;
+}
+
 export function truncateHtml(html: string, len: number, end = '...', breakword = false): string {
-  const tokens = html.match(/<[^>]*>|[^<]+/g) ?? [];
+  const tokens = htmlTokens(html);
   const open: string[] = [];
   let out = '';
   let count = 0;
@@ -165,7 +206,10 @@ export function truncateHtml(html: string, len: number, end = '...', breakword =
 
 export function closeHtml(html: string): string {
   const open: string[] = [];
-  for (const m of html.matchAll(/<\s*(\/)?\s*([a-zA-Z0-9-]+)[^>]*?(\/)?>/g)) {
+  // No tag can end after the last ">"; without this cut the regex rescans to the
+  // end of the string from every "<" when there's no ">" (quadratic).
+  const tagged = html.slice(0, html.lastIndexOf('>') + 1);
+  for (const m of tagged.matchAll(/<\s*(\/)?\s*([a-zA-Z0-9-]+)[^>]*?(\/)?>/g)) {
     const name = m[2].toLowerCase();
     if (VOID_TAGS.has(name) || m[3]) continue;
     if (m[1]) { const idx = open.lastIndexOf(name); if (idx >= 0) open.splice(idx, 1); }
@@ -229,7 +273,9 @@ function escapeJson(s: string): string {
 }
 
 function urlize(s: string, trimLen?: number, nofollow = false, target?: string): string {
-  return s.replace(/((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)\]'"])|([\w.+-]+@[\w-]+\.[\w.-]+)/g, (m, url: string, email: string) => {
+  // The lookbehind makes an address start only at the start of a run of address
+  // characters; without it the regex rescans the run from every position.
+  return s.replace(/((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)\]'"])|((?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+)/g, (m, url: string, email: string) => {
     if (email) return `<a href="mailto:${email}">${email}</a>`;
     const href = url.startsWith('www.') ? 'http://' + url : url;
     const text = trimLen && url.length > trimLen ? url.slice(0, trimLen) + '...' : url;

@@ -883,5 +883,40 @@
     "k": null
    }
   }
+ },
+ {
+  "name": "rb_wordwrap_width",
+  "template": "{{ 'ab cd'|wordwrap(0) }}|{{ 'ab'|wordwrap(none) }}|{{ 'ab cd ef'|wordwrap(2.5) }}|{{ 'ab cd ef'|wordwrap(3) }}",
+  "context": {}
+ },
+ {
+  "name": "rb_indent_negative",
+  "template": "[{{ 'a\nb'|indent(-1) }}]",
+  "context": {}
+ },
+ {
+  "name": "rb_round_scale",
+  "template": "{{ 1.5|round(120) }}|{{ 0.1|round(20) }}|{{ 2.5|round(5) }}",
+  "context": {}
+ },
+ {
+  "name": "rb_unescape_bad_entity",
+  "template": "{{ '&#99999999;x&#xZZ;y&#65;'|unescape_html }}",
+  "context": {}
+ },
+ {
+  "name": "rb_center_width",
+  "template": "[{{ 'ab'|center(9999999999) }}][{{ 'ab'|center(6) }}][{{ 'ab'|center(2.5) }}]",
+  "context": {}
+ },
+ {
+  "name": "rb_slice_batch_large",
+  "template": "{{ [1,2,3]|slice(200000) }}|{{ [1,2,3]|batch(5) }}|{{ [1,2,3]|batch(2, 0) }}",
+  "context": {}
+ },
+ {
+  "name": "rb_bad_expr_local",
+  "template": "before {{ a @ b }} after",
+  "context": {}
  }
 ]

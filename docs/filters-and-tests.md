@@ -102,7 +102,8 @@ take the first: `{{ (items|sort)|first }}`.
 ## Dates
 
 Date values can be epoch milliseconds (HubSpot's usual format), JS `Date`
-objects or ISO strings. A missing value means "now". The default timezone is
+objects or ISO strings. An ISO string with no zone (`2026-01-02T10:30`) is read
+as UTC, so output doesn't depend on the machine's time zone. A missing value means "now". The default timezone is
 UTC, even on HubSpot portals set to another zone; with no zone given, the Java
 pattern letter `z` prints `Z`. Month and day names, and the preset styles, use
 the `locale` argument or else the environment's [locale](fidelity.md#locale).

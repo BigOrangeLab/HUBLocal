@@ -32,6 +32,25 @@ function lineAt(src: string, idx: number): number {
   return line;
 }
 
+/** lineAt for increasing positions, in linear time overall. */
+function lineCounter(src: string): (idx: number) => number {
+  let at = 0;
+  let line = 1;
+  return (idx) => {
+    if (idx < at) { at = 0; line = 1; }
+    for (; at < idx && at < src.length; at++) if (src.charCodeAt(at) === 10) line++;
+    return line;
+  };
+}
+
+/** /\n[ \t]*$/ (or the whole string, if it is only spaces and tabs): where lstripBlocks cuts. */
+function lstripCut(text: string): number {
+  let i = text.length;
+  while (i > 0 && (text[i - 1] === ' ' || text[i - 1] === '\t')) i--;
+  if (i === 0) return 0;
+  return text[i - 1] === '\n' ? i : -1;
+}
+
 /** Find the end of a tag/output body starting at `from`, skipping quoted strings. */
 function findClose(src: string, from: number, close: string, templateName?: string): number {
   let i = from;
@@ -56,18 +75,23 @@ export function lex(src: string, opts: LexOptions = {}, templateName?: string): 
   let pos = 0;
   let trimNext = false; // a "-%}" asked to strip leading whitespace of the next text
   let lastWasBlockTag = false;
+  const lineOf = lineCounter(src);
+  // Where each opener next occurs, searched again only once pos passes it,
+  // so a template with many tags but one rare opener stays linear.
+  const nextAt: Record<string, number> = { '{{': -2, '{%': -2, '{#': -2 };
 
+  // trimStart/trimEnd strip exactly what /\s/ matches, without regex backtracking.
   const pushText = (text: string, at: number) => {
-    if (trimNext) { text = text.replace(/^\s+/, ''); trimNext = false; }
+    if (trimNext) { text = text.trimStart(); trimNext = false; }
     else if (lastWasBlockTag && opts.trimBlocks) text = text.replace(/^\r?\n/, '');
     lastWasBlockTag = false;
-    if (text) out.push({ kind: 'text', value: text, line: lineAt(src, at) });
+    if (text) out.push({ kind: 'text', value: text, line: lineOf(at) });
   };
 
   const rstripPrev = () => {
     const prev = out[out.length - 1];
     if (prev && prev.kind === 'text') {
-      prev.value = prev.value.replace(/\s+$/, '');
+      prev.value = prev.value.trimEnd();
       if (!prev.value) out.pop();
     }
   };
@@ -75,9 +99,9 @@ export function lex(src: string, opts: LexOptions = {}, templateName?: string): 
   const lstripPrev = () => {
     const prev = out[out.length - 1];
     if (prev && prev.kind === 'text') {
-      const m = /(^|\n)[ \t]*$/.exec(prev.value);
-      if (m) {
-        prev.value = prev.value.slice(0, m.index + m[1].length);
+      const cut = lstripCut(prev.value);
+      if (cut >= 0) {
+        prev.value = prev.value.slice(0, cut);
         if (!prev.value) out.pop();
       }
     }
@@ -88,14 +112,15 @@ export function lex(src: string, opts: LexOptions = {}, templateName?: string): 
     let next = -1;
     let opener = '';
     for (const o of OPENERS) {
-      const i = src.indexOf(o, pos);
+      if (nextAt[o] !== -1 && nextAt[o] < pos) nextAt[o] = src.indexOf(o, pos);
+      const i = nextAt[o];
       if (i !== -1 && (next === -1 || i < next)) { next = i; opener = o; }
     }
     if (next === -1) { pushText(src.slice(pos), pos); break; }
     if (next > pos) pushText(src.slice(pos, next), pos);
     else if (trimNext) trimNext = false;
 
-    const line = lineAt(src, next);
+    const line = lineOf(next);
     let bodyStart = next + 2;
     const leftTrim = src[bodyStart] === '-';
     if (leftTrim) bodyStart++;
@@ -143,8 +168,8 @@ export function lex(src: string, opts: LexOptions = {}, templateName?: string): 
       const m = re.exec(src);
       if (!m) throw new TemplateSyntaxError('Unclosed raw block', line, templateName);
       let raw = src.slice(pos, m.index);
-      if (trimNext) { raw = raw.replace(/^\s+/, ''); trimNext = false; }
-      if (m[0].startsWith('{%-')) raw = raw.replace(/\s+$/, '');
+      if (trimNext) { raw = raw.trimStart(); trimNext = false; }
+      if (m[0].startsWith('{%-')) raw = raw.trimEnd();
       if (raw) out.push({ kind: 'text', value: raw, line });
       pos = m.index + m[0].length;
       trimNext = /-%\}$/.test(m[0]);

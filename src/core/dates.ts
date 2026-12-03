@@ -10,6 +10,18 @@ import { isString, isUndefined, str } from './runtime.ts';
 /** A Date, or null if it's out of range (NaN, Infinity, beyond ±8.64e15 ms). */
 const valid = (d: Date): Date | null => (Number.isNaN(d.getTime()) ? null : d);
 
+const ZONELESS = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?$/;
+
+/**
+ * Date.parse, except that an ISO date or date-time with no zone is UTC, like
+ * HubSpot's default zone. (JavaScript reads "2026-01-02T10:00" in the
+ * machine's own zone, so output would depend on where it ran.) NaN if invalid.
+ */
+export function parseDateString(s: string): number {
+  const m = ZONELESS.exec(s.trim());
+  return Date.parse(m ? `${m[1]}T${m[2] ?? '00:00'}Z` : s.trim());
+}
+
 export function toDate(v: unknown): Date | null {
   if (v instanceof Date) return valid(v);
   if (typeof v === 'number') return valid(new Date(v));
@@ -17,8 +29,8 @@ export function toDate(v: unknown): Date | null {
     const s = str(v).trim();
     if (!s) return null;
     if (/^-?\d+$/.test(s)) return valid(new Date(Number(s)));
-    const d = new Date(s);
-    return Number.isNaN(d.getTime()) ? null : d;
+    const t = parseDateString(s);
+    return Number.isNaN(t) ? null : valid(new Date(t));
   }
   if (v && typeof v === 'object' && !isUndefined(v)) {
     const o = v as Record<string, unknown>;

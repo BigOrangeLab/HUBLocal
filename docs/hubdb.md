@@ -221,7 +221,7 @@ When importing JSON or calling `insertRows`, these value forms are accepted:
 | `IMAGE` | URL string, or `{url, width, height, altText}` |
 | `LOCATION` | `"lat,long"`, or `{lat, long}` (also `lon` or `lng`). Both numbers are required. |
 | `FOREIGN_ID` | array of row ids or `{id, name}`, or a comma-separated string |
-| `DATE`, `DATETIME` | epoch milliseconds, `YYYY-MM-DD`, an ISO string or a `Date` |
+| `DATE`, `DATETIME` | epoch milliseconds, `YYYY-MM-DD`, an ISO string or a `Date`. A string with no zone is UTC (also in query values). |
 | `BOOLEAN` | `true`/`false`, `1`/`0`, `"yes"`/`"no"` |
 
 Put column values under `values` when a column is called `name`, `path` or `id`,

@@ -12,6 +12,7 @@
 //            is_null not_null in not_in range
 
 import { HubDbQueryError, type HubDbColumn, type HubDbColumnType, type HubDbTable } from './types.ts';
+import { parseDateString } from '../core/dates.ts';
 
 export const OPERATORS = [
   'eq', 'ne', 'contains', 'icontains', 'startswith', 'like', 'not_like',
@@ -140,7 +141,7 @@ export function sqliteType(t: HubDbColumnType): string {
 function toDateMs(v: string): number {
   const s = v.trim();
   if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-  const t = Date.parse(s.length === 10 ? s + 'T00:00:00Z' : s);
+  const t = parseDateString(s);
   if (Number.isNaN(t)) throw new HubDbQueryError(`"${v}" is not a valid date`);
   return t;
 }

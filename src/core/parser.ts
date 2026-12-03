@@ -34,10 +34,15 @@ export class ExprParser {
     throw new TemplateSyntaxError(msg, this.line, this.template);
   }
 
-  peek(offset = 0): ExprToken | undefined { return this.toks[this.i + offset]; }
+  /** The lexer marks a character it couldn't read with an error token; reaching it is a syntax error. */
+  private check(t: ExprToken | undefined): ExprToken | undefined {
+    if (t && t.type === 'error') this.err(t.value);
+    return t;
+  }
+  peek(offset = 0): ExprToken | undefined { return this.check(this.toks[this.i + offset]); }
   atEnd(): boolean { return this.i >= this.toks.length; }
   next(): ExprToken {
-    const t = this.toks[this.i++];
+    const t = this.check(this.toks[this.i++]);
     if (!t) this.err('Unexpected end of expression');
     return t;
   }
@@ -441,8 +446,12 @@ export class Parser {
       if (p.atEnd()) return null;
       // Jinjava drops a leading "-" in {{ -x }} (it reads it as whitespace control).
       let warn: string | undefined;
-      if (p.isOp('-')) { p.i++; warn = `HubL ignores the leading "-" in "${seg.source}"; wrap it in parentheses or use 0 - x`; }
-      const expr = this.safe(() => { const e = p.parseTupleOrExpr(); p.expectEnd(); return e; });
+      const expr = this.safe(() => {
+        if (p.isOp('-')) { p.i++; warn = `HubL ignores the leading "-" in "${seg.source}"; wrap it in parentheses or use 0 - x`; }
+        const e = p.parseTupleOrExpr();
+        p.expectEnd();
+        return e;
+      });
       return { type: 'Output', expr, line: seg.line, warn };
     }
     return this.parseTag(seg);
@@ -633,7 +642,16 @@ export class Parser {
 
     const ext = this.extensionTags.get(seg.name);
     if (ext) {
-      const { args, kwargs } = p.parseTagArgs();
+      // A bad argument is an expression-level error: the tag still renders, and
+      // evaluating the Error argument produces the warning.
+      let parsed: { args: Expr[]; kwargs: Array<[string, Expr]> };
+      try {
+        parsed = p.parseTagArgs();
+      } catch (e) {
+        if (!(e instanceof TemplateSyntaxError)) throw e;
+        parsed = { args: [{ type: 'Error', message: e.message }], kwargs: [] };
+      }
+      const { args, kwargs } = parsed;
       let body: Node[] | null = null;
       if (ext.hasBody) body = this.parseBody(['end_' + seg.name], line, seg.name).body;
       return { type: 'Extension', tag: seg.name, args, kwargs, body, line };

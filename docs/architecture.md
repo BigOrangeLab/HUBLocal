@@ -62,6 +62,8 @@ when a file's mtime changes.
 | Structural problem (unclosed block, bad tag head) | `TemplateSyntaxError` is thrown; the render stops. |
 | Bad expression, unknown filter or tag, missing include, provider error | A warning is recorded; the node renders as Jinjava would (usually nothing). |
 | Fatal-to-expression errors (e.g. `strtotime` without a zone) | The filter throws `ExpressionAbort`; the whole node renders nothing, plus a warning. |
+| Unexpected exceptions in a filter or test (a `RangeError`, a stack overflow on cyclic data) | `RenderContext.callFilter`/`callTest` turn them into an `ExpressionAbort`, so they behave like the row above. |
+| A character the lexer can't read | It becomes an error token. The parser reports it when it reaches it, so only that expression fails. |
 | Page-fatal errors (`{% set a, b = [1] %}`, `{% ifchanged %}`) | The parser records them in `TemplateAST.fatal`. Rendering any template that has them gives an empty page plus a warning, as HubSpot serves an empty page. |
 | `strict: true` | The first warning becomes a thrown `TemplateError`. |
 

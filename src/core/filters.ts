@@ -44,6 +44,21 @@ export function getPath(obj: unknown, path: unknown): unknown {
   return cur === undefined ? undef(toStr(path)) : cur;
 }
 
+/**
+ * The largest width, count or padding a filter will build. Java would run out
+ * of memory or overflow an int well before JS does; this keeps one template
+ * from exhausting the process.
+ */
+const MAX_SIZE = 100_000;
+
+function bounded(n: number, what: string): number {
+  if (!Number.isFinite(n) || n > MAX_SIZE) throw new ExpressionAbort(`${what} ${toStr(n)} is too large (the limit is ${MAX_SIZE})`);
+  return n;
+}
+
+/** Java's String.replace on lone surrogates: URLEncoder writes them as "?". */
+const fixSurrogates = (s: string) => s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '?');
+
 function keepSafe(input: unknown, output: string): string | SafeString {
   return input instanceof SafeString ? new SafeString(output) : output;
 }
@@ -69,7 +84,11 @@ function striptags(s: string): string {
 function unescapeHtml(s: string): string {
   const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', '#39': "'" };
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e: string) => {
-    if (e[0] === '#') return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+    if (e[0] === '#') {
+      const cp = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      // Not a Unicode code point: leave the entity as written.
+      return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    }
     return named[e.toLowerCase()] ?? m;
   });
 }
@@ -138,7 +157,7 @@ function truncate(s: string, length: number, killwords: boolean, end: string): s
 
 /** java.net.URLEncoder: spaces become "+", and only A-Z a-z 0-9 . - * _ stay as they are. */
 function javaUrlEncode(s: string): string {
-  return encodeURIComponent(s).replace(/[!'()~]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g, '+');
+  return encodeURIComponent(fixSurrogates(s)).replace(/[!'()~]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g, '+');
 }
 
 function escapeXml(s: string): string {
@@ -189,6 +208,8 @@ function urlize(s: string, trimLen?: number, nofollow = false, target?: string):
 }
 
 function wordwrap(s: string, width: number, breakLong = true, wrapstring = '\n'): string {
+  // Apache WordUtils (behind Jinjava's wordwrap) treats a width below 1 as 1.
+  width = Number.isFinite(width) && width >= 1 ? Math.floor(width) : 1;
   const lines: string[] = [];
   for (const para of s.split('\n')) {
     let line = '';
@@ -287,6 +308,12 @@ export function parseLocaleNumber(s: string, loc: string): number {
   return seenDigit ? Number(out) : NaN;
 }
 
+/** A date computed by a filter, which may have overflowed the supported range. */
+function checkedDate(d: Date, filter: string): Date {
+  if (Number.isNaN(d.getTime())) throw new ExpressionAbort(`${filter}: the result is outside the supported date range`);
+  return d;
+}
+
 function dateOrWarn(v: unknown, ctx: RenderContext, filter: string): Date | null {
   if (isNone(v)) return new Date(); // HubL treats a missing date as "now" in date filters
   const d = toDate(v);
@@ -332,7 +359,7 @@ export const defaultFilters: Record<string, Filter> = {
   },
   center: (v, a, kw) => {
     const s = toStr(v);
-    const w = num(arg(a, kw, 0, 'width', 80));
+    const w = bounded(num(arg(a, kw, 0, 'width', 80)), 'center: width');
     if (s.length >= w) return s;
     const left = Math.floor((w - s.length) / 2);
     return ' '.repeat(left) + s + ' '.repeat(w - s.length - left);
@@ -378,7 +405,8 @@ export const defaultFilters: Record<string, Filter> = {
   wordwrap: (v, a, kw) => wordwrap(toStr(v), num(arg(a, kw, 0, 'width', 79)), isTruthy(arg(a, kw, 1, 'break_long_words', true)), toStr(arg(a, kw, 2, 'wrapstring', '\n'))),
   indent: (v, a, kw) => {
     const w = arg(a, kw, 0, 'width', 4);
-    const pad = typeof w === 'string' ? w : ' '.repeat(num(w, 4));
+    // A negative width indents by nothing, as StringUtils.repeat does.
+    const pad = typeof w === 'string' ? w : ' '.repeat(Math.max(0, Math.trunc(bounded(num(w, 4), 'indent: width'))));
     const first = isTruthy(arg(a, kw, 1, 'indentfirst', isTruthy(kw.first)));
     const lines = toStr(v).split('\n');
     return lines.map((l, i) => ((i === 0 && !first) || l === '' ? l : pad + l)).join('\n');
@@ -408,7 +436,7 @@ export const defaultFilters: Record<string, Filter> = {
     if (isDict(v)) return dictKeys(v).map((k) => `${javaUrlEncode(k)}=${javaUrlEncode(toStr(dictGet(v, k)))}`).join('&');
     return javaUrlEncode(toStr(v));
   },
-  escape_url: (v) => encodeURIComponent(toStr(v)),
+  escape_url: (v) => encodeURIComponent(fixSurrogates(toStr(v))),
   urldecode: (v) => { try { return decodeURIComponent(toStr(v).replace(/\+/g, ' ')); } catch { return toStr(v); } },
   xmlattr: (v, a, kw, ctx) => {
     const autospace = isTruthy(arg(a, kw, 0, 'autospace', true));
@@ -445,8 +473,10 @@ export const defaultFilters: Record<string, Filter> = {
   round: (v, a, kw) => {
     // Jinjava returns a BigDecimal with the requested scale: 9.5|round(2) is "9.50", 2.5|round is "3".
     const precision = Math.max(0, Math.trunc(num(arg(a, kw, 0, 'precision', 0))));
-    const r = roundTo(num(v), precision, toStr(arg(a, kw, 1, 'method', 'common')));
-    return precision === 0 ? r : new JDouble(r, precision);
+    // Doubles carry ~15 significant digits, so round with at most 15 decimals;
+    // the printed scale is still the requested one, as for a BigDecimal.
+    const r = roundTo(num(v), Math.min(precision, 15), toStr(arg(a, kw, 1, 'method', 'common')));
+    return precision === 0 ? r : new JDouble(r, bounded(precision, 'round: precision'));
   },
   add: (v, a, kw) => num(v) + num(arg(a, kw, 0, 'addend', 0)),
   multiply: (v, a, kw) => {
@@ -546,7 +576,7 @@ export const defaultFilters: Record<string, Filter> = {
     return items.some(isFloat) || isFloat(start) ? dbl(total) : total;
   },
   batch: (v, a, kw) => {
-    const size = num(arg(a, kw, 0, 'linecount', 0));
+    const size = Math.trunc(bounded(num(arg(a, kw, 0, 'linecount', 0)), 'batch: linecount'));
     if (size <= 0) return [];
     const fill = arg(a, kw, 1, 'fill_with', null);
     const out: unknown[][] = [];
@@ -557,7 +587,7 @@ export const defaultFilters: Record<string, Filter> = {
   },
   // Jinjava's slice splits into chunks of N items (not N chunks, as Jinja2 does).
   slice: (v, a, kw) => {
-    const n = Math.max(1, num(arg(a, kw, 0, 'slices', 3)));
+    const n = Math.max(1, Math.trunc(bounded(num(arg(a, kw, 0, 'slices', 3)), 'slice: size')));
     const out: unknown[][] = [];
     const items = toList(v);
     for (let i = 0; i < items.length; i += n) out.push(items.slice(i, i + n));
@@ -663,11 +693,11 @@ export const defaultFilters: Record<string, Filter> = {
   strtodate: (v, a, kw, ctx) => defaultFilters.strtotime(v, a, kw, ctx),
   plus_time: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'plus_time');
-    return d ? addTime(d, num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))) : undef('plus_time');
+    return d ? checkedDate(addTime(d, num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))), 'plus_time') : undef('plus_time');
   },
   minus_time: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'minus_time');
-    return d ? addTime(d, -num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))) : undef('minus_time');
+    return d ? checkedDate(addTime(d, -num(arg(a, kw, 0, 'diff', 0)), toStr(arg(a, kw, 1, 'timeunit', 'days'))), 'minus_time') : undef('minus_time');
   },
   between_times: (v, a, kw, ctx) => {
     const d1 = dateOrWarn(v, ctx, 'between_times');

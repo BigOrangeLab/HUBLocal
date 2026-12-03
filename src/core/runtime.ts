@@ -6,6 +6,11 @@
 //   classes below. Behaviour follows Jinjava where it differs from Jinja2:
 //   undefined values render as "", booleans render as "true"/"false".
 
+import { ExpressionAbort } from './errors.ts';
+
+/** How deep printing and comparison go before giving up (cyclic or absurdly nested data). */
+const MAX_NESTING = 200;
+
 export class Undefined {
   readonly name: string;
   constructor(name: string) { this.name = name; }
@@ -62,7 +67,10 @@ export class JDouble {
   constructor(value: number, scale?: number) { this.value = value; this.scale = scale; }
   valueOf(): number { return this.value; }
   toString(): string {
-    if (this.scale !== undefined) return this.value.toFixed(this.scale);
+    if (this.scale !== undefined) {
+      // toFixed stops at 100 digits; a BigDecimal doesn't.
+      return this.scale <= 100 ? this.value.toFixed(this.scale) : this.value.toFixed(100) + '0'.repeat(this.scale - 100);
+    }
     return formatNumber(this.value) + (Number.isInteger(this.value) ? '.0' : '');
   }
   toJSON(): number { return this.value; }
@@ -186,19 +194,28 @@ function formatPyishDate(d: Date): string {
  * How a value looks when printed inside a list or dict. Jinjava uses Java's
  * toString: [1, a, true, null] and {a=1, b=x}.
  */
-export function repr(v: unknown): string {
+export function repr(v: unknown, stack: object[] = []): string {
   if (isUndefined(v) || v === null) return 'null';
   if (typeof v === 'string') return v;
   if (v instanceof SafeString) return v.value;
   if (typeof v === 'number') return formatNumber(v);
   if (v instanceof JDouble) return v.toString();
   if (typeof v === 'boolean') return v ? 'true' : 'false';
-  if (Array.isArray(v)) return '[' + v.map(repr).join(', ') + ']';
-  if (v instanceof MapEntry) return `${v.key}=${repr(v.value)}`;
+  if (typeof v === 'object' && !(v instanceof Date)) {
+    // Java prints a collection that contains itself as "(this Collection)";
+    // deeper cycles overflow the stack there, so they abort the expression here.
+    if (stack.length && stack[stack.length - 1] === v) return isDict(v) ? '(this Map)' : '(this Collection)';
+    if (stack.includes(v)) throw new ExpressionAbort('Cannot print a value that contains itself');
+    if (stack.length >= MAX_NESTING) throw new ExpressionAbort(`Cannot print a value nested more than ${MAX_NESTING} levels deep`);
+  }
+  const inner = (x: unknown) => repr(x, [...stack, v as object]);
+  if (Array.isArray(v)) return '[' + v.map(inner).join(', ') + ']';
+  if (v instanceof MapEntry) return `${v.key}=${inner(v.value)}`;
   const c = custom(v);
   if (c !== undefined) return c;
-  if (v instanceof Map) return '{' + [...v.entries()].map(([k, x]) => `${String(k)}=${repr(x)}`).join(', ') + '}';
-  if (isDict(v)) return '{' + Object.entries(v).map(([k, x]) => `${k}=${repr(x)}`).join(', ') + '}';
+  if (v instanceof Map) return '{' + [...v.entries()].map(([k, x]) => `${String(k)}=${inner(x)}`).join(', ') + '}';
+  if (v instanceof Set) return '[' + [...v].map(inner).join(', ') + ']';
+  if (isDict(v)) return '{' + Object.entries(v).map(([k, x]) => `${k}=${inner(x)}`).join(', ') + '}';
   if (v instanceof Date) return formatPyishDate(v);
   return String(v);
 }
@@ -220,7 +237,9 @@ export function isNumeric(v: unknown): boolean {
   return isNum(v) || (isString(v) && str(v).trim() !== '' && !Number.isNaN(Number(str(v).trim())));
 }
 
-export function looseEquals(a: unknown, b: unknown): boolean {
+export function looseEquals(a: unknown, b: unknown, depth = 0): boolean {
+  if (a === b) return true;
+  if (depth > MAX_NESTING) throw new ExpressionAbort(`Cannot compare values nested more than ${MAX_NESTING} levels deep (or containing themselves)`);
   if (isNone(a) && isNone(b)) return true;
   if (isNone(a) || isNone(b)) return false;
   if (a instanceof SafeString) a = a.value;
@@ -232,11 +251,14 @@ export function looseEquals(a: unknown, b: unknown): boolean {
     if (isNumeric(a) && isNumeric(b)) return toNumber(a) === toNumber(b);
     return false;
   }
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => looseEquals(x, b[i]));
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => looseEquals(x, b[i], depth + 1));
+  if (a instanceof Set || b instanceof Set) {
+    return a instanceof Set && b instanceof Set && a.size === b.size && [...a].every((x) => [...b].some((y) => looseEquals(x, y, depth + 1)));
+  }
   if (isDict(a) && isDict(b)) {
     const ka = dictKeys(a);
     const kb = dictKeys(b);
-    return ka.length === kb.length && ka.every((k) => looseEquals(dictGet(a, k), dictGet(b, k)));
+    return ka.length === kb.length && ka.every((k) => looseEquals(dictGet(a, k), dictGet(b, k), depth + 1));
   }
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
   return a === b;

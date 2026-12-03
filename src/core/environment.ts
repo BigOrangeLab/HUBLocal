@@ -113,28 +113,41 @@ export class RenderContext {
   callFilter(name: string, value: unknown, args: unknown[] = [], kwargs: Record<string, unknown> = {}): unknown {
     const f = this.env.filters.get(name);
     if (!f) { this.warn(`Unknown filter "${name}"`); return undef(name); }
-    return f(value, args, kwargs, this);
+    try {
+      return f(value, args, kwargs, this);
+    } catch (e) {
+      throw asExpressionError(e, `Filter "${name}"`);
+    }
   }
 
   callTest(name: string, value: unknown, args: unknown[] = []): boolean {
     const t = this.env.tests.get(name);
     if (!t) { this.warn(`Unknown test "${name}"`); return false; }
-    return t(value, args, this);
+    try {
+      return t(value, args, this);
+    } catch (e) {
+      throw asExpressionError(e, `Test "${name}"`);
+    }
   }
 
   /** Render a template string with the current scope (used by the `render` filter and HubL modules). */
   renderString(src: string, name = '<string>', vars?: Record<string, unknown>): string {
+    const max = this.env.options.maxDepth ?? 50;
+    if (this.depth >= max) throw new ExpressionAbort(`Maximum render depth (${max}) exceeded; is a string rendering itself?`);
     const ast = this.env.parseString(src, name);
+    if (ast.fatal) throw new PageFatal(ast);
     const r = new Renderer(this);
     const prevScope = this.scope;
     const prevTemplate = this.template;
     this.scope = vars ? this.scope.child(vars) : this.scope;
     this.template = name;
+    this.depth++;
     try {
       const out: string[] = [];
       r.renderNodes(ast.body, out);
       return out.join('');
     } finally {
+      this.depth--;
       this.scope = prevScope;
       this.template = prevTemplate;
     }
@@ -158,6 +171,20 @@ export class RenderContext {
       this.blocks = prevBlocks;
     }
   }
+}
+
+/**
+ * Turn an unexpected error from a filter or test (a RangeError from a huge
+ * width, a stack overflow on cyclic data, ...) into an ExpressionAbort, so the
+ * expression renders nothing with a warning instead of the render failing.
+ * Errors that are meant to propagate are passed through.
+ */
+function asExpressionError(e: unknown, what: string): unknown {
+  if (e instanceof ExpressionAbort || e instanceof TemplateError || e instanceof PageFatal) return e;
+  const msg = e instanceof RangeError && /call stack/.test(e.message)
+    ? 'the value is nested too deeply (or contains itself)'
+    : String((e as Error)?.message ?? e).split('\n')[0];
+  return new ExpressionAbort(`${what} failed: ${msg}`);
 }
 
 /** Thrown when a template HubSpot can't render at all is reached; see TemplateAST.fatal. */
@@ -678,7 +705,7 @@ export class Renderer {
     try {
       return (fn as (...a: unknown[]) => unknown).call(this.ctx, ...args);
     } catch (err) {
-      if (err instanceof TemplateError || err instanceof ExpressionAbort) throw err;
+      if (err instanceof TemplateError || err instanceof ExpressionAbort || err instanceof PageFatal) throw err;
       this.ctx.warn(`Error calling "${e.callee.type === 'Name' ? e.callee.name : 'function'}": ${(err as Error).message}`);
       return undef('');
     }

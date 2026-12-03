@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Rendering never stops for an expression-level problem: whatever a template
+// or its data does, the render finishes with warnings.
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { Environment, MemoryLoader } from '../src/index.ts';
+
+const env = new Environment();
+const render = (src: string, vars: Record<string, unknown> = {}) => env.fromString(src).renderWithDetails(vars);
+
+describe('filter and test errors become warnings', () => {
+  for (const src of [
+    '{{ "a"|indent(1e9) }}', '{{ none|center(9999999999) }}', '{{ "("|batch(9999999999) }}',
+    '{{ [1,2,3]|slice(1e10, "x") }}', '{{ none|format_number("(") }}', '{{ 1e400|datetimeformat }}',
+    '{{ none|plus_time(9999999999) }}', '{{ 0|datetimeformat("%a", "UTC", "@@bad") }}',
+  ]) {
+    test(src, () => {
+      const res = render(`before${src}after`);
+      assert.equal(res.output, 'beforeafter');
+      assert.equal(res.warnings.length, 1);
+    });
+  }
+  test('inside a macro, only the failing expression is lost', () => {
+    assert.equal(render('{% macro m() %}before{{ "a"|indent(1e9) }}after{% endmacro %}[{{ m() }}]').output, '[beforeafter]');
+  });
+});
+
+describe('inputs Java handles gracefully are handled the same way', () => {
+  test('wordwrap with a width below 1 wraps at 1 instead of looping', () => {
+    assert.equal(render('{{ "ab cd"|wordwrap(0) }}').output, 'a\nb\nc\nd');
+    assert.equal(render('{{ "ab"|wordwrap(none) }}').output, 'a\nb');
+  });
+  test('indent with a negative width indents by nothing', () => assert.equal(render('{{ "a\nb"|indent(-1, true) }}').output, 'a\nb'));
+  test('round keeps a large scale', () => assert.equal(render('{{ 5|round(120) }}').output, '5.' + '0'.repeat(120)));
+  test('an invalid numeric entity is left as written', () => assert.equal(render('{{ "&#99999999;|&#65;"|unescape_html }}').output, '&#99999999;|A'));
+  test('urlencode writes a lone surrogate as "?" (Java URLEncoder)', () => {
+    assert.equal(render('{{ s|urlencode }}|{{ s|escape_url }}', { s: '\uD83Dx' }).output, '%3Fx|%3Fx');
+  });
+});
+
+describe('cyclic and deeply nested values', () => {
+  test('a list or dict that contains itself prints like Java', () => {
+    assert.equal(render('{% set l = [1] %}{% do l.append(l) %}{{ l }}').output, '[1, (this Collection)]');
+    assert.equal(render('{% set d = {} %}{% do d.update({"me": d}) %}{{ d }}').output, '{me=(this Map)}');
+  });
+  test('comparing, tojson and pprint on cyclic values warn instead of overflowing', () => {
+    const res = render('{% set l = [1] %}{% do l.append(l) %}[{{ l == l }}][{{ l|tojson }}]');
+    assert.equal(res.output, '[true][]');
+    assert.match(res.warnings[0].message, /tojson/);
+  });
+  test('absurdly deep data aborts the expression', () => {
+    let deep: unknown[] = [];
+    for (let i = 0; i < 20000; i++) deep = [deep];
+    const res = render('a{{ d }}b', { d: deep });
+    assert.equal(res.output, 'ab');
+    assert.match(res.warnings[0].message, /nested/);
+  });
+  test('a string that renders itself stops at the depth limit', () => {
+    const res = render('{% set s = "{{ s|render }}" %}[{{ s|render }}]');
+    assert.equal(res.output, '[]');
+    assert.match(res.warnings[0].message, /Maximum render depth/);
+  });
+});
+
+describe('lexer errors are expression-level', () => {
+  for (const [src, out] of [
+    ['{{ a @ b }} after', ' after'],
+    ['{{ “hi” }} after', ' after'],
+    ['{% if a & b %}x{% endif %} after', ' after'],
+    ['{% for x in [1] @ %}{{ x }}{% endfor %}after', 'after'],
+  ] as const) {
+    test(src, () => {
+      const res = render(src);
+      assert.equal(res.output, out);
+      assert.match(res.warnings[0].message, /Unexpected character/);
+    });
+  }
+  test('a bad argument to an extension tag still renders the tag', () => {
+    const e = new Environment();
+    e.addTag('mod', { hasBody: false, render: () => 'M' });
+    const res = e.fromString('{% mod "a" label= %}after').renderWithDetails();
+    assert.equal(res.output, 'Mafter');
+    assert.equal(res.warnings.length, 1);
+  });
+});
+
+describe('page-fatal errors blank the page however the template is reached', () => {
+  const e = new Environment({ loader: new MemoryLoader({ 'bad.html': '{% set a, b = [1] %}BAD' }) });
+  for (const src of [
+    'A{% include "bad.html" %}Z',
+    'A{% macro m() %}{% include "bad.html" %}{% endmacro %}{{ m() }}Z',
+    'A{{ "{% set a, b = [1] %}X"|render }}Z',
+  ]) {
+    test(src, () => {
+      const res = e.fromString(src).renderWithDetails();
+      assert.equal(res.output, '');
+      assert.match(res.warnings[0].message, /renders nothing at all/);
+    });
+  }
+});

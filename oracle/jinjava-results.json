@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@124b0f31   x ",
+  "output" : "[Ljava.lang.String;@15f73c2d   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@7eb3757",
+  "output" : "cba [Ljava.lang.Object;@71bf5c9d",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -857,5 +857,25 @@
 }, {
   "name" : "fx_utf16_center",
   "output" : "[ 😀ab ] 1 😀AB",
+  "errors" : [ ]
+}, {
+  "name" : "fx_empty_compare",
+  "output" : "n|0|true",
+  "errors" : [ ]
+}, {
+  "name" : "fx_bad_compare_else",
+  "output" : "e",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_pow_negative",
+  "output" : "0|0|0.5",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pow_floordiv_string",
+  "output" : "[][]",
+  "errors" : [ "FATAL: InterpretException: Error resolving expression ['2' ** 2]: IllegalArgumentException: Unsupported operand type(s) for **: '2' (String) and '2' (Long)", "FATAL: InterpretException: Error resolving expression ['7' // 2]: IllegalArgumentException: Unsupported operand type(s) for //: '7' (String) and '2' (Long)" ]
+}, {
+  "name" : "fx_odd_even_float",
+  "output" : "true|true|true",
   "errors" : [ ]
 } ]

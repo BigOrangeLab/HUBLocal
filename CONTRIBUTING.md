@@ -1,11 +1,11 @@
-# Contributing to HUBLocal
+# Contributing to **HubL**ocal
 
-Thanks for helping. HUBLocal aims to render HubL exactly as HubSpot does, so the
+Thanks for helping. **HubL**ocal aims to render HubL exactly as HubSpot does, so the
 most useful contributions are:
 
 1. **Fidelity bugs:** a template that renders differently on HubSpot. Open an
    issue with the template, the variables or HubDB data it uses, what HubSpot
-   rendered, and what HUBLocal rendered. A minimal reproduction is best.
+   rendered, and what **HubL**ocal rendered. A minimal reproduction is best.
 2. **Missing HubL features:** filters, functions, tags and variables that
    HubSpot supports. Check [PLAN.md](PLAN.md) first; many are already planned.
 3. **Data providers:** local stand-ins for more HubSpot data (CRM objects, blog
@@ -14,8 +14,8 @@ most useful contributions are:
 ## Development setup
 
 ```console
-git clone https://github.com/BigOrangeLab/HUBLocal.git
-cd HUBLocal
+git clone https://github.com/BigOrangeLab/HubLocal.git
+cd HubLocal
 npm install
 npm test && npm run typecheck
 ```
@@ -28,7 +28,7 @@ the Jinjava comparison results (`oracle/run.sh`).
 `oracle/cases.json` is a list of `{ name, template, context }` cases.
 `oracle/run.sh` renders them with real Jinjava (the open-source engine HubSpot
 uses) and writes `oracle/jinjava-results.json`. `npm run oracle` renders the same
-cases with HUBLocal and reports every difference.
+cases with **HubL**ocal and reports every difference.
 
 When you change how something renders:
 

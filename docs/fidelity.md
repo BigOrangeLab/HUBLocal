@@ -2,7 +2,7 @@
 
 HubL looks like Jinja2, but HubSpot renders it with **Jinjava**, a Java engine
 with its own rules. A template that works in Python's Jinja2 can render
-differently on HubSpot, or not at all. HUBLocal follows Jinjava, and this page
+differently on HubSpot, or not at all. **HubL**ocal follows Jinjava, and this page
 lists the differences that matter.
 
 ## How we check
@@ -12,7 +12,7 @@ There are two references, and CI checks both on every push:
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real Jinjava 2.8.3 (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
-   same cases with HUBLocal and reports every difference. Today 245 of 259
+   same cases with **HubL**ocal and reports every difference. Today 245 of 259
    cases match. The other 14 are listed in `oracle/known-differences.json`;
    most are places where HubSpot itself differs from open-source Jinjava.
 2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
@@ -24,11 +24,11 @@ There are two references, and CI checks both on every push:
    symbol, and HTML that HubSpot rewrites after rendering. See
    [oracle/hubspot/README.md](../oracle/hubspot/README.md).
 
-When HubSpot's own documentation disagrees with what HubSpot renders, HUBLocal
+When HubSpot's own documentation disagrees with what HubSpot renders, **HubL**ocal
 follows HubSpot. Those cases are listed in
 [Where HubSpot's documentation is wrong](#where-hubspots-documentation-is-wrong).
 
-When the two references disagree, HUBLocal follows HubSpot. HubSpot runs a
+When the two references disagree, **HubL**ocal follows HubSpot. HubSpot runs a
 newer Jinjava than the published 2.8.3; `reverse` and `escapejs`, for example,
 behave differently there.
 
@@ -86,7 +86,7 @@ prints with a decimal point:
 | `{{ (4 / 2) is float }}`, `is integer` | `True`, `False` | `true`, `false` |
 | `{{ '3' is odd }}` | error | `false`: only numbers are odd or even |
 
-In JavaScript, `2.0` and `2` are the same number, so HUBLocal wraps integral
+In JavaScript, `2.0` and `2` are the same number, so **HubL**ocal wraps integral
 floats in a `JDouble`. Numbers from JSON variables lose the distinction.
 
 ### Printing values
@@ -113,12 +113,12 @@ written to the page as `?`.
 
 ### Syntax that doesn't exist in HubL
 
-| Syntax | What happens on HubSpot (and in HUBLocal) |
+| Syntax | What happens on HubSpot (and in **HubL**ocal) |
 |---|---|
 | `{% filter upper %}...{% endfilter %}` | The tags are ignored; the content renders unfiltered. |
 | `{% with x = 1 %}...{% endwith %}` | The tags are ignored; `x` is undefined. |
 | `{% call(x) macro() %}` | Error; the block renders nothing. `{% call macro() %}` with no arguments works. |
-| `{% set d.x = 1 %}` | Changes nothing unless `d` is a `namespace()`, as in Jinja2. HUBLocal warns. |
+| `{% set d.x = 1 %}` | Changes nothing unless `d` is a `namespace()`, as in Jinja2. **HubL**ocal warns. |
 | `{% set a, b = [1, 2] %}` | Error. Write `{% set a, b = 1, 2 %}` instead. |
 | `{% ifchanged %}` with no variable | Error. Write `{% ifchanged var %}`. |
 | `list.0` | Syntax error. Write `list[0]`. |
@@ -155,7 +155,7 @@ written to the page as `?`.
 ### Locale
 
 HubSpot formats numbers and dates in the portal's (or page's) language, and
-even parses numbers with it. HUBLocal uses the `locale` option (`--locale` on
+even parses numbers with it. **HubL**ocal uses the `locale` option (`--locale` on
 the CLI), which defaults to `en-US`. With a German or Serbian portal, for
 example:
 
@@ -174,11 +174,11 @@ time zone is. With no zone given, the Java pattern letter `z` prints `Z`.
 `format_currency_value` reads **keyword arguments only**: `locale`, `currency`,
 `maxDecimalDigits` and `minDecimalDigits`. Positional arguments are ignored, so
 `format_currency_value('de-DE', 'EUR')` renders in the portal's locale and
-currency. HUBLocal does the same, and warns.
+currency. **HubL**ocal does the same, and warns.
 
 ### Includes
 
-| Template | HubSpot (and HUBLocal) |
+| Template | HubSpot (and **HubL**ocal) |
 |---|---|
 | `{% include "./x.html" %}` | relative to the current template |
 | `{% include "x.html" %}`, `{% include "/x.html" %}` | relative to the **root** of the design manager, never to the current template |
@@ -188,7 +188,7 @@ currency. HUBLocal does the same, and warns.
 ### Errors that blank the whole page
 
 Most errors make HubSpot drop one expression or tag. A few make it serve an
-**empty page** (HTTP 200, no content), and HUBLocal renders an empty string
+**empty page** (HTTP 200, no content), and **HubL**ocal renders an empty string
 too, with a warning:
 
 - `{% set a, b = [1, 2] %}`: more names than values.
@@ -206,7 +206,7 @@ This applies to any template involved, including one pulled in with
 | `escapejs` | `"` and `\` get backslashes. Control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
 | `escape_js` | Not the same as `escapejs`. `' " &` and control characters become `\xNN`; `\` `/` `-` get backslashes (so `</script>` and `<!--` can't close a script); `\n \r \t \b \f` are named; U+2028 and U+2029 become `\uXXXX`. Everything else, `< >` and non-ASCII included, is left alone. |
 | `escapejson` | JSON escaping, plus `\/` and `\uXXXX` for non-ASCII. `< > & '` are left alone. |
-| `xmlattr` | Attributes are joined with newlines. Inside a complete element such as `<div{{ attrs\|xmlattr }}></div>`, HubSpot rewrites the page's HTML and shows spaces instead. HUBLocal doesn't rewrite the page. |
+| `xmlattr` | Attributes are joined with newlines. Inside a complete element such as `<div{{ attrs\|xmlattr }}></div>`, HubSpot rewrites the page's HTML and shows spaces instead. **HubL**ocal doesn't rewrite the page. |
 
 ### HubDB values
 
@@ -218,7 +218,7 @@ print as `{id=1, name='alpha', order=0, label='Alpha'}`, and empty cells
 
 HubSpot's HubL reference was checked claim by claim against a real portal (the
 `dv_*` cases in `oracle/cases.json` and `oracle/hubspot-cases.json`). Where the
-documentation and the portal disagree, HUBLocal does what the portal does.
+documentation and the portal disagree, **HubL**ocal does what the portal does.
 
 | The documentation says | HubSpot actually does |
 |---|---|
@@ -228,7 +228,7 @@ documentation and the portal disagree, HUBLocal does what the portal does.
 | The comparison names `lte` and `gte` can be used with `is` and `selectattr` | They aren't tests (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work |
 | `{% set b = True %}{{ b }}` prints `True` | `true` |
 | `loop.depth` counts the depth of a recursive loop | HubL has no recursive loops, and `loop.depth` is always 1, even in a nested loop |
-| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages; HUBLocal doesn't enforce it |
+| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages; **HubL**ocal doesn't enforce it |
 | Filter arguments have names such as `number_of_characters`, `breakword` and `rounding_method` | For most filters the names do nothing: keyword arguments are taken by position. `truncate(number_of_characters=12)` works only because it's the first argument, and `sort(attribute="n")` doesn't sort by `n` |
 
 Some things work although the reference doesn't mention them:
@@ -239,10 +239,10 @@ the `is true` and `is false` tests, the HubDB operators `neq` (the same as
 as part of the column name, and the call returns nothing. Use `nin`, or `gte`
 with `lte`.
 
-## When HUBLocal is lenient, and why it warns
+## When **HubL**ocal is lenient, and why it warns
 
 The aim is that **what you see locally is what HubSpot will show**. So when
-HubSpot would error or drop output, HUBLocal produces the same output and adds a
+HubSpot would error or drop output, **HubL**ocal produces the same output and adds a
 warning explaining why, for example:
 
 ```
@@ -254,7 +254,7 @@ Run `hublocal render --strict` in CI to fail on any of these.
 
 ## Reporting a difference
 
-If HubSpot renders something differently from HUBLocal, please open a
+If HubSpot renders something differently from **HubL**ocal, please open a
 "Rendering difference" issue with the template, its data, and both outputs. If
 open-source Jinjava can reproduce it, add it to `oracle/cases.json`; otherwise
 add it to `oracle/hubspot-cases.json`. See [CONTRIBUTING.md](../CONTRIBUTING.md).

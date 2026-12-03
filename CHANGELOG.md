@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - A comparison harness against a real HubSpot portal (`oracle/hubspot/`):
   - `run.ts` renders cases on a test portal through HubSpot's template preview.
-  - `npm run oracle:hubspot` compares HUBLocal with the recorded output; CI runs it.
+  - `npm run oracle:hubspot` compares **HubL**ocal with the recorded output; CI runs it.
   - 186 of 195 cases match; the differences are documented.
 - `locale` and `currency` options (`--locale`, `--currency`). Number and date
   formatting, `|int`/`|float` parsing and the HubL `locale` variable follow the

@@ -4,13 +4,13 @@
   "description": "Render HubSpot HubL templates locally, with HubDB backed by SQLite. Follows HubSpot’s Jinjava engine.",
   "license": "GPL-3.0-or-later",
   "author": "Big Orange Lab",
-  "homepage": "https://github.com/BigOrangeLab/HUBLocal#readme",
+  "homepage": "https://github.com/BigOrangeLab/HubLocal#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/BigOrangeLab/HUBLocal.git"
+    "url": "git+https://github.com/BigOrangeLab/HubLocal.git"
   },
   "bugs": {
-    "url": "https://github.com/BigOrangeLab/HUBLocal/issues"
+    "url": "https://github.com/BigOrangeLab/HubLocal/issues"
   },
   "keywords": [
     "hubspot",

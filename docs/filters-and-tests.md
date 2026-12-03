@@ -78,7 +78,7 @@ as on HubSpot.
 | `root` | `root=2` | Nth root (float). |
 | `filesizeformat` | `binary=false` | `1500` → `1.5 KB`; with `binary`, `2048` → `2.0 KiB`. |
 | `format_number` | `locale, max_decimal_precision=3` | Locale-aware number formatting. `locale` defaults to the environment's. |
-| `format_currency_value` | keywords only: `locale=, currency=, maxDecimalDigits=, minDecimalDigits=` | Locale-aware currency formatting. HubSpot ignores positional arguments, so `format_currency_value('de-DE', 'EUR')` uses the portal's locale and currency; HUBLocal does the same, and warns. Defaults come from the `locale` and `currency` options. |
+| `format_currency_value` | keywords only: `locale=, currency=, maxDecimalDigits=, minDecimalDigits=` | Locale-aware currency formatting. HubSpot ignores positional arguments, so `format_currency_value('de-DE', 'EUR')` uses the portal's locale and currency; **HubL**ocal does the same, and warns. Defaults come from the `locale` and `currency` options. |
 | `bool` | | `"true"`, `"1"`, `"yes"` and `"on"` give true. |
 
 ## Lists and dicts

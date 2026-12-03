@@ -1,14 +1,14 @@
 ---
 name: hublocal
-description: Render and check HubSpot HubL templates locally with HUBLocal, with HubDB data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, or working out why a template renders differently on HubSpot than in Jinja2.
+description: Render and check HubSpot HubL templates locally with HubLocal, with HubDB data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, or working out why a template renders differently on HubSpot than in Jinja2.
 ---
 
-# HUBLocal
+# **HubL**ocal
 
-HUBLocal renders HubSpot HubL templates on your machine, the way HubSpot's
+**HubL**ocal renders HubSpot HubL templates on your machine, the way HubSpot's
 Jinjava engine does, with HubDB tables stored in a local SQLite file. Rendering
 never touches the network. Source and docs:
-https://github.com/BigOrangeLab/HUBLocal (docs in `docs/`).
+https://github.com/BigOrangeLab/HubLocal (docs in `docs/`).
 
 ## Install
 
@@ -16,11 +16,11 @@ Node 24 or later. There's no npm release yet, and Node won't run TypeScript from
 inside `node_modules`, so use a linked clone:
 
 ```console
-git clone https://github.com/BigOrangeLab/HUBLocal.git && cd HUBLocal && npm install && npm link
+git clone https://github.com/BigOrangeLab/HubLocal.git && cd HubLocal && npm install && npm link
 hublocal --help
 ```
 
-Without linking: `node /path/to/HUBLocal/src/cli/index.ts <command>`.
+Without linking: `node /path/to/HubLocal/src/cli/index.ts <command>`.
 
 ## Render
 

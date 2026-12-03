@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- **Node.js 24 or later.** HUBLocal is written in TypeScript and runs directly
+- **Node.js 24 or later.** **HubL**ocal is written in TypeScript and runs directly
   on Node's built-in type stripping, with SQLite from the built-in `node:sqlite`.
   It has no native modules and needs no build step.
 - Optional: the HubSpot CLI (`hs`), to export HubDB tables from a portal.
@@ -18,8 +18,8 @@ v24.x.x
 ## Install
 
 ```console
-git clone https://github.com/BigOrangeLab/HUBLocal.git
-cd HUBLocal
+git clone https://github.com/BigOrangeLab/HubLocal.git
+cd HubLocal
 npm install
 npm link
 ```
@@ -93,7 +93,7 @@ hublocal render my-theme/templates/home.html --root my-theme --locale de-DE --cu
 
 ## Add HubDB data
 
-HUBLocal keeps HubDB tables in a SQLite file, `./hublocal.sqlite` by default.
+**HubL**ocal keeps HubDB tables in a SQLite file, `./hublocal.sqlite` by default.
 There are three ways to fill it.
 
 **From your portal, with the HubSpot CLI's login.** Use the account name you

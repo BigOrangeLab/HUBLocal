@@ -1,9 +1,9 @@
-# HUBLocal
+# **HubL**ocal
 
 Render HubSpot **HubL** templates on your own machine, with **HubDB backed by SQLite**.
 Free software under the [GPL-3.0-or-later](LICENSE).
 
-HUBLocal is an independent project. It is not made or endorsed by HubSpot.
+**HubL**ocal is an independent project. It is not made or endorsed by HubSpot.
 
 ```console
 $ cd examples/team-directory
@@ -22,15 +22,15 @@ $ hublocal render templates/team.html
 ## Why
 
 HubSpot only renders HubL on its own servers, so every template change means an
-upload and a page refresh, and every HubDB-driven page needs live data. HUBLocal
+upload and a page refresh, and every HubDB-driven page needs live data. **HubL**ocal
 renders the same templates locally:
 
 - **Close to HubSpot's output.** HubL runs on HubSpot's Jinjava engine, which
-  differs from Python's Jinja2 in many small ways. HUBLocal follows it. CI
+  differs from Python's Jinja2 in many small ways. **HubL**ocal follows it. CI
   compares every change against real Jinjava and against output recorded from
   a real HubSpot portal, covering HubDB, locales and includes too.
 - **Warnings about problems HubSpot would hide.** Where HubSpot would error or
-  silently drop output, HUBLocal produces the same output and prints a warning
+  silently drop output, **HubL**ocal produces the same output and prints a warning
   that explains why.
 - **No network access.** HubDB is a local SQLite file. You can fill it from
   `hs hubdb fetch` output, a CSV, or HubSpot's API.
@@ -38,12 +38,12 @@ renders the same templates locally:
 
 ## Install
 
-HUBLocal needs **Node.js 24 or later**. Until a build step is added (see the
+**HubL**ocal needs **Node.js 24 or later**. Until a build step is added (see the
 [roadmap](PLAN.md)), install from a clone:
 
 ```console
-git clone https://github.com/BigOrangeLab/HUBLocal.git
-cd HUBLocal
+git clone https://github.com/BigOrangeLab/HubLocal.git
+cd HubLocal
 npm install
 npm link            # puts `hublocal` on your PATH
 ```
@@ -83,7 +83,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
 | [Troubleshooting](docs/troubleshooting.md) | What each warning means, and FAQs |
-| [Agent skill](skills/hublocal/SKILL.md) | Teaches coding agents (Claude Code and others) to use HUBLocal |
+| [Agent skill](skills/hublocal/SKILL.md) | Teaches coding agents (Claude Code and others) to use **HubL**ocal |
 
 The roadmap is in [PLAN.md](PLAN.md). Contributors and coding agents should read
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
@@ -92,13 +92,13 @@ The roadmap is in [PLAN.md](PLAN.md). Contributors and coding agents should read
 
 [`skills/hublocal/SKILL.md`](skills/hublocal/SKILL.md) is an
 [Agent Skill](https://docs.claude.com/en/docs/claude-code/skills) that teaches an
-agent to render and lint HubL with HUBLocal, load HubDB data, and avoid the
+agent to render and lint HubL with **HubL**ocal, load HubDB data, and avoid the
 Jinja2 habits that break on HubSpot. To use it in Claude Code, copy or symlink
 the folder into your project's `.claude/skills/` (or `~/.claude/skills/` for all
 projects):
 
 ```console
-ln -s /path/to/HUBLocal/skills/hublocal ~/.claude/skills/hublocal
+ln -s /path/to/HubLocal/skills/hublocal ~/.claude/skills/hublocal
 ```
 
 ## Status
@@ -121,4 +121,4 @@ Copyright © Big Orange Lab and contributors. Licensed under the GNU General Pub
 License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
 
 "HubSpot" and "HubL" are trademarks of HubSpot, Inc. They are used here only to
-describe what HUBLocal is compatible with.
+describe what **HubL**ocal is compatible with.

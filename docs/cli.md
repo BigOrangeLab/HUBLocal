@@ -5,7 +5,7 @@ hublocal <command> [arguments] [options]
 ```
 
 Run `hublocal --help` for a summary. If you haven't run `npm link`, use
-`node /path/to/HUBLocal/src/cli/index.ts` instead of `hublocal`.
+`node /path/to/HubLocal/src/cli/index.ts` instead of `hublocal`.
 
 ## `hublocal render`
 
@@ -104,7 +104,7 @@ HUBSPOT_ACCESS_TOKEN=<token> hublocal hubdb pull <table-id-or-name> [--db FILE] 
 
 | Option | Description |
 |---|---|
-| `--account NAME` | Call the API through the HubSpot CLI (`hs api ... --account NAME`), using its login. HUBLocal never reads the CLI's config or sees its keys. The personal access key needs the `hubdb` scope. |
+| `--account NAME` | Call the API through the HubSpot CLI (`hs api ... --account NAME`), using its login. **HubL**ocal never reads the CLI's config or sees its keys. The personal access key needs the `hubdb` scope. |
 | `HUBSPOT_ACCESS_TOKEN` | Without `--account`: a service key or private app token with the `hubdb` scope. It is only sent to `api.hubapi.com`. |
 | `--all` | Pull every table in the account. |
 | `--draft` | Pull the draft version instead of the published one. |

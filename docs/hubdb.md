@@ -1,6 +1,6 @@
 # HubDB
 
-HUBLocal replaces HubSpot's HubDB with a local SQLite file, so HubDB-driven
+**HubL**ocal replaces HubSpot's HubDB with a local SQLite file, so HubDB-driven
 templates render offline, quickly and with predictable data. Templates use the
 same HubL functions and query strings as on HubSpot.
 
@@ -34,7 +34,7 @@ HubDB query string (see below).
 
 Returns one row by `hs_id`. If there's no such row, HubSpot returns an
 **empty row that is still truthy** (`hs_id` is `0`, every column is `none`, and
-it prints as `{id=0}`). HUBLocal does the same and warns, so test
+it prints as `{id=0}`). **HubL**ocal does the same and warns, so test
 `{% if row.hs_id %}`, not `{% if row %}`.
 
 ### `hubdb_table(table)`
@@ -99,7 +99,7 @@ Because BOOLEAN values are numbers, `{% if row.active %}` works, but
 HubL). Write `row.active == 1`, or just `row.active`.
 
 Printing a whole row (`{{ row }}`) shows HubSpot's internal object, which
-HUBLocal doesn't imitate. Print fields instead.
+**HubL**ocal doesn't imitate. Print fields instead.
 
 ## Query language
 
@@ -124,7 +124,7 @@ A query is a URL-style string of `key=value` pairs joined with `&`. A leading
 
 HubSpot has no `range` or `not_in` operator, whatever other summaries say:
 `price__range=1,5` is read as a column named `price__range`, which doesn't
-exist, so the call returns nothing (HUBLocal warns). Write
+exist, so the call returns nothing (**HubL**ocal warns). Write
 `price__gte=1&price__lte=5`, or `nin`.
 
 BOOLEAN values accept `true`, `1` and `yes` (anything else counts as false).
@@ -171,7 +171,7 @@ hublocal hubdb import team.json
 
 This file format (`name`, `label`, `columns`, `rows[]` with `path`, `name` and
 `values`) can be imported unchanged, but **it has no table id and no row ids**.
-HUBLocal makes new ones up, and warns. That breaks templates that look tables
+**HubL**ocal makes new ones up, and warns. That breaks templates that look tables
 or rows up by HubSpot id (`hubdb_table_rows(1234567)`, `hubdb_table_row(t, 42)`),
 FOREIGN_ID columns (they hold the target rows' HubSpot ids) and
 `hs_child_table_id`. `--id 1234567` sets the table id, but row ids are still
@@ -241,7 +241,7 @@ HUBSPOT_ACCESS_TOKEN=pat-na1-... hublocal hubdb pull 1234567 --draft
 
 This fetches the table schema and every row page by page, then replaces the
 local copy, keeping HubSpot's ids. With `--account`, requests go through
-`hs api`, so HUBLocal never handles a key; otherwise the token needs the `hubdb`
+`hs api`, so **HubL**ocal never handles a key; otherwise the token needs the `hubdb`
 scope. In code: `await pullTable(db, 'team', { token })`,
 `await pullAllTables(db, { get: hsCliApi('my-portal') })`, or pass your own
 `get(path)` function (handy for tests).

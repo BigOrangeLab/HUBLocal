@@ -1,6 +1,6 @@
 ---
 name: Rendering difference
-about: A template renders differently in HUBLocal than on HubSpot
+about: A template renders differently in HubLocal than on HubSpot
 labels: fidelity
 ---
 
@@ -21,9 +21,9 @@ labels: fidelity
 ```html
 ```
 
-**What HUBLocal renders** (include any warnings)
+**What HubLocal renders** (include any warnings)
 
 ```html
 ```
 
-**HUBLocal version / commit:**
+**HubLocal version / commit:**

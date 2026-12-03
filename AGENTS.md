@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents (and people) working on HUBLocal: a GPL-3.0-or-later
+Instructions for coding agents (and people) working on **HubL**ocal: a GPL-3.0-or-later
 HubL renderer written in TypeScript, with SQLite-backed HubDB.
 
 ## Commands
@@ -35,7 +35,7 @@ test/           unit tests (*.test.ts)
 oracle/         Jinjava comparison harness (Maven project + compare.ts)
 oracle/hubspot/ HubSpot-portal comparison: run.ts, fixtures, HubDB snapshots
 docs/           user documentation
-skills/hublocal/ Agent Skill for people *using* HUBLocal (keep it in step with the CLI and docs)
+skills/hublocal/ Agent Skill for people *using* HubLocal (keep it in step with the CLI and docs)
 examples/       sample themes and data
 ```
 
@@ -49,7 +49,7 @@ examples/       sample themes and data
    Jinjava, follow HubSpot. Never "fix" behaviour that matches them just
    because Jinja2 does it differently.
 2. **Where HubSpot errors, output the same thing and warn.** If Jinjava errors or
-   silently drops output, HUBLocal produces the same output and calls
+   silently drops output, **HubL**ocal produces the same output and calls
    `ctx.warn(...)` with a message that explains the problem and how to fix it.
    Rendering never stops for an expression-level problem: bad expressions become
    `Error` AST nodes, and errors Jinjava treats as fatal to an expression throw

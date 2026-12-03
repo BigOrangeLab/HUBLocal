@@ -1,8 +1,8 @@
 # HubL language support
 
 HubL is HubSpot's dialect of Jinja, rendered by HubSpot's Java engine, Jinjava.
-This page lists what HUBLocal supports. Where Jinjava behaves differently from
-Python's Jinja2, HUBLocal follows Jinjava. The differences are summarised in
+This page lists what **HubL**ocal supports. Where Jinjava behaves differently from
+Python's Jinja2, **HubL**ocal follows Jinjava. The differences are summarised in
 [Fidelity](fidelity.md).
 
 ## Syntax
@@ -17,7 +17,7 @@ Python's Jinja2, HUBLocal follows Jinjava. The differences are summarised in
 
 > ⚠️ **`{{ -x }}` drops the minus.** Jinjava reads a leading `-` inside `{{` as
 > whitespace control, even with a space in between, so `{{ -7 }}` renders `7`.
-> HUBLocal copies this and warns. Write `{{ 0 - x }}` or `{{ (-x) }}` instead.
+> **HubL**ocal copies this and warns. Write `{{ 0 - x }}` or `{{ (-x) }}` instead.
 
 End tags can be written `{% endfor %}` or `{% end_for %}`.
 
@@ -137,7 +137,7 @@ To change a value from inside a loop, use a `namespace()`:
 {{ ns.total }}
 ```
 
-`{% set d.x = 1 %}` on anything but a namespace changes nothing (HUBLocal warns).
+`{% set d.x = 1 %}` on anything but a namespace changes nothing (**HubL**ocal warns).
 
 ### `do`
 
@@ -207,13 +207,13 @@ discarded.
 ```
 
 Write `cycle` values with **no spaces** between them: `{% cycle 'odd', 'even' %}`
-is a syntax error that blanks the whole page on HubSpot (and in HUBLocal).
+is a syntax error that blanks the whole page on HubSpot (and in **HubL**ocal).
 
 `ifchanged` needs a variable to watch. Without one it's an error, as on HubSpot.
 
 ### Not HubL (warned and ignored)
 
-`{% filter %}` and `{% with %}` exist in Jinja2 but not in HubL. HUBLocal does
+`{% filter %}` and `{% with %}` exist in Jinja2 but not in HubL. **HubL**ocal does
 what HubSpot does: it ignores these tags (with a warning) and renders their
 contents as ordinary content.
 
@@ -240,7 +240,7 @@ warning and renders nothing, and the rest of the template still renders.
 ## Undefined values and errors
 
 - Undefined variables, and attributes of undefined values, render as nothing.
-  Jinjava doesn't report undefined variables, so HUBLocal doesn't warn about them.
+  Jinjava doesn't report undefined variables, so **HubL**ocal doesn't warn about them.
 - A missing property on a non-dict value (for example `"abc".length`) renders
   nothing and produces a warning.
 - An expression with a syntax error renders nothing and produces a warning. The

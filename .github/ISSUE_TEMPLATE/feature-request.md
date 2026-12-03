@@ -1,6 +1,6 @@
 ---
 name: Missing HubL feature
-about: A filter, function, tag or variable HubSpot supports that HUBLocal doesn't
+about: A filter, function, tag or variable HubSpot supports that HubLocal doesn't
 labels: enhancement
 ---
 

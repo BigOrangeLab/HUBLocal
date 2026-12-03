@@ -1,6 +1,6 @@
 # Security policy
 
-HUBLocal is a development tool. It renders templates you control, against data
+**HubL**ocal is a development tool. It renders templates you control, against data
 you control, on your own machine. Even so, we take these seriously:
 
 - SQL injection through HubDB query strings or imported data
@@ -15,7 +15,7 @@ you control, on your own machine. Even so, we take these seriously:
 ## Reporting a vulnerability
 
 Please **don't open a public issue.** Report it privately through
-[GitHub's private vulnerability reporting](https://github.com/BigOrangeLab/HUBLocal/security/advisories/new).
+[GitHub's private vulnerability reporting](https://github.com/BigOrangeLab/HubLocal/security/advisories/new).
 Include a reproduction if you can. We aim to reply within a week.
 
 ## Supported versions

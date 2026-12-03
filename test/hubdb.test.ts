@@ -80,7 +80,9 @@ describe('SQLite HubDB provider', () => {
   });
   test('number operators', () => {
     assert.deepEqual(names('years__gt=10&orderBy=-years'), ['Paula', 'Grace', 'Ada']);
-    assert.deepEqual(names('years__range=8,12'), ['Ada', 'Don']);
+    assert.deepEqual(names('years__gte=8&years__lte=12'), ['Ada', 'Don']);
+    // HubSpot has no range operator: the suffix makes an unknown column.
+    assert.throws(() => names('years__range=8,12'), /no "range" operator/);
     assert.deepEqual(names('years__in=8,30'), ['Don', 'Paula']);
   });
   test('boolean and date', () => {
@@ -90,13 +92,15 @@ describe('SQLite HubDB provider', () => {
   test('select columns match by name or id', () => {
     assert.deepEqual(names('dept=Engineering'), ['Ada', 'Grace']);
     assert.deepEqual(names('dept__in=Sales,Design'), ['Don', 'Paula']);
-    assert.deepEqual(names('dept__not_in=Engineering'), ['Don', 'Paula']);
+    assert.deepEqual(names('dept__nin=Engineering'), ['Don', 'Paula']);
+    assert.deepEqual(names('years__neq=8'), names('years__ne=8'));
+    assert.throws(() => names('dept__not_in=Engineering'), /use "nin"/);
     assert.deepEqual(names('dept=2'), ['Don']);
   });
   test('multiselect columns', () => {
     assert.deepEqual(names('skills__in=java,css'), ['Grace', 'Don', 'Paula']);
     assert.deepEqual(names('skills__contains=js,sql'), ['Ada']);
-    assert.deepEqual(names('skills__not_in=sql'), ['Don', 'Paula']);
+    assert.deepEqual(names('skills__nin=sql'), ['Don', 'Paula']);
   });
   test('null checks', () => {
     assert.deepEqual(names('photo__not_null='), ['Ada']);

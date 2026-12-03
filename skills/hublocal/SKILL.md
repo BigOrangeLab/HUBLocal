@@ -114,6 +114,22 @@ When a template looks right but renders wrong, it's usually one of these
 | `|min`, `|max` | not filters; renders nothing | `|sort|first`, `|sort|last` |
 | `4 / 2` | `2.0` | `(4 / 2)|int` |
 | `format_currency_value('de-DE', 'EUR')` | positional args ignored | `format_currency_value(locale='de-DE', currency='EUR')` |
+| `items|sort(attribute='n')` | **unsorted**: most filters ignore keyword names and take values in order | positional: `sort(false, false, 'n')` |
+| `s|truncate(20, '…')` | 2nd argument is `killwords`; `'…'` counts as false | `s|truncate(20, false, '…')` |
+| `d|default('x', boolean=true)` | renders nothing | `d|default('x', true)` |
+| `x is lte 5`, `x is gte 5` | not tests; renders nothing | `x is le 5`, `x is ge 5` |
+| `regex_replace('(a)\\1', ...)`, lookahead | RE2 syntax: renders nothing | patterns without backreferences or lookaround |
+| `my_dict|list` | `[{...}]`: one item, the dict | `my_dict.keys()|list`, `my_dict.items()` |
+| `x|plus_time(1, 'half_days')` | renders nothing (HubSpot's docs are wrong) | `'halfdays'` |
+| HubDB `col__not_in=a`, `col__range=1,5` | not operators; the call returns nothing | `col__nin=a`; `col__gte=1&col__lte=5` |
+| `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
+| `today()` on a portal in another zone | midnight **UTC** | `today('America/New_York')` |
+| `{% set obj.x = 1 %}` in a loop | changes nothing unless `obj` is a `namespace()` | `{% set ns = namespace(x=0) %}...{% set ns.x = 1 %}` |
+
+`{% break %}`, `{% continue %}`, `strtodate('2025-12-01', 'yyyy-MM-dd')` (a
+date alone, at midnight UTC) and `is true` / `is false` all work. When HubSpot's
+documentation and HubSpot disagree, trust HubSpot: `docs/fidelity.md` lists the
+known cases.
 
 Includes share the caller's scope (a `{% set %}` inside an include stays set),
 and a missing include leaves `<!-- Missing Template at Path: '...' -->` in the

@@ -12,16 +12,21 @@ There are two references, and CI checks both on every push:
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real Jinjava 2.8.3 (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
-   same cases with HUBLocal and reports every difference. Today 147 of 153
-   cases match. The other six are listed in `oracle/known-differences.json`;
+   same cases with HUBLocal and reports every difference. Today 245 of 259
+   cases match. The other 14 are listed in `oracle/known-differences.json`;
    most are places where HubSpot itself differs from open-source Jinjava.
 2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
    plus HubSpot-only ones (`oracle/hubspot-cases.json`: HubDB, locales,
    includes, `format_currency_value`), on a test portal and records the output
    in `oracle/hubspot-results.json`. `npm run oracle:hubspot` compares against
-   it. Today 186 of 195 match. The nine differences are listed in
-   `oracle/hubspot/known-differences.json`: Java-object internals and one
-   currency symbol. See [oracle/hubspot/README.md](../oracle/hubspot/README.md).
+   it. Today 297 of 310 match. The 13 differences are listed in
+   `oracle/hubspot/known-differences.json`: Java-object internals, a currency
+   symbol, and HTML that HubSpot rewrites after rendering. See
+   [oracle/hubspot/README.md](../oracle/hubspot/README.md).
+
+When HubSpot's own documentation disagrees with what HubSpot renders, HUBLocal
+follows HubSpot. Those cases are listed in
+[Where HubSpot's documentation is wrong](#where-hubspots-documentation-is-wrong).
 
 When the two references disagree, HUBLocal follows HubSpot. HubSpot runs a
 newer Jinjava than the published 2.8.3; `reverse` and `escapejs`, for example,
@@ -38,6 +43,8 @@ behave differently there.
 | `{% for x in [] %}{% else %}empty{% endfor %}` | `empty` | nothing. The `else` is ignored, and its content is part of the loop body. |
 | `{% for x in range(6) if x is even %}` | filters the loop | nothing (it's read as an inline-if) |
 | `loop.depth` in a nested loop, `loop.parent` | 2, the parent loop | always 1; no `loop.parent` |
+| `{% if x %}{% continue %}after{% endif %}` | (loopcontrols) `after` is skipped | `after` prints: `break` and `continue` skip the rest of the loop body's own tags, but the tag around them finishes |
+| `{{ my_dict\|list }}` | the keys | `[{a=1, b=2}]`: a one-item list holding the dict |
 
 ### Operators
 
@@ -58,6 +65,8 @@ behave differently there.
 | `{{ '5' * 2 }}`, `{{ '2.5' * 2 }}` | error | `10`, `5.0`: the string is read as a number |
 | `{{ '1,000' * 2 }}`, `{{ ' 5' * 2 }}`, `{{ 'abc' > 5 }}` | error | error (renders nothing): no commas or spaces |
 | `{{ 2 ** 70 }}` | `1180591620717411303424` | `9223372036854775807` (a Java long saturates) |
+| `{{ 1 is le 2 }}`, `{{ 1 is lte 2 }}` | `True`, error | `true`, nothing: the tests are `le` and `ge`. An unknown test makes the expression render nothing |
+| `{{ true is true }}`, `{{ 1 is true }}` | `True`, `False` | `true`, `false`: `true` and `false` are tests, and only booleans pass |
 
 ### Numbers
 
@@ -108,7 +117,8 @@ written to the page as `?`.
 |---|---|
 | `{% filter upper %}...{% endfilter %}` | The tags are ignored; the content renders unfiltered. |
 | `{% with x = 1 %}...{% endwith %}` | The tags are ignored; `x` is undefined. |
-| `{% call(x) macro() %}` | Error; the block renders nothing. |
+| `{% call(x) macro() %}` | Error; the block renders nothing. `{% call macro() %}` with no arguments works. |
+| `{% set d.x = 1 %}` | Changes nothing unless `d` is a `namespace()`, as in Jinja2. HUBLocal warns. |
 | `{% set a, b = [1, 2] %}` | Error. Write `{% set a, b = 1, 2 %}` instead. |
 | `{% ifchanged %}` with no variable | Error. Write `{% ifchanged var %}`. |
 | `list.0` | Syntax error. Write `list[0]`. |
@@ -126,12 +136,18 @@ written to the page as `?`.
 | `"a b/c"\|urlencode` | `a%20b/c` | `a+b%2Fc` |
 | `"abc"\|first` | `a` | `abc` |
 | `[3,1]\|max`, `\|min` | `3`, `1` | not filters (render nothing) |
+| `"hello world"\|truncate(5, "~")` | `he~` | `h...`: the second argument is `killwords`, read as a Java boolean (`true`, `yes`, `1`, ...), so `"~"` means false |
+| `items\|sort(attribute="n")` | sorted by `n` | **unsorted**: older filters ignore keyword names and take the values in order, so `"n"` becomes `reverse`. Write `sort(false, false, "n")` |
+| `""\|default("x", boolean=true)` | `x` | nothing: the only names are `default_value` and `truthy` |
+| `items\|map("name")` | error (no filter `name`) | each item's `name`: a name that isn't a filter reads that attribute |
+| `strtodate("2025-12-01", "yyyy-MM-dd")` | — | `2025-12-01 00:00:00`: `strtodate` (function or filter) parses a date alone, at midnight UTC |
 | unknown filter | error | renders nothing |
 | `"2026-12-03"\|strtotime("yyyy-MM-dd")` | — | error: the pattern needs a zone |
 | `"2026-12-03 +0000"\|strtotime("yyyy-MM-dd Z")` | — | error: the pattern needs a time of day too |
 | `"abc"\|replace("", "-")` | `-a-b-c-` | `abc` |
 | `"ff"\|int(0, 16)` | `255` | `0`: there's no base argument |
-| `"Hi"\|regex_replace("(?i)h", "$0!")` | — | `H!i`: Java regex and replacement syntax |
+| `"Hi"\|regex_replace("(?i)h", "$0!")` | — | `H!i`: RE2 regex syntax, Java replacement syntax |
+| `"aa"\|regex_replace("(a)\\1", "x")` | — | nothing: RE2 has no backreferences, lookahead, lookbehind, atomic groups, possessive quantifiers or `\Z` |
 | `x\|plus_time(1, "day")` | — | error: units are Java names (`days`, `months`, `halfdays`, ...) |
 | `"a < b"\|truncatehtml(10)` | — | `a &lt; b`: the HTML is re-serialised |
 | a macro that calls itself | works | works on HubSpot (open-source Jinjava 2.8.3 stops it) |
@@ -177,6 +193,8 @@ too, with a warning:
 
 - `{% set a, b = [1, 2] %}`: more names than values.
 - `{% ifchanged %}` without a variable.
+- `{% break %}` or `{% continue %}` outside a `for` loop.
+- `{% cycle 'a', 'b' %}` with a space after the comma. Write `{% cycle 'a','b' %}`.
 
 This applies to any template involved, including one pulled in with
 `include` or `extends`.
@@ -186,13 +204,40 @@ This applies to any template involved, including one pulled in with
 | Filter | HubSpot |
 |---|---|
 | `escapejs` | `"` and `\` get backslashes. Control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
+| `escape_js` | Not the same as `escapejs`. `' " &` and control characters become `\xNN`; `\` `/` `-` get backslashes (so `</script>` and `<!--` can't close a script); `\n \r \t \b \f` are named; U+2028 and U+2029 become `\uXXXX`. Everything else, `< >` and non-ASCII included, is left alone. |
 | `escapejson` | JSON escaping, plus `\/` and `\uXXXX` for non-ASCII. `< > & '` are left alone. |
+| `xmlattr` | Attributes are joined with newlines. Inside a complete element such as `<div{{ attrs\|xmlattr }}></div>`, HubSpot rewrites the page's HTML and shows spaces instead. HUBLocal doesn't rewrite the page. |
 
 ### HubDB values
 
 See [hubdb.md](hubdb.md#rows). In short: BOOLEAN columns are `1`/`0`, options
 print as `{id=1, name='alpha', order=0, label='Alpha'}`, and empty cells
 (including an empty MULTISELECT) are `none`.
+
+## Where HubSpot's documentation is wrong
+
+HubSpot's HubL reference was checked claim by claim against a real portal (the
+`dv_*` cases in `oracle/cases.json` and `oracle/hubspot-cases.json`). Where the
+documentation and the portal disagree, HUBLocal does what the portal does.
+
+| The documentation says | HubSpot actually does |
+|---|---|
+| `plus_time` and `minus_time` take the unit `half_days` | `half_days` renders nothing. The unit is `halfdays` (Java's `ChronoUnit` names) |
+| `{{ 0 or 1 }}` evaluates to `0` | `1`: `or` returns its first truthy operand, as the same page's text says |
+| `//` returns the truncated integer result | It floors: `7 // -2` is `-4` |
+| The comparison names `lte` and `gte` can be used with `is` and `selectattr` | They aren't tests (the expression renders nothing). The tests are `le` and `ge`; `lt`, `gt`, `eq` and `ne` work |
+| `{% set b = True %}{{ b }}` prints `True` | `true` |
+| `loop.depth` counts the depth of a recursive loop | HubL has no recursive loops, and `loop.depth` is always 1, even in a nested loop |
+| `hubdb_table_rows`, `hubdb_table_row` and `hubdb_table` are limited to 10 calls per page | A template preview rendered 12 calls of each without complaint. The limit may still apply to published pages; HUBLocal doesn't enforce it |
+| Filter arguments have names such as `number_of_characters`, `breakword` and `rounding_method` | For most filters the names do nothing: keyword arguments are taken by position. `truncate(number_of_characters=12)` works only because it's the first argument, and `sort(attribute="n")` doesn't sort by `n` |
+
+Some things work although the reference doesn't mention them:
+`{% break %}` and `{% continue %}`, `namespace()` with `{% set ns.x = ... %}`,
+the `is true` and `is false` tests, the HubDB operators `neq` (the same as
+`ne`) and `nin` (not in any of the values), and `(?<name>...)` groups in
+`regex_replace`. HubDB has no `not_in` or `range` operator: the suffix is read
+as part of the column name, and the call returns nothing. Use `nin`, or `gte`
+with `lte`.
 
 ## When HUBLocal is lenient, and why it warns
 

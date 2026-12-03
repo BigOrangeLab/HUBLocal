@@ -18,6 +18,15 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   const loader = opts.loader ?? (opts.root ? new FileSystemLoader(opts.root) : undefined);
   const env = new Environment({ ...opts, loader });
   env.addGlobal('locale', javaLocale(opts.locale ?? 'en-US'));
+  // HubSpot knows {% flip %}...{% endflip %} but renders nothing for it in a
+  // template preview (checked on a portal); open-source Jinjava doesn't know it.
+  env.addTag('flip', {
+    hasBody: true,
+    render(call) {
+      call.ctx.warn('{% flip %} renders nothing on HubSpot, so its content is dropped');
+      return '';
+    },
+  });
   registerHubDb(env, opts.providers?.hubdb);
   return env;
 }

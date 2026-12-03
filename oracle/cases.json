@@ -1249,5 +1249,289 @@
   "name": "fx_odd_even_float",
   "template": "{{ 3.5 is odd }}|{{ 2.5 is even }}|{{ 4 is even }}",
   "context": {}
+ },
+ {
+  "name": "dv_break_continue",
+  "template": "{% for x in [1,2,3,4] %}{% if x == 2 %}{% continue %}{% endif %}{% if x == 4 %}{% break %}{% endif %}{{ x }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_dict_list",
+  "template": "{% set d = {'a': 1, 'b': 2} %}{{ d|list }}|{% for k in d %}{{ k }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_is_true",
+  "template": "[{{ true is true }}][{{ 1 is true }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_is_false",
+  "template": "[{{ false is false }}][{{ 0 is false }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_is_notequalto",
+  "template": "[{{ 1 is notequalto 2 }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_range_limit",
+  "template": "{{ range(2000)|length }}|{{ range(0, 5000, 2)|length }}|{{ range(1001)|last }}",
+  "context": {}
+ },
+ {
+  "name": "dv_truncate_second_arg",
+  "template": "{{ 'hello world'|truncate(5, '~') }}|{{ 'hello world'|truncate(5, false, '~') }}|{{ 'hello world'|truncate(5, true, '~') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_truncate_kwargs",
+  "template": "{{ 'The quick brown fox'|truncate(number_of_characters=12) }}|{{ 'The quick brown fox'|truncate(length=12) }}|{{ 'The quick brown fox'|truncate(12, breakword=true) }}|{{ 'The quick brown fox'|truncate(12, killwords=true) }}",
+  "context": {}
+ },
+ {
+  "name": "dv_or_and",
+  "template": "{{ 0 or 1 }}|{{ '' or 'b' }}|{{ 'a' or 'b' }}|{{ 'a' and 'b' }}|{{ 0 and 1 }}",
+  "context": {}
+ },
+ {
+  "name": "dv_floordiv_negative",
+  "template": "{{ -7 // 2 }}|{{ 7 // -2 }}|{{ -7.5 // 2 }}|{{ 7 // 2 }}",
+  "context": {}
+ },
+ {
+  "name": "dv_bool_print",
+  "template": "{% set b = True %}{{ b }}|{{ True }}|{{ false }}|{{ [true] }}",
+  "context": {}
+ },
+ {
+  "name": "dv_lte_gte_tests",
+  "template": "{{ 1 is lte 2 }}|{{ 2 is gte 1 }}|{{ 1 is lt 2 }}|{{ 1 is ne 2 }}|{{ 1 is eq 1 }}",
+  "context": {}
+ },
+ {
+  "name": "dv_le_test",
+  "template": "[{{ 1 is le 2 }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_ge_test",
+  "template": "[{{ 2 is ge 1 }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_selectattr_lte",
+  "template": "{{ [{'a':1},{'a':3}]|selectattr('a','lte',2)|map(attribute='a')|join(',') }}|{{ [{'a':1},{'a':3}]|selectattr('a','gte',2)|map(attribute='a')|join(',') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_escapejs",
+  "template": "{{ \"It's <b>\\\"q\\\"</b>\"|escapejs }}",
+  "context": {}
+ },
+ {
+  "name": "dv_escape_js",
+  "template": "[{{ \"It's\"|escape_js }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_xmlattr",
+  "template": "<div{{ {'class': 'bold', 'id': 'sidebar'}|xmlattr }}></div>|<div {{ {'class': 'bold', 'id': 'sidebar'}|xmlattr(false) }}></div>",
+  "context": {}
+ },
+ {
+  "name": "dv_plus_half_days",
+  "template": "[{{ 0|plus_time(1, 'half_days')|unixtimestamp }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_plus_halfdays",
+  "template": "[{{ 0|plus_time(1, 'halfdays')|unixtimestamp }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_regex_java_only",
+  "template": "{{ 'aab'|regex_replace('(a)\\\\1', 'x') }}|{{ 'ab ac'|regex_replace('a(?=b)', 'x') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_default_kwargs",
+  "template": "[{{ ''|default('x', true) }}][{{ ''|default('x', truthy=true) }}][{{ ''|default('x', boolean=true) }}][{{ ''|default('x') }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_round_kwargs",
+  "template": "{{ 2.5|round(0, 'floor') }}|{{ 2.5|round(0, rounding_method='floor') }}|{{ 2.5|round(0, method='floor') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_map_forms",
+  "template": "{{ ['a','b']|map('upper')|join(',') }}|{{ [{'t':'x'}]|map(attribute='t')|join(',') }}|{{ [{'t':'x'}]|map('t')|join(',') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_loop_depth",
+  "template": "{% for x in [1] %}{{ loop.depth }}{{ loop.depth0 }}{% for y in [1] %}{{ loop.depth }}{% endfor %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_truncatehtml_doc",
+  "template": "{{ '<p>I want to truncate this text without breaking my HTML</p>'|truncatehtml(28, '..', false) }}|{{ '<p>I want to truncate this text without breaking my HTML</p>'|truncatehtml(28) }}",
+  "context": {}
+ },
+ {
+  "name": "dv_ternary",
+  "template": "{{ 1 ? 'y' : 'n' }}|{{ 'y' if 0 else 'n' }}",
+  "context": {}
+ },
+ {
+  "name": "dv_unless_else",
+  "template": "{% unless false %}a{% else %}b{% endunless %}|{% unless true %}a{% else %}b{% endunless %}",
+  "context": {}
+ },
+ {
+  "name": "dv_concat_tilde",
+  "template": "{{ 'a' ~ 1 ~ [2] }}|{{ [1] + [2] }}|{{ 'a' + 'b' }}",
+  "context": {}
+ },
+ {
+  "name": "dv_strtodate_no_zone",
+  "template": "before[{{ strtodate('2025-12-01', 'yyyy-MM-dd') }}]after",
+  "context": {}
+ },
+ {
+  "name": "dv_namespace",
+  "template": "before{% set ns = namespace(n=0) %}{% for x in [1,2] %}{% set ns.n = ns.n + x %}{% endfor %}[{{ ns.n }}]after",
+  "context": {}
+ },
+ {
+  "name": "dv_flip",
+  "template": "before{% flip %}a{% endflip %}after",
+  "context": {}
+ },
+ {
+  "name": "dv_escape_js_chars",
+  "template": "{{ s|escape_js }}",
+  "context": {
+   "s": "a'b\"c\\d/e<f>g&h\ni\tj é 😀 = "
+  }
+ },
+ {
+  "name": "dv_flip_blocks",
+  "template": "[{% flip %}<div>1</div><div>2</div>{% endflip %}]",
+  "context": {}
+ },
+ {
+  "name": "dv_break_nested_if",
+  "template": "{% for x in [1,2] %}{% if x == 1 %}{% continue %}after{% endif %}[{{ x }}]{% endfor %}|{% for x in [1,2] %}{% for y in [1,2] %}{% if y == 2 %}{% break %}{% endif %}{{ x }}{{ y }}{% endfor %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_set_dotted",
+  "template": "{% set d = {'a': 1} %}{% set d.a = 2 %}{{ d.a }}|{% set ns = namespace() %}{% set ns.x = 'y' %}{{ ns.x }}|{{ namespace(a=1) }}|{{ namespace({'b': 2}).b }}|{{ namespace(a=1) is mapping }}",
+  "context": {}
+ },
+ {
+  "name": "dv_strtodate_forms",
+  "template": "{{ strtodate('2025-12-01 10:30', 'yyyy-MM-dd HH:mm') }}|{{ strtodate('01/12/2025', '%d/%m/%Y') }}|{{ strtodate('2025-12-01', 'yyyy-MM-dd')|unixtimestamp }}|{{ strtodate('2025-12-01', 'yyyy-MM-dd')|format_date('yyyy') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_is_true_strings",
+  "template": "{{ 'true' is true }}|{{ 'false' is false }}|{{ none is false }}",
+  "context": {}
+ },
+ {
+  "name": "dv_truncate_bool",
+  "template": "{{ 'hello world'|truncate(5, 'yes') }}|{{ 'hello world'|truncate(5, 1) }}|{{ 'hello world'|truncate(5, 'T') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_xmlattr_autospace",
+  "template": "<a{{ {'x': 1}|xmlattr('no') }}>|<a{{ {'x': 1}|xmlattr('yes') }}>",
+  "context": {}
+ },
+ {
+  "name": "dv_break_outside",
+  "template": "a{% break %}b",
+  "context": {}
+ },
+ {
+  "name": "dv_strtodate_bad",
+  "template": "before[{{ strtodate('nope', 'yyyy-MM-dd') }}]after",
+  "context": {}
+ },
+ {
+  "name": "dv_regex_re2",
+  "template": "{{ 'a1'|regex_replace('\\\\d', '#') }}|{{ 'ab'|regex_replace('(?P<n>a)', '[${n}]') }}|{{ 'ab'|regex_replace('(?<n>a)', '[${n}]') }}|{{ 'aa'|regex_replace('a++', 'x') }}|{{ 'ab'|regex_replace('b\\\\Z', 'x') }}|{{ 'ab'|regex_replace('(?>a)', 'x') }}|{{ 'Ab'|regex_replace('\\\\p{Lu}', 'x') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_kwargs_sort",
+  "template": "[{{ [{'n':2},{'n':1}]|sort(attribute='n')|map(attribute='n')|join(',') }}][{{ [{'n':2},{'n':1}]|sort(reverse=true, attribute='n')|map(attribute='n')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_kwargs_join",
+  "template": "[{{ [{'n':2},{'n':1}]|join(',', attribute='n') }}][{{ [{'n':2},{'n':1}]|join(attribute='n') }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_kwargs_groupby",
+  "template": "[{% for g in [{'n':2},{'n':1}]|groupby(attribute='n') %}{{ g.grouper }}{% endfor %}]",
+  "context": {}
+ },
+ {
+  "name": "dv_kwargs_unique",
+  "template": "[{{ [{'n':1},{'n':1}]|unique(attr='n')|length }}][{{ [{'n':1},{'n':1}]|unique('n')|length }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_kwargs_misc",
+  "template": "[{{ 'a b'|replace(old='a', new='x') }}][{{ 'ab'|center(width=6) }}][{{ 1500|filesizeformat(binary=true) }}][{{ 'x'|int(default=5) }}][{{ 'a,b'|split(separator=',') }}][{{ 'ab'|xmlattr(autospace=false) }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_kwargs_regex",
+  "template": "[{{ 'abc'|regex_replace(regex='b', new='x') }}][{{ 'abc'|replace('b', new='y') }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_escape_js_ctrl",
+  "template": "{{ s|escape_js }}",
+  "context": {
+   "s": "\r|\b|\f|\u0001||| |\u000b|\u0000|<!--|</script>"
+  }
+ },
+ {
+  "name": "dv_xmlattr_null",
+  "template": "<a{{ {'href': '/x', 'skip': none}|xmlattr }}>|<a{{ {'href': '/x', 'skip': ''}|xmlattr }}>|<a{{ {'href': '/x', 'k': 'v'}|xmlattr }}>",
+  "context": {}
+ },
+ {
+  "name": "dv_xmlattr_div",
+  "template": "<div{{ {'href': '/x', 'skip': none}|xmlattr }}></div>|<p{{ {'a': '1', 'b': '2'}|xmlattr }}>x</p>|[{{ {'a': '1', 'b': '2'}|xmlattr }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_cycle_spaces",
+  "template": "{% for x in range(3) %}{% cycle 'o', 'e' %}{% endfor %}|{% for x in range(3) %}{% cycle 'o','e' %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_is_in",
+  "template": "[{{ 1 is in [1, 2] }}][{{ 3 is within [1, 2] }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_skill_replacements",
+  "template": "{% set items = [{'name':'b','price':3},{'name':'a','price':1},{'name':'c','price':2}] %}{{ items|sort(false, false, 'name')|map(attribute='name')|join(',') }}|{{ items|sort(true, false, 'name')|map(attribute='name')|join(',') }}|{{ items|map(attribute='price')|sort|first }}|{{ items|map(attribute='price')|sort|last }}|{{ items|sum(attribute='price') }}|{{ {'x': 1, 'y': 2}.keys()|list }}|{{ 'hello world'|truncate(5, true, '~') }}",
+  "context": {}
+ },
+ {
+  "name": "dv_for_if_wrap",
+  "template": "{% set items = [] %}{% if items %}{% for i in items %}{{ i }}{% endfor %}{% else %}none{% endif %}",
+  "context": {}
  }
 ]

@@ -337,6 +337,14 @@ export class ExprParser {
     return names;
   }
 
+  /** Names for `set`, where `ns.attr` may target an attribute of a namespace(). */
+  parseSetTargets(): string[] {
+    const one = () => { const n = this.expectName(); return this.skipOp('.') ? `${n}.${this.expectName()}` : n; };
+    const names = [one()];
+    while (this.skipOp(',')) names.push(one());
+    return names;
+  }
+
   parseMacroParams(): MacroParam[] {
     const params: MacroParam[] = [];
     if (!this.skipOp('(')) return params;
@@ -371,11 +379,27 @@ export class ExprParser {
 type TagSeg = Extract<Segment, { kind: 'tag' }>;
 
 /** Statement parser over the lexed segment list. */
+/** How many parts Jinjava's HelperStringTokenizer splits a tag's text into: whitespace outside quotes separates them. */
+function helperCount(text: string): number {
+  let count = 0, inToken = false, quote = '', escaped = false;
+  for (const c of text) {
+    if ((c === '"' || c === "'") && !escaped) {
+      if (!quote) quote = c; else if (quote === c) quote = '';
+    }
+    escaped = c === '\\' && !escaped;
+    if (/\s/.test(c) && !quote) { inToken = false; continue; }
+    if (!inToken) { count++; inToken = true; }
+  }
+  return count;
+}
+
 export class Parser {
   segs: Segment[];
   i = 0;
   template: string;
   extensionTags: Map<string, ExtensionTagSpec>;
+  /** How many `for` bodies enclose the tag being parsed (for break and continue). */
+  loopDepth = 0;
 
   constructor(segs: Segment[], template: string, extensionTags?: Map<string, ExtensionTagSpec>) {
     this.segs = segs;
@@ -508,12 +532,22 @@ export class Parser {
           p.expectEnd();
           return e;
         });
-        const r = this.parseBody(['endfor'], line, 'for');
+        this.loopDepth++;
+        let r: ReturnType<Parser['parseBody']>;
+        try { r = this.parseBody(['endfor'], line, 'for'); } finally { this.loopDepth--; }
         return { type: 'For', targets, iter, body: r.body, line };
       }
 
+      case 'break':
+      case 'continue': {
+        p.expectEnd();
+        // Jinjava fails the whole render when break or continue isn't in a loop.
+        if (this.loopDepth === 0) this.fatal.push({ message: `"${seg.name}" is only allowed inside a for loop`, line });
+        return { type: seg.name === 'break' ? 'Break' : 'Continue', line };
+      }
+
       case 'set': {
-        const targets = p.parseNameList();
+        const targets = p.parseSetTargets();
         if (p.atEnd() || p.isOp('|')) {
           if (targets.length !== 1) this.err('Block set takes exactly one name', line);
           let filters: Expr | null = null;
@@ -614,6 +648,13 @@ export class Parser {
       }
 
       case 'cycle': {
+        // Jinjava splits the tag's text on whitespace (outside quotes) and wants
+        // one part ('a','b') or three ('a','b' as x). So {% cycle 'a', 'b' %},
+        // with a space after the comma, is a syntax error that blanks the page.
+        const helpers = helperCount(seg.source.replace(/^\{%[-+]?\s*cycle\b/, '').replace(/[-+]?%\}$/, ''));
+        if (helpers !== 1 && helpers !== 3) {
+          this.fatal.push({ message: `"cycle" values must be separated by commas without spaces, as in {% cycle 'odd','even' %}`, line });
+        }
         const values: Expr[] = [p.parseExpr()];
         while (p.skipOp(',')) values.push(p.parseExpr());
         const alias = p.skipName('as') ? p.expectName() : null;

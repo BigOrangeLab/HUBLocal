@@ -212,5 +212,55 @@
   "name": "hs_hubdb_rows_repr_empty",
   "template": "[{{ hubdb_table_rows('hublocal_conf', 'title=zzz') }}]",
   "context": {}
+ },
+ {
+  "name": "dv_hubdb_ne",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'num__ne=12')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_neq",
+  "template": "before[{{ hubdb_table_rows('hublocal_conf', 'num__neq=12')|map(attribute='title')|join(',') }}]after",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_not_in",
+  "template": "before[{{ hubdb_table_rows('hublocal_conf', 'choice__not_in=alpha')|map(attribute='title')|join(',') }}]after",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_nin",
+  "template": "before[{{ hubdb_table_rows('hublocal_conf', 'choice__nin=alpha')|map(attribute='title')|join(',') }}]after",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_range",
+  "template": "before[{{ hubdb_table_rows('hublocal_conf', 'num__range=12.2,13')|map(attribute='title')|join(',') }}]after",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_null",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__is_null=')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__not_null=')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_contains_case",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'title__contains=one')|length }}][{{ hubdb_table_rows('hublocal_conf', 'title__icontains=one')|length }}][{{ hubdb_table_rows('hublocal_conf', 'title__startswith=T')|length }}]",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_call_limit",
+  "template": "{% for i in range(12) %}{{ hubdb_table_rows('hublocal_conf')|length }},{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_hubdb_row_call_limit",
+  "template": "{% for i in range(12) %}[{{ hubdb_table_row('hublocal_conf', 1).hs_id is number }}]{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "dv_today_zone",
+  "template": "{{ (today()|unixtimestamp) % 86400000 }}|{{ today()|format_datetime('HH:mm') }}",
+  "context": {}
  }
 ]

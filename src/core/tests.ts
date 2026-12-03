@@ -22,6 +22,8 @@ export const defaultTests: Record<string, Test> = {
   integer: (v) => typeof v === 'number' && Number.isInteger(v),
   float: (v) => isFloat(v),
   boolean: (v) => typeof v === 'boolean',
+  true: (v) => v === true,
+  false: (v) => v === false,
   string: (v) => isString(v),
   mapping: (v) => isDict(v) || v instanceof Map,
   sequence: (v) => Array.isArray(v) || isString(v) || isDict(v),

@@ -8,17 +8,32 @@
 //   limit=N, offset=N                 paging
 //   geo_distance(col,lat,long,unit)__lt=10  distance filter; also valid in orderBy
 //
-// Operators: eq ne contains icontains startswith like not_like lt lte gt gte
-//            is_null not_null in not_in range
+// Operators: eq ne (or neq) contains icontains startswith like not_like
+//            lt lte gt gte is_null not_null in nin
+// HubSpot has no "range" or "not_in" operator: those suffixes are read as part
+// of the column name, which then doesn't exist (checked on a portal).
 
 import { HubDbQueryError, type HubDbColumn, type HubDbColumnType, type HubDbTable } from './types.ts';
 import { parseDateString } from '../core/dates.ts';
 
 export const OPERATORS = [
   'eq', 'ne', 'contains', 'icontains', 'startswith', 'like', 'not_like',
-  'lt', 'lte', 'gt', 'gte', 'is_null', 'not_null', 'in', 'not_in', 'range',
+  'lt', 'lte', 'gt', 'gte', 'is_null', 'not_null', 'in', 'not_in',
 ] as const;
 export type Operator = (typeof OPERATORS)[number];
+
+/** The suffixes a query may use, and the operator each means. */
+const SUFFIXES: Record<string, Operator> = {
+  eq: 'eq', ne: 'ne', neq: 'ne', contains: 'contains', icontains: 'icontains', startswith: 'startswith',
+  like: 'like', not_like: 'not_like', lt: 'lt', lte: 'lte', gt: 'gt', gte: 'gte',
+  is_null: 'is_null', not_null: 'not_null', in: 'in', nin: 'not_in',
+};
+
+/** Suffixes people expect that HubSpot doesn't have, with what to write instead. */
+const NOT_OPERATORS: Record<string, string> = {
+  not_in: 'HubDB has no "not_in" operator; use "nin"',
+  range: 'HubDB has no "range" operator; use "gte" and "lte"',
+};
 
 export interface GeoRef { column: string; lat: number; lon: number; unit: string }
 
@@ -73,13 +88,15 @@ export function parseHubDbQuery(query: string | undefined | null): ParsedQuery {
     const idx = key.lastIndexOf('__');
     if (idx > 0) {
       const suffix = key.slice(idx + 2).toLowerCase();
-      if ((OPERATORS as readonly string[]).includes(suffix)) {
+      if (Object.hasOwn(SUFFIXES, suffix)) {
         column = key.slice(0, idx);
-        op = suffix as Operator;
+        op = SUFFIXES[suffix];
+      } else if (Object.hasOwn(NOT_OPERATORS, suffix)) {
+        throw new HubDbQueryError(`Column "${key}" does not exist: ${NOT_OPERATORS[suffix]}`);
       }
     }
     const geo = parseGeo(column);
-    if (geo && !['lt', 'lte', 'gt', 'gte', 'eq', 'ne', 'range'].includes(op)) {
+    if (geo && !['lt', 'lte', 'gt', 'gte', 'eq', 'ne'].includes(op)) {
       throw new HubDbQueryError(`geo_distance only supports numeric comparisons, not "${op}"`);
     }
     out.filters.push({ column: geo ? geo.column : column, op, value, geo });
@@ -227,12 +244,6 @@ function numericCompare(expr: string, op: Operator, value: string, params: Array
     case 'lte': params.push(n(value)); return `${expr} <= ?`;
     case 'gt': params.push(n(value)); return `${expr} > ?`;
     case 'gte': params.push(n(value)); return `${expr} >= ?`;
-    case 'range': {
-      const [a, b] = list(value);
-      if (a === undefined || b === undefined) throw new HubDbQueryError('range needs two comma-separated values');
-      params.push(n(a), n(b));
-      return `${expr} BETWEEN ? AND ?`;
-    }
   }
   throw new HubDbQueryError(`Operator "${op}" is not valid here`);
 }
@@ -291,12 +302,6 @@ function filterSql(col: string, type: HubDbColumnType, op: Operator, value: stri
     case 'lte': params.push(scalar(type, value)); return `${col} <= ?`;
     case 'gt': params.push(scalar(type, value)); return `${col} > ?`;
     case 'gte': params.push(scalar(type, value)); return `${col} >= ?`;
-    case 'range': {
-      const [a, b] = list(value);
-      if (a === undefined || b === undefined) throw new HubDbQueryError('range needs two comma-separated values');
-      params.push(scalar(type, a), scalar(type, b));
-      return `${col} BETWEEN ? AND ?`;
-    }
     case 'in': case 'not_in': {
       const vals = list(value).map((v) => scalar(type, v));
       params.push(...vals);

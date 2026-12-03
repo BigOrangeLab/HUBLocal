@@ -2,7 +2,17 @@
 
 Filters transform a value (`{{ value|filter(arg, key=value) }}`); tests check a
 value (`{% if value is test(arg) %}`). In the tables, arguments are listed with
-their defaults, and each can be passed by position or by name.
+their defaults.
+
+**Pass arguments by position.** Most of Jinjava's filters ignore keyword names:
+keyword arguments are added after the positional ones, in the order written. So
+`truncate(length=12)` works (it's the first argument anyway), but
+`sort(attribute="name")` passes `"name"` as `reverse` and doesn't sort by name;
+write `sort(false, false, "name")`. HubSpot behaves the same. The filters that
+do read names are `default` (`default_value`, `truthy`), `map`, `select`,
+`selectattr`, `rejectattr`, `sum`, `divide`, `multiply`, `indent`,
+`format`, `truncatehtml`, the set filters (`union`, ...), the date filters
+(`format_date`, ...) and HubSpot's own filters such as `format_currency_value`.
 
 A filter name that isn't listed here renders **nothing** and produces a warning,
 as on HubSpot.
@@ -17,10 +27,10 @@ as on HubSpot.
 | `trim` | `chars=None` | Strip whitespace, or the given characters, from both ends. |
 | `center` | `width=80` | Pad both sides with spaces to `width`. |
 | `replace` | `old, new, count=all` | Replace occurrences. An empty `old` changes nothing. |
-| `regex_replace` | `regex, new` | Replace regex matches, with Java regex syntax: inline flags such as `(?i)` work, and `\Q...\E` quotes. In `new`, `$0` is the whole match, `$1` a group, `${name}` a named group and `\$` a literal `$`. An invalid pattern renders nothing, with a warning. |
+| `regex_replace` | `regex, new` | Replace regex matches, with RE2 syntax (as on HubSpot): inline flags such as `(?i)` work, `\Q...\E` quotes, `(?P<name>...)` and `(?<name>...)` name groups, and `\pL` / `\p{Greek}` are Unicode classes. There are no backreferences, lookahead, lookbehind, atomic groups, possessive quantifiers or `\Z`. In `new`, `$0` is the whole match, `$1` a group, `${name}` a named group and `\$` a literal `$`. An invalid pattern renders nothing, with a warning. |
 | `cut` | `to_remove` | Remove every occurrence of a substring. |
 | `split` | `separator=" ", limit=0` | Split into a list. **Trims each piece and drops empty ones** (Jinjava): `"a, b,,c"\|split(",")` is `[a, b, c]`. With `limit`, the last piece holds the rest. |
-| `truncate` | `length=255, killwords=false, end="..."` | Shorten to `length`. Without `killwords`, cuts back to the previous space and keeps it: `"The quick brown fox"\|truncate(12)` is `"The quick ..."`. |
+| `truncate` | `length=255, killwords=false, end="..."` | Shorten to `length`. Without `killwords`, cuts back to the previous space and keeps it: `"The quick brown fox"\|truncate(12)` is `"The quick ..."`. `killwords` is read as Java reads a boolean: `true`, `yes`, `on`, `y`, `t` or `1`; anything else, such as `"…"`, is false. To change `end`, pass all three: `truncate(5, false, "…")`. |
 | `truncatehtml` | `length=255, end="...", breakword=false` | Truncate the visible text of HTML and close any tags left open. Entities count as one character. As on HubSpot, the HTML is re-serialised: text is re-escaped (`<` that starts no tag becomes `&lt;`), and top-level block elements go on their own lines. |
 | `closehtml` | | Close unclosed HTML tags. |
 | `striptags` | | Remove tags and collapse whitespace. |
@@ -41,13 +51,14 @@ as on HubSpot.
 | `escape`, `e`, `escape_html`, `escape_attr`, `forceescape` | HTML-escape `& < > " '`. The result is marked safe. |
 | `safe` | Mark a value as safe, so `autoescape` won't escape it. |
 | `unescape_html` | Decode HTML entities. |
-| `escapejs`, `escape_js` | Escape for a JS string. `"` and `\` get backslashes. Control characters, non-ASCII and `< > & '` become `\uXXXX`, as on HubSpot. |
+| `escapejs` | Escape for a JS string. `"` and `\` get backslashes. Control characters, non-ASCII and `< > & '` become `\uXXXX`, as on HubSpot. |
+| `escape_js` | A different escaper, as on HubSpot: `' " &` and control characters become `\xNN`; `\`, `/` and `-` get backslashes; non-ASCII and `< >` are left alone. |
 | `escapejson`, `escape_json` | Escape for a JSON string, plus `/` as `\/` and non-ASCII as `\uXXXX`. |
 | `escape_jinjava` | Replace `{` and `}` with entities. |
 | `urlencode` | URL-encode a string or a dict with Java's `URLEncoder` rules (space becomes `+`, `/` becomes `%2F`). |
 | `escape_url` | `encodeURIComponent`. |
 | `urldecode` | Decode a URL-encoded string. |
-| `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). Keys that aren't valid attribute names are dropped with a warning. |
+| `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). `autospace` is read as a Java boolean, so `xmlattr("no")` adds no space. Keys that aren't valid attribute names are dropped with a warning. Inside a complete element (`<div ...></div>`), a HubSpot page shows spaces between the attributes, because HubSpot rewrites the page's HTML. |
 | `tojson` | Compact JSON. |
 | `fromjson` | Parse JSON. Invalid JSON gives a warning and an undefined result. |
 
@@ -58,7 +69,7 @@ as on HubSpot.
 | `int` | `default=0` | Convert to an integer, truncating. Strings are parsed with the [locale](fidelity.md#locale), so `"1.5"` is `15` in de-DE. A string that doesn't parse completely gives `default`. HubL has no `base` argument; a second argument is ignored, with a warning. |
 | `float` | `default=0.0` | Convert to a float (prints `2.0`). Strings are parsed with the locale, as for `int`. |
 | `abs` | | Absolute value. |
-| `round` | `precision=0, method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. Keeps the precision as decimals: `9.5\|round(2)` is `9.50`. |
+| `round` | `precision=0, rounding_method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. Keeps the precision as decimals: `9.5\|round(2)` is `9.50`. |
 | `add` | `addend` | `5\|add(3)` is `8`. |
 | `multiply` | `multiplier` | Gives a float if either side is a float (`4\|multiply(2.5)` is `10.0`). |
 | `divide` | `divisor` | Divides and **rounds half-up to the dividend's decimal places** (Jinjava): `5\|divide(2)` is `3`. Use `/` for exact division. |
@@ -76,7 +87,7 @@ as on HubSpot.
 |---|---|---|
 | `length`, `count` | | Number of items or characters. Undefined gives 0. |
 | `first`, `last` | | First or last item. A string counts as a single item, so it is returned whole. |
-| `list` | | Convert to a list. A string becomes a list of its characters. |
+| `list` | | Convert to a list. A string becomes a list of its characters. A dict or a number becomes a one-item list: `{'a': 1}\|list` is `[{a=1}]`. |
 | `join` | `separator="", attribute` | Join items, optionally taking an attribute of each. |
 | `sort` | `reverse=false, case_sensitive=false, attribute` | Sort; `attribute` can be a dotted path. |
 | `dictsort` | `case_sensitive=false, by="key", reverse=false` | Sorted `(key, value)` pairs. |
@@ -85,13 +96,13 @@ as on HubSpot.
 | `batch` | `linecount, fill_with=none` | Chunks of `linecount` items. **The last chunk is padded with `fill_with`** (none by default, which prints as `null`). A `linecount` that isn't a whole number, such as `2.5`, gives `[]`; a negative one gives one unpadded chunk. |
 | `slice` | `slices, fill_with` | In Jinjava this makes **chunks of `slices` items** (not `slices` chunks, as in Jinja2). The size must be positive and is capped at 1000; a size that isn't a whole number means 3. |
 | `groupby` | `attribute` | A list of `{grouper, list}` objects, in first-seen order. |
-| `map` | `attribute=` or `filter_name, *args` | `items\|map(attribute="name")` or `items\|map("upper")`. |
+| `map` | `attribute=` or `filter_name, *args` | `items\|map(attribute="name")` or `items\|map("upper")`. A name that isn't a filter reads that attribute: `items\|map("name")`. |
 | `select`, `reject` | `test, *args` | Keep or drop items that pass a test: `nums\|select("odd")`. |
 | `selectattr`, `rejectattr` | `attr, test, *args` | Same, on an attribute: `people\|selectattr("dept", "equalto", "Sales")`. With no test, uses truthiness. |
 | `attr` | `name` | Look up an attribute by name. |
 | `random`, `shuffle` | | Random item, or a shuffled copy. |
 | `union`, `intersect`, `difference`, `symmetric_difference` | `other` | Set operations that keep order. |
-| `default`, `d` | `default_value="", boolean=false` | Use the default if the value is undefined or none, or, with `boolean`, if it is falsy. |
+| `default`, `d` | `default_value="", truthy=false` | Use the default if the value is undefined or none, or, with `truthy`, if it is falsy. Any other keyword name makes the expression render nothing. |
 | `pprint` | | Debug output with the Java type: `(String: x)`, `(Long: 3)`, `(SizeLimitingPyList: [1])`. |
 | `render` | | Render a string as a template in the current scope. |
 | `ipaddr` | `function` | With no argument: is the value an IPv4 or IPv6 address? With `"address"`, `"prefix"`, `"netmask"`, `"network"`, `"broadcast"`, `"gateway"`, `"public"` or `"private"`, that part of a `1.2.3.4/24` address. On a list, keeps the items that pass (or their results). |
@@ -115,7 +126,8 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 | `format_time` | `format="medium", timezone, locale` | Same for times. Preset styles put a narrow no-break space before AM/PM, as Java 21 does. |
 | `format_datetime` | `format="medium", timezone, locale` | Date and time together. |
 | `unixtimestamp` | | Epoch milliseconds. |
-| `strtotime`, `strtodate` | `format, timezone` | Parse with a Java pattern. **The pattern must include a time of day and a zone** (`Z`, `X`, `O`, `z` for a name such as `UTC`, `VV` for an id such as `Europe/Paris`); without them, or with a field out of range (month 13), the expression renders nothing, as on HubSpot. A day past the end of the month (Feb 30) becomes the last day. |
+| `strtodate` | `format` | Parse a date with a Java pattern, or a strftime format if it contains `%`, and return midnight UTC on that date: `"2025-12-01"\|strtodate("yyyy-MM-dd")`. Also a function: `strtodate(string, format)`. Time fields in the pattern must match but are dropped. Input that doesn't match renders nothing. |
+| `strtotime` | `format` | Parse a date and time with a Java pattern, or a strftime format if it contains `%`. Also a function: `strtotime(string, format)`. There's no timezone argument. **The pattern must include a time of day and a zone** (`Z`, `X`, `O`, `z` for a name such as `UTC`, `VV` for an id such as `Europe/Paris`); without them, or with a field out of range (month 13), the expression renders nothing, as on HubSpot. A day past the end of the month (Feb 30) becomes the last day. |
 | `plus_time`, `minus_time` | `diff, timeunit="days"` | Add or subtract a whole number of `millennia`, `centuries`, `decades`, `years`, `months`, `weeks`, `days`, `halfdays`, `hours`, `minutes`, `seconds`, `millis`, `micros` or `nanos` (Java's names; `day` isn't valid). Adding months or years keeps the day if it can, or uses the month's last day (Jan 31 + 1 month is Feb 28). Another unit or a fractional amount renders nothing, with a warning. |
 | `between_times` | `end, timeunit="days"` | Whole units between two dates. |
 
@@ -125,10 +137,11 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 |---|---|
 | `defined`, `undefined` | Whether the variable exists and isn't `none`. In HubL a `none` value counts as undefined. |
 | `none` (`null`) | The value is none. |
+| `true`, `false` | The value is that boolean. `1 is true` and `'true' is true` are false. |
 | `number`, `integer`, `float`, `boolean`, `string`, `mapping`, `sequence`, `iterable`, `list`, `callable`, `macro` | Type checks. `4 / 2` is a float (`2.0`), not an integer. |
 | `odd`, `even`, `divisibleby(n)` | Number checks. A string is never odd or even. |
 | `lower`, `upper` | The string is entirely lower or upper case. |
-| `equalto(x)` / `eq` / `==`, `ne` / `!=`, `lt` / `lessthan`, `le`, `gt` / `greaterthan`, `ge` | Comparisons. |
+| `equalto(x)` / `eq` / `==`, `ne` / `!=`, `lt` / `lessthan`, `le`, `gt` / `greaterthan`, `ge` | Comparisons. `lte` and `gte` aren't tests. |
 | `sameas(x)` | The same object. |
 | `in(seq)` / `within(seq)` | The value is in the sequence. |
 | `containing(x)`, `containingall(list)` | The sequence contains x, or all of the list. |

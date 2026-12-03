@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@15f73c2d   x ",
+  "output" : "[Ljava.lang.String;@3da1b661   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@71bf5c9d",
+  "output" : "cba [Ljava.lang.Object;@6bc727e1",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -877,5 +877,229 @@
 }, {
   "name" : "fx_odd_even_float",
   "output" : "true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_continue",
+  "output" : "13",
+  "errors" : [ ]
+}, {
+  "name" : "dv_dict_list",
+  "output" : "[{a=1, b=2}]|12",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_true",
+  "output" : "[true][false]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_false",
+  "output" : "[true][false]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_notequalto",
+  "output" : "[]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_range_limit",
+  "output" : "1000|1000|999",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncate_second_arg",
+  "output" : "h...|h~|hello~",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncate_kwargs",
+  "output" : "The quick ...|The quick ...|The quick br...|The quick br...",
+  "errors" : [ ]
+}, {
+  "name" : "dv_or_and",
+  "output" : "1|b|a|true|false",
+  "errors" : [ ]
+}, {
+  "name" : "dv_floordiv_negative",
+  "output" : "3|-4|3.0|3",
+  "errors" : [ ]
+}, {
+  "name" : "dv_bool_print",
+  "output" : "true|true|false|[true]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_lte_gte_tests",
+  "output" : "||true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_le_test",
+  "output" : "[true]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_ge_test",
+  "output" : "[true]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_selectattr_lte",
+  "output" : "|",
+  "errors" : [ "FATAL: Invalid argument in 'selectattr': 2nd argument with value lte must be the name of an expression test", "FATAL: Invalid argument in 'selectattr': 2nd argument with value gte must be the name of an expression test" ]
+}, {
+  "name" : "dv_escapejs",
+  "output" : "It's <b>\\\"q\\\"</b>",
+  "errors" : [ ]
+}, {
+  "name" : "dv_escape_js",
+  "output" : "[]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr",
+  "output" : "<div class=\"bold\"\nid=\"sidebar\"></div>|<div class=\"bold\"\nid=\"sidebar\"></div>",
+  "errors" : [ ]
+}, {
+  "name" : "dv_plus_half_days",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'plus_time': 2nd argument with value half_days must be a valid temporal unit" ]
+}, {
+  "name" : "dv_plus_halfdays",
+  "output" : "[43200000]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_java_only",
+  "output" : "|",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value (a)\\1 must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value a(?=b) must be valid regex" ]
+}, {
+  "name" : "dv_default_kwargs",
+  "output" : "[x][x][][]",
+  "errors" : [ "FATAL: Argument named 'boolean' is invalid for filter default" ]
+}, {
+  "name" : "dv_round_kwargs",
+  "output" : "2|2|2",
+  "errors" : [ ]
+}, {
+  "name" : "dv_map_forms",
+  "output" : "A,B|x|x",
+  "errors" : [ ]
+}, {
+  "name" : "dv_loop_depth",
+  "output" : "101",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncatehtml_doc",
+  "output" : "<p>I want to truncate this..</p>|<p>I want to truncate this...</p>",
+  "errors" : [ ]
+}, {
+  "name" : "dv_ternary",
+  "output" : "y|n",
+  "errors" : [ ]
+}, {
+  "name" : "dv_unless_else",
+  "output" : "a|b",
+  "errors" : [ ]
+}, {
+  "name" : "dv_concat_tilde",
+  "output" : "a1[2]|[1, 2]|ab",
+  "errors" : [ ]
+}, {
+  "name" : "dv_strtodate_no_zone",
+  "output" : "before[2025-12-01 00:00:00]after",
+  "errors" : [ ]
+}, {
+  "name" : "dv_namespace",
+  "output" : "before[3]after",
+  "errors" : [ ]
+}, {
+  "name" : "dv_flip",
+  "output" : "beforeaafter",
+  "errors" : [ "FATAL: Syntax error in '{% flip %}': Unknown tag: flip", "FATAL: Syntax error in '{% endflip %}': Unknown tag: endflip" ]
+}, {
+  "name" : "dv_escape_js_chars",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "dv_flip_blocks",
+  "output" : "[<div>1</div><div>2</div>]",
+  "errors" : [ "FATAL: Syntax error in '{% flip %}': Unknown tag: flip", "FATAL: Syntax error in '{% endflip %}': Unknown tag: endflip" ]
+}, {
+  "name" : "dv_break_nested_if",
+  "output" : "after[2]|1121",
+  "errors" : [ ]
+}, {
+  "name" : "dv_set_dotted",
+  "output" : "1|y|{a=1}|2|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_strtodate_forms",
+  "output" : "2025-12-01 00:00:00|2025-12-01 00:00:00|1764547200000|2025",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_true_strings",
+  "output" : "false|false|false",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncate_bool",
+  "output" : "hello...|hello...|hello...",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr_autospace",
+  "output" : "<ax=\"1\">|<a x=\"1\">",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_outside",
+  "output" : "",
+  "errors" : [ "FATAL: NotInLoopException: `break` called while not in a for loop" ]
+}, {
+  "name" : "dv_strtodate_bad",
+  "output" : "before[]after",
+  "errors" : [ "FATAL: Error invoking function 'strtodate'" ]
+}, {
+  "name" : "dv_regex_re2",
+  "output" : "a#|[${n}]b|||||xb",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value (?<n>a) must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value a++ must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value b\\Z must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value (?>a) must be valid regex" ]
+}, {
+  "name" : "dv_kwargs_sort",
+  "output" : "[2,1][2,1]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_join",
+  "output" : "[2,1][{n=2}n{n=1}]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_groupby",
+  "output" : "[21]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_unique",
+  "output" : "[1][1]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_misc",
+  "output" : "[x b][  ab  ][1.5 KiB][5][[a, b]][ab]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_regex",
+  "output" : "[axc][ayc]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_escape_js_ctrl",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr_null",
+  "output" : "<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nk=\"v\">",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr_div",
+  "output" : "<div href=\"/x\"\nskip=\"\"></div>|<p a=\"1\"\nb=\"2\">x</p>|[ a=\"1\"\nb=\"2\"]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_cycle_spaces",
+  "output" : "",
+  "errors" : [ "FATAL: Syntax error in '{% cycle 'o', 'e' %}': Tag 'cycle' expects 1 or 3 helper(s), was: 2" ]
+}, {
+  "name" : "dv_is_in",
+  "output" : "[true][false]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_skill_replacements",
+  "output" : "a,b,c|c,b,a|1|3|6|[x, y]|hello~",
+  "errors" : [ ]
+}, {
+  "name" : "dv_for_if_wrap",
+  "output" : "none",
   "errors" : [ ]
 } ]

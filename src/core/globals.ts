@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { splitKwargs, toNumber, toStr } from './runtime.ts';
+import { strToDate, strToTime } from './filters.ts';
+import { startOfToday } from './dates.ts';
+import { ExpressionAbort } from './errors.ts';
+
+/** Dicts made by namespace(): `{% set ns.x = 1 %}` can change them. */
+const NAMESPACES = new WeakSet<object>();
+export const isNamespace = (v: unknown): boolean => typeof v === 'object' && v !== null && NAMESPACES.has(v);
 
 /** Jinjava caps range() so a template can't allocate unbounded memory. */
 export const RANGE_LIMIT = 1000;
@@ -20,6 +27,17 @@ export const defaultGlobals: Record<string, unknown> = {
     return out;
   },
 
+  /** Midnight today, in UTC unless a zone is given (HubSpot ignores the portal's zone). */
+  today(...raw: unknown[]) {
+    const { args } = splitKwargs(raw);
+    const tz = args[0] === undefined || args[0] === null ? 'UTC' : toStr(args[0]);
+    const d = startOfToday(tz);
+    if (!d) throw new ExpressionAbort(`today: invalid timezone "${tz}"; use a region id such as "America/New_York"`);
+    return d;
+  },
+  strtotime(...raw: unknown[]) { const { args } = splitKwargs(raw); return strToTime(args[0], args[1]); },
+  strtodate(...raw: unknown[]) { const { args } = splitKwargs(raw); return strToDate(args[0], args[1]); },
+
   dict(...raw: unknown[]) {
     const { args, kwargs } = splitKwargs(raw);
     const out: Record<string, unknown> = {};
@@ -31,7 +49,9 @@ export const defaultGlobals: Record<string, unknown> = {
     const { args, kwargs } = splitKwargs(raw);
     const out: Record<string, unknown> = {};
     for (const a of args) if (a && typeof a === 'object') Object.assign(out, a);
-    return Object.assign(out, kwargs);
+    Object.assign(out, kwargs);
+    NAMESPACES.add(out);
+    return out;
   },
 
   cycler(...items: unknown[]) {

@@ -113,15 +113,19 @@ A query is a URL-style string of `key=value` pairs joined with `&`. A leading
 | Operator | Column types | Meaning |
 |---|---|---|
 | `eq` (default) | all | Equals. For SELECT, matches an option's name or id. For MULTISELECT, `a,b` matches exactly that set. |
-| `ne` | all | Not equal; also matches empty cells. |
+| `ne`, `neq` | all | Not equal; also matches empty cells. |
 | `contains` | text types | Substring, case-sensitive. For MULTISELECT/FOREIGN_ID: has **all** of the comma-separated values. |
 | `icontains` | text types | Substring, case-insensitive (including non-ASCII letters). |
 | `startswith` | text types | Prefix. |
 | `like`, `not_like` | text types | SQL `LIKE` (`%` and `_` wildcards; write `%25` for `%` in a URL-encoded query). |
 | `lt`, `lte`, `gt`, `gte` | number, currency, date, datetime, text | Comparisons. Dates accept `YYYY-MM-DD`, ISO datetimes or epoch milliseconds. |
-| `range` | number, currency, date, datetime | `range=low,high`, inclusive. |
-| `in`, `not_in` | number, text, SELECT, MULTISELECT, FOREIGN_ID | Comma-separated list. For MULTISELECT: has **any** (`in`) or **none** (`not_in`) of them. |
+| `in`, `nin` | number, text, SELECT, MULTISELECT, FOREIGN_ID | Comma-separated list. For MULTISELECT: has **any** (`in`) or **none** (`nin`) of them. |
 | `is_null`, `not_null` | all | Whether the cell is empty; the value is ignored (`photo__not_null=`). |
+
+HubSpot has no `range` or `not_in` operator, whatever other summaries say:
+`price__range=1,5` is read as a column named `price__range`, which doesn't
+exist, so the call returns nothing (HUBLocal warns). Write
+`price__gte=1&price__lte=5`, or `nin`.
 
 BOOLEAN values accept `true`, `1` and `yes` (anything else counts as false).
 System columns (`hs_id`, `hs_path`, `hs_name`, `hs_child_table_id`,

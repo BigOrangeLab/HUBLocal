@@ -1,25 +1,47 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Small emulations of Java behaviour that HubL inherits from running on the JVM:
-// java.util.regex syntax and replacement strings, Double.toString, and the
-// "?" that lone UTF-16 surrogates become when a page is encoded.
+// RE2/J regex syntax and java.util.regex replacement strings, Double.toString,
+// and the "?" that lone UTF-16 surrogates become when a page is encoded.
+
+const RE2_UNSUPPORTED = 'RE2 syntax has no';
 
 /**
- * Translate a java.util.regex pattern to a JavaScript one, for the common
- * differences: inline flags such as (?i) (JavaScript only has scoped
- * modifiers), \Q...\E quoting, and \A \z \Z anchors. Throws SyntaxError if
- * the result isn't a valid JavaScript regex.
+ * Translate an RE2 pattern (Jinjava's regex_replace uses Google's RE2/J) to a
+ * JavaScript one. Handles inline flags such as (?i) (JavaScript only has scoped
+ * modifiers), \Q...\E quoting, \A and \z anchors, (?P<name>...) groups and
+ * \pL classes. Throws SyntaxError for what RE2 rejects (backreferences,
+ * lookaround, atomic groups, possessive quantifiers, \Z) and for a result that
+ * isn't a valid JavaScript regex.
  */
-export function javaRegex(pattern: string): RegExp {
+export function re2Regex(pattern: string): RegExp {
   let out = '';
   // For each open group: how many extra ")" an inline flag inside it added.
   const closers: number[] = [0];
   let inClass = false;
+  let unicode = false;
+  let afterQuantifier = false;
   for (let i = 0; i < pattern.length; i++) {
     const c = pattern[i];
+    const quantified = afterQuantifier;
+    afterQuantifier = false;
     if (c === '\\') {
       const n = pattern[i + 1];
       if (n === undefined) throw new SyntaxError('the pattern ends with a lone backslash');
+      if (/[1-9]/.test(n) && !/\d/.test(pattern[i + 2] ?? '')) throw new SyntaxError(`${RE2_UNSUPPORTED} backreferences (\\${n})`);
+      if (n === 'Z' || n === 'G') throw new SyntaxError(`${RE2_UNSUPPORTED} \\${n}; use \\z for the end of the text`);
+      if (n === 'p' || n === 'P') {
+        // \pL or \p{Greek}: JavaScript needs braces, and Script= for script names.
+        const m = /^\{\^?([A-Za-z_]+)\}|^([A-Za-z])/.exec(pattern.slice(i + 2));
+        if (!m) throw new SyntaxError('bad \\p class');
+        const neg = n === 'P' !== pattern.slice(i + 2).startsWith('{^');
+        const name = m[1] ?? m[2];
+        const prop = name === 'Any' ? 'Any' : name.length <= 2 ? name : `Script=${name}`;
+        out += (neg ? '\\P{' : '\\p{') + prop + '}';
+        unicode = true;
+        i += 1 + m[0].length;
+        continue;
+      }
       if (n === 'Q') {
         const end = pattern.indexOf('\\E', i + 2);
         const lit = pattern.slice(i + 2, end === -1 ? undefined : end);
@@ -29,7 +51,6 @@ export function javaRegex(pattern: string): RegExp {
       }
       if (!inClass && n === 'A') { out += '(?<![\\s\\S])'; i++; continue; }
       if (!inClass && n === 'z') { out += '(?![\\s\\S])'; i++; continue; }
-      if (!inClass && n === 'Z') { out += '(?=\\n?(?![\\s\\S]))'; i++; continue; }
       out += c + n;
       i++;
       continue;
@@ -46,7 +67,11 @@ export function javaRegex(pattern: string): RegExp {
       if (pattern[i + 1] === ']') { out += '\\]'; i++; }
       continue;
     }
+    if (c === '+' && quantified) throw new SyntaxError(`${RE2_UNSUPPORTED} possessive quantifiers`);
+    if (c === '*' || c === '+' || c === '?' || (c === '}' && /\{\d+(?:,\d*)?$/.test(pattern.slice(0, i)))) afterQuantifier = true;
     if (c === '(') {
+      if (/^\(\?(?:[=!>]|<[=!])/.test(pattern.slice(i))) throw new SyntaxError(`${RE2_UNSUPPORTED} lookahead, lookbehind or atomic groups`);
+      if (pattern.startsWith('(?P<', i)) { closers.push(0); out += '(?<'; i += 3; continue; }
       const flags = /^\(\?([a-zA-Z]*)(?:-([a-zA-Z]*))?([:)])/.exec(pattern.slice(i));
       if (flags && (flags[1] || flags[2] !== undefined)) {
         const keep = (f = '') => [...new Set(f.replace(/[^ims]/g, ''))].join('');
@@ -72,7 +97,7 @@ export function javaRegex(pattern: string): RegExp {
     out += c;
   }
   out += ')'.repeat(closers[0] ?? 0);
-  return new RegExp(out, 'g');
+  return new RegExp(out, unicode ? 'gu' : 'g');
 }
 
 /**

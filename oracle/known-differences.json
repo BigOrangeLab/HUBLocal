@@ -7,5 +7,10 @@
   "escape_js_json": "HubSpot escapes < > & and ' as \\uXXXX in escapejs; open-source Jinjava 2.8.3 doesn't. hublocal follows HubSpot.",
   "fx_recursive_macro": "Open-source Jinjava 2.8.3 stops a macro that calls itself ('Cycle detected'). HubSpot runs recursive macros (verified on a portal), and hublocal follows HubSpot.",
   "fx_truncatehtml_untruncated": "Jinjava 2.8.3's older jsoup indents block elements when it re-serialises truncatehtml's output. HubSpot's doesn't (verified on a portal), and hublocal follows HubSpot.",
-  "fx_long_pow_overflow": "Jinjava casts an integer power to a Java long, so 2 ** 70 saturates at 9223372036854775807. hublocal saturates too, but a JavaScript number can't hold that value exactly and prints 9223372036854775808."
+  "fx_long_pow_overflow": "Jinjava casts an integer power to a Java long, so 2 ** 70 saturates at 9223372036854775807. hublocal saturates too, but a JavaScript number can't hold that value exactly and prints 9223372036854775808.",
+  "dv_escapejs": "HubSpot escapes < > & and ' as \\uXXXX in escapejs; open-source Jinjava 2.8.3 doesn't. hublocal follows HubSpot.",
+  "dv_escape_js": "escape_js (with an underscore) is a HubSpot filter that open-source Jinjava 2.8.3 lacks. hublocal follows HubSpot (verified on a portal): \\xNN for quotes, & and control characters, and \\/ and \\- .",
+  "dv_escape_js_chars": "escape_js (with an underscore) is a HubSpot filter that open-source Jinjava 2.8.3 lacks. hublocal follows HubSpot (verified on a portal): \\xNN for quotes, & and control characters, and \\/ and \\- .",
+  "dv_escape_js_ctrl": "escape_js (with an underscore) is a HubSpot filter that open-source Jinjava 2.8.3 lacks. hublocal follows HubSpot (verified on a portal): \\xNN for quotes, & and control characters, and \\/ and \\- .",
+  "dv_regex_re2": "HubSpot's newer RE2/J accepts (?<name>...) groups; Jinjava 2.8.3's only accepts (?P<name>...). hublocal follows HubSpot (verified on a portal)."
 }

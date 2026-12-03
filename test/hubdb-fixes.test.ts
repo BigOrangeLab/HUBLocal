@@ -55,7 +55,7 @@ describe('HubDB: queries', () => {
   });
   test('malformed geo_distance values are errors', () => {
     assert.throws(() => db.getRows('q', 'geo_distance(loc,1.2.3,1)__lt=5'), /numeric latitude/);
-    assert.throws(() => db.getRows('q', 'geo_distance(loc,1,1)__range=5'), /two comma-separated/);
+    assert.throws(() => db.getRows('q', 'geo_distance(loc,1,1)__contains=5'), /numeric comparisons/);
   });
 });
 

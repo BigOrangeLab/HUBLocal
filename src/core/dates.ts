@@ -145,6 +145,17 @@ export function zoneId(s: string): string | null {
   try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch { return null; }
 }
 
+/** Midnight at the start of today in a zone, as Jinjava's today(). Null for a zone Java doesn't know. */
+export function startOfToday(tz: string, now = Date.now()): Date | null {
+  const z = zoneId(tz);
+  if (!z) return null;
+  const p = dateParts(new Date(now), z);
+  const local = Date.UTC(p.year, p.month - 1, p.day);
+  const off = dateParts(new Date(local), z).offsetMinutes;
+  const off2 = dateParts(new Date(local - off * 60000), z).offsetMinutes;
+  return new Date(local - off2 * 60000);
+}
+
 // CLDR regions whose first week of the year needs 4 days (ISO style); elsewhere 1.
 const MIN_DAYS_4 = new Set('AD AN AT AX BE BG CH CZ DE DK EE ES FI FJ FO FR GB GF GG GI GP GR HU IE IM IS IT JE LI LT LU MC MQ NL NO PL PT RE RU SE SJ SK SM VA'.split(' '));
 
@@ -310,13 +321,46 @@ const ZONE_ABBR: Record<string, string> = {
   CET: 'CET', CEST: 'CET', EET: 'EET', EEST: 'EET', WET: 'WET', WEST: 'WET', BST: 'Europe/London',
 };
 
+// Jinjava's StrftimeFormatter: the Java pattern each strftime code stands for.
+const STRFTIME_TO_JAVA: Record<string, string> = {
+  a: 'EEE', A: 'EEEE', b: 'MMM', B: 'MMMM', d: 'dd', e: 'd', f: 'SSSSSS', H: 'HH', h: 'hh', I: 'hh', j: 'DDD',
+  k: 'H', l: 'h', m: 'MM', M: 'mm', p: 'a', S: 'ss', U: 'ww', w: 'e', W: 'ww', y: 'yy', Y: 'yyyy', z: 'Z', Z: 'z',
+};
+
+/**
+ * A format with a "%" is strftime, which Jinjava turns into a Java pattern
+ * (%-d drops the zero padding). Other formats are Java patterns already.
+ * Returns null for an unknown strftime code.
+ */
+export function strftimeToJava(format: string): string | null {
+  if (!format.includes('%')) return format;
+  let out = '';
+  let lit = '';
+  const flush = () => { if (lit) out += `'${lit.replace(/'/g, "''")}'`; lit = ''; };
+  for (let i = 0; i < format.length; i++) {
+    if (format[i] !== '%' || i === format.length - 1) { lit += format[i]; continue; }
+    let c = format[++i];
+    let strip = false;
+    if (c === '-') { strip = true; c = format[++i]; }
+    if (c === 'O') c = format[++i];
+    if (c === '%') { lit += '%'; continue; }
+    const p = STRFTIME_TO_JAVA[c];
+    if (!p) return null;
+    flush();
+    out += strip ? p.replace(/(.)\1+/, '$1') : p;
+  }
+  flush();
+  return out;
+}
+
 /**
  * Parse a date string with a Java DateTimeFormatter pattern, as strtotime
  * does on HubSpot: the result must be a full ZonedDateTime, so the pattern
  * needs a date, a time of day and a zone, and every field must be in range.
- * Returns null where Java would fail to parse.
+ * With dateOnly (strtodate), only the date is needed and the result is
+ * midnight UTC on that date. Returns null where Java would fail to parse.
  */
-export function parseWithPattern(s: string, pattern: string, tz = 'UTC'): Date | null {
+export function parseWithPattern(s: string, pattern: string, tz = 'UTC', dateOnly = false): Date | null {
   if (!pattern) return toDate(s);
   type Field = { letter: string; n: number };
   const fields: Field[] = [];
@@ -383,6 +427,7 @@ export function parseWithPattern(s: string, pattern: string, tz = 'UTC'): Date |
   }
   // ZonedDateTime needs a date (year with month and day, or day of year), a time of day and a zone.
   if (v.year === undefined || (v.dayOfYear === undefined && (v.month === undefined || v.day === undefined))) return null;
+  if (dateOnly) v.hour ??= v.clockHour === undefined ? 0 : (v.clockHour % 12) + (pm ? 12 : 0);
   if (v.hour === undefined) {
     if (v.clockHour === undefined || pm === null) return null;
     v.hour = (v.clockHour % 12) + (pm ? 12 : 0);
@@ -410,6 +455,7 @@ export function parseWithPattern(s: string, pattern: string, tz = 'UTC'): Date |
   const local = new Date(0);
   local.setUTCFullYear(year, month - 1, day);
   local.setUTCHours(hour, minute, second, ms);
+  if (dateOnly) { local.setUTCHours(0, 0, 0, 0); return local; }
   const utc = local.getTime();
   if (offset !== null) return new Date(utc - offset * 60000);
   const z = zone ?? tz;

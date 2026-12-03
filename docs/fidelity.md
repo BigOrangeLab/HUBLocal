@@ -12,7 +12,7 @@ There are two references, and CI checks both on every push:
 1. **Open-source Jinjava.** `oracle/cases.json` holds small templates with
    their variables. `oracle/run.sh` renders each one with real Jinjava 2.8.3 (in
    Docker) into `oracle/jinjava-results.json`, and `npm run oracle` renders the
-   same cases with **HubL**ocal and reports every difference. Today 265 of 279
+   same cases with **HubL**ocal and reports every difference. Today 272 of 286
    cases match. The other 14 are listed in `oracle/known-differences.json`;
    most are places where HubSpot itself differs from open-source Jinjava.
 2. **A real HubSpot portal.** `oracle/hubspot/run.ts` renders the same cases,
@@ -195,7 +195,8 @@ too, with a warning:
 - `{% ifchanged %}` without a variable.
 - `{% break %}` or `{% continue %}` that runs outside a `for` loop. The check
   happens when the tag runs: inside a macro called from a loop it's fine, and
-  one under `{% if false %}` never runs.
+  one under `{% if false %}` never runs. Inside a macro call or `|render` with
+  no loop around it, only that call renders nothing.
 - `{% cycle 'a', 'b' %}` with a space after the comma. Write `{% cycle 'a','b' %}`.
 
 This applies to any template involved, including one pulled in with

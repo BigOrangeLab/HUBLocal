@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@366e33c4   x ",
+  "output" : "[Ljava.lang.String;@76c29a57   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@20787053",
+  "output" : "cba [Ljava.lang.Object;@3f3a9bea",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1134,4 +1134,32 @@
   "name" : "dv_reject_kwarg",
   "output" : "[]",
   "errors" : [ "FATAL: Syntax error in 'equalto': requires 1 argument (other object to check equality against)" ]
+}, {
+  "name" : "dv_break_render_in_loop",
+  "output" : "A1B|A123B",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_macro_no_loop",
+  "output" : "ABN",
+  "errors" : [ "FATAL: Error invoking function 'm'" ]
+}, {
+  "name" : "dv_break_caller",
+  "output" : "A[]B",
+  "errors" : [ "FATAL: Error invoking function 'caller'" ]
+}, {
+  "name" : "dv_break_render_no_loop",
+  "output" : "AB",
+  "errors" : [ "FATAL: com.hubspot.jinjava.interpret.NotInLoopException: `break` called while not in a for loop" ]
+}, {
+  "name" : "dv_break_set_block",
+  "output" : "",
+  "errors" : [ "FATAL: NotInLoopException: `break` called while not in a for loop" ]
+}, {
+  "name" : "dv_divisibleby_value_first",
+  "output" : "false|false|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_posix_unknown",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value [[:foo:]] must be valid regex" ]
 } ]

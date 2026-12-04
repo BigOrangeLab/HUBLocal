@@ -98,19 +98,23 @@ from blocks of HubL, which is handy for long or multi-line values:
 {% end_module_block %}
 ```
 
-- The word `module` after `module_block` is required. Without it, HubSpot
-  renders nothing.
+- The word `module` after `module_block` is required, in lowercase and
+  followed by a space. Without it (or with `MODULE`, `modules`, `module"x"`),
+  HubSpot renders nothing.
 - A `module_attribute` sets a field to its rendered body. That text is then
   converted by field type, as a tag argument is, so JSON works with or without
-  `is_json`.
+  `is_json`. A `module_attribute` can also set the tag's options, such as
+  `path`. One for a name the module doesn't have sets nothing (**HubL**ocal
+  warns).
 - An argument in the tag beats a `module_attribute` for the same field
   (**HubL**ocal warns). If the same field has two `module_attribute`s, the
   last one wins.
 - The block's body runs as ordinary HubL: a `{% set %}` in it stays set, and an
-  `{% if %}` around a `module_attribute` counts. Other output in the body is
-  dropped. (A `dnd_module`'s body is different: see
+  `{% if %}` around a `module_attribute` counts, as does one that comes from an
+  `{% include %}` or a macro. Other output in the body is dropped. (A `dnd_module`'s body is different: see
   [Drag-and-drop areas](drag-and-drop.md).)
 - `module_attribute` outside a `module_block` or `dnd_module` renders nothing.
+  HubSpot won't upload a module whose `module.html` contains one.
 
 ## The wrapper
 

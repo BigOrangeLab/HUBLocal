@@ -71,7 +71,10 @@ it**. `width=8 offset=4` sets neither; write `width="8" offset="4"`.
 - `dnd_module`: `path` and field values, as for `{% module %}`. A name is
   ignored, as on the other dnd tags: the module is called `<area>-module-<n>`, so its wrapper is
   `hs_cos_wrapper_main-module-3`. `{% module_attribute "field" %}...{% end_module_attribute %}`
-  in the body sets a field to the rendered text.
+  in the body sets a field to the rendered text. An argument in the tag beats a
+  `module_attribute` for the same field (**HubL**ocal warns), and the last
+  `module_attribute` for a field wins; see
+  [module_block](modules.md#module_block-and-module_attribute).
 
 ## Numbering and style classes
 

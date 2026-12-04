@@ -267,10 +267,14 @@ own CSS and JS come before anything its `module.html` requires.
 
 Filters that leave the include's text whole, such as
 `standard_footer_includes|replace("jquery", "")`, are fine (HubLocal doesn't
-print HubSpot's own scripts, so there is nothing for them to change). Cutting
-an include up (`|truncate`, a slice, `|urlencode`) leaves its assets out, with
-a warning. Its `|length` and `in` tests don't see the assets either. The
+print HubSpot's own scripts, so there is nothing for them to change). As on
+HubSpot, the assets are added after the page renders, so they come out
+unescaped even after `|escapejs`, `|escapejson` or `|urlencode`. Cutting an
+include up (`|truncate`, a slice) leaves its assets out, with a warning. Its
+`|length` and `in` tests don't see the assets, on HubSpot as here. The
 functions also take keyword arguments: `require_js(url, position="head")`.
+`position` is read in any case (`"HEAD"` works), and a `{% require_css %}` or
+`{% require_js %}` block with the same body as an earlier one is added once.
 
 On HubSpot the includes also hold meta tags, HubSpot's own CSS and tracking
 scripts, which belong to the portal. **HubL**ocal prints only the page's

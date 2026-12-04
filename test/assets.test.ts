@@ -43,11 +43,18 @@ describe('require_css and require_js', () => {
     assert.equal(out(`{{ require_js("https://e.com/a.js") }}{{ standard_footer_includes|replace("a", "b") }}|{{ standard_footer_includes|upper }}`),
       '<script src="https://e.com/a.js"></script>|<script src="https://e.com/a.js"></script>');
   });
+  test('assets are filled in unescaped after |escapejs, |escapejson or |urlencode, as on HubSpot', () => {
+    for (const f of ['|escapejs', '|escapejson', '|urlencode', '|urlencode|lower']) {
+      const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ standard_footer_includes${f} }}]`, 'theme/templates/page.html').renderWithDetails({});
+      assert.equal(res.output, '[<script src="https://e.com/a.js"></script>]', f);
+      assert.equal(res.warnings.length, 0, f);
+    }
+  });
   test('an include that a filter cut up is dropped, with a warning', () => {
-    for (const f of ['[0:2]', '|urlencode', '|urlencode|lower']) {
+    for (const f of ['[0:2]', '[0:2]|escapejs', '[1:]|urlencode']) {
       const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ standard_footer_includes${f} }}]`, 'theme/templates/page.html').renderWithDetails({});
       assert.equal(res.output, '[]', f);
-      assert.match(res.warnings[0].message, /was cut or changed by a filter/, f);
+      assert.match(res.warnings[0].message, /was cut up by a filter/, f);
     }
   });
   test('private-use characters in a page are left alone', () => {
@@ -59,6 +66,14 @@ describe('require_css and require_js', () => {
     const e2 = createHublEnvironment({ loader: new MemoryLoader({ ...files, 'theme/templates/head.html': H }) });
     assert.equal(e2.fromString(`{% macro f() %}${F}{% endmacro %}{% include "./head.html" %}|{{ f() }}|{{ "{{ standard_header_includes }}"|render }}{{ require_css("https://e.com/t.css") }}`, 'theme/templates/page.html').render({}),
       '<link rel="stylesheet" href="https://e.com/t.css">||<link rel="stylesheet" href="https://e.com/t.css">');
+  });
+  test('position is read in any case', () => {
+    assert.equal(out(`{{ require_js("https://e.com/1.js", "HEAD") }}{{ require_js("https://e.com/2.js", {"position": "Head"}) }}{% require_js position="HEAD" %}<script>var b;</script>{% end_require_js %}<h>${H}</h><f>${F}</f>`),
+      '<h><script src="https://e.com/1.js"></script>\n<script src="https://e.com/2.js"></script>\n<script>var b;</script></h><f></f>');
+  });
+  test('the same block body twice is added once', () => {
+    assert.equal(out(`{% require_css %}<style>.d{}</style>{% end_require_css %}{% require_css %}<style>.d{}</style>{% end_require_css %}{% require_js %}<script>var d;</script>{% end_require_js %}{% require_js %}<script>var d;</script>{% end_require_js %}<h>${H}</h><f>${F}</f>`),
+      '<h><style>.d{}</style></h><f><script>var d;</script></f>');
   });
   test('with nothing required, the includes are empty', () => {
     assert.equal(out(`[${H}][${F}]`), '[][]');

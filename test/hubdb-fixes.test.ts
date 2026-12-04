@@ -191,7 +191,18 @@ describe('HubDB dates are read strictly', () => {
   test('imports accept ISO 8601 and epoch milliseconds only', () => {
     const db = new SqliteHubDb();
     db.createTable({ name: 'd', columns: [{ name: 'when', type: 'DATE' }] });
-    db.insertRows('d', [{ hs_id: 1, when: '2026-01-02' }, { hs_id: 2, when: '2026-01-02T10:00:00+02:00' }, { hs_id: 3, when: '12/3/26' }, { hs_id: 4, when: 'Dec 3' }, { hs_id: 5, when: '1796000000000' }]);
-    assert.deepEqual([1, 2, 3, 4, 5].map((id) => db.getRow('d', id)!.when), [Date.UTC(2026, 0, 2), Date.UTC(2026, 0, 2, 8), null, null, 1796000000000]);
+    db.insertRows('d', [{ hs_id: 1, when: '2026-01-02' }, { hs_id: 2, when: '2026-01-02T10:00:00+02:00' }, { hs_id: 5, when: '1796000000000' }]);
+    assert.deepEqual([1, 2, 5].map((id) => db.getRow('d', id)!.when), [Date.UTC(2026, 0, 2), Date.UTC(2026, 0, 2, 8), 1796000000000]);
+    for (const bad of ['12/3/26', 'Dec 3', '2026-01-02 10:30 PST']) {
+      assert.throws(() => db.insertRows('d', [{ hs_id: 9, when: bad }]), /DATE column "when" needs an ISO 8601 date/);
+    }
+  });
+
+  test('SQL-style datetimes with a space and a zone still import', () => {
+    const db = new SqliteHubDb();
+    db.createTable({ name: 'd', columns: [{ name: 'at', type: 'DATETIME' }] });
+    const vals = ['2026-01-02 10:30:00+00:00', '2026-01-02 10:30:00Z', '2026-01-02 10:30:00 UTC', '2026-01-02T11:30:00+0100'];
+    db.insertRows('d', vals.map((at, i) => ({ hs_id: i + 1, at })));
+    assert.deepEqual(vals.map((_, i) => db.getRow('d', i + 1)!.at), vals.map(() => Date.UTC(2026, 0, 2, 10, 30)));
   });
 });

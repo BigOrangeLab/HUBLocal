@@ -157,7 +157,7 @@ export function sqliteType(t: HubDbColumnType): string {
 /** HubSpot's date filters only take epoch milliseconds; an ISO date matches nothing there. */
 function toDateMs(v: string): number {
   if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
-  throw new HubDbQueryError(`"${v}" is not a date HubDB can filter by: use milliseconds since 1970, such as {{ "2026-11-01"|unixtimestamp }}. HubSpot returns no rows for this query`);
+  throw new HubDbQueryError(`"${v}" is not a date HubDB can filter by: use milliseconds since 1970, such as {{ "2026-11-01"|strtodate("yyyy-MM-dd")|unixtimestamp }}. HubSpot returns no rows for this query`);
 }
 
 function scalar(type: HubDbColumnType, v: string): string | number {

@@ -113,7 +113,7 @@ take the first: `{{ (items|sort)|first }}`.
 ## Dates
 
 Date values can be epoch milliseconds (HubSpot's usual format), JS `Date`
-objects or ISO strings. An ISO string with no zone (`2026-01-02T10:30`) is read
+objects or ISO 8601 strings (`2026-01-02`, `2026-01-02T10:30:00Z`, `2026-01-02 10:30:00+01:00`). Other strings, such as `Dec 3 2026`, warn and render nothing; parse them with `strtodate` or `strtotime`. An ISO string with no zone (`2026-01-02T10:30`) is read
 as UTC, so output doesn't depend on the machine's time zone. A missing value means "now". The default timezone is
 UTC, even on HubSpot portals set to another zone; with no zone given, the Java
 pattern letter `z` prints `Z`. Month and day names, and the preset styles, use

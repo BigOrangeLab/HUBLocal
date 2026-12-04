@@ -13,19 +13,23 @@ const valid = (d: Date): Date | null => (Number.isNaN(d.getTime()) ? null : d);
 
 const ZONELESS = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?$/;
 
-const ISO_ZONED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i;
+const ISO_ZONED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?) ?(Z|UTC|GMT|[+-]\d{2}:?\d{2})$/i;
 
 /**
  * An ISO 8601 date or date-time as epoch milliseconds, for HubDB imports.
  * One with no zone is UTC, like HubSpot's default zone (JavaScript would read
- * "2026-01-02T10:00" in the machine's own zone). Anything else, such as
+ * "2026-01-02T10:00" in the machine's own zone). A space may replace the T,
+ * and the zone may be Z, UTC, GMT or an offset. Anything else, such as
  * "12/3/26" or "Dec 3", is NaN: Date.parse would guess, in local time.
  */
 export function parseDateString(s: string): number {
   const t = s.trim();
   const m = ZONELESS.exec(t);
   if (m) return Date.parse(`${m[1]}T${m[2] ?? '00:00'}Z`);
-  return ISO_ZONED.test(t) ? Date.parse(t) : NaN;
+  const z = ISO_ZONED.exec(t);
+  // SQL exports write "2026-01-02 10:30:00+00:00" or "... UTC": normalize to ISO.
+  if (z) return Date.parse(`${z[1]}T${z[2]}${/^(utc|gmt)$/i.test(z[3]) ? 'Z' : z[3].toUpperCase()}`);
+  return NaN;
 }
 
 export function toDate(v: unknown): Date | null {

@@ -47,6 +47,10 @@ describe('dnd_area', () => {
     const html = out(area(`{% dnd_section %}${mod('1', ' width="4" offset="4"')}${mod('2', ' width="4" offset="0"')}{% end_dnd_section %}`, 'h'));
     assert.deepEqual(names(html), ['h-module-2=h-module-2:2', 'h-module-1=h-module-1:1']);
   });
+  test('sections stay in source order whatever their offset (dnd_section_offset)', () => {
+    const html = out(area(`{% dnd_section offset="5" %}${mod('A')}{% end_dnd_section %}{% dnd_section %}${mod('B')}{% end_dnd_section %}`, 'g'));
+    assert.deepEqual(names(html), ['g-module-1=g-module-1:A', 'g-module-2=g-module-2:B']);
+  });
   test('overlapping or too-wide elements blank the whole area, with a warning', () => {
     for (const cols of ['width="6"|width="6"', 'width="8" offset="6"|', 'width="12"|width="12"']) {
       const inner = cols.split('|').filter((c, i) => c || i === 0).map((c) => `{% dnd_column ${c} %}{% end_dnd_column %}`).join('');
@@ -85,6 +89,22 @@ describe('dnd_module', () => {
     const res = r(area(`{% dnd_section %}{% dnd_module "x" path="../modules/m" %}{% module_attribute "t" %}B{{ 1 + 1 }}{% end_module_attribute %}{% end_dnd_module %}{% end_dnd_section %}`, 'm'));
     assert.deepEqual(names(res.output), ['m-module-1=m-module-1:B2']);
     assert.match(res.warnings[0].message, /ignores the name/);
+  });
+  test('only module_attribute in the body runs; nothing else, and no extras are left behind (dnd_module_body_code)', () => {
+    const res = r(area(`{% dnd_section %}{% dnd_module path="../modules/m" %}{% set leak = "L" %}T{% if true %}{% module_attribute "t" %}IF{% end_module_attribute %}{% endif %}{% end_dnd_module %}{% end_dnd_section %}`, 'f') + '[{{ leak }}]');
+    assert.deepEqual(names(res.output), ['f-module-1=f-module-1:dt']);
+    assert.match(res.output, /\[\]$/);
+    assert.equal(res.warnings.length, 1);
+    assert.equal(res.extras.has('dnd-attrs'), false);
+  });
+  test('its own style arguments add no classes (dnd_module_own_styles)', () => {
+    const html = out(area(`{% dnd_section %}${mod('1', ' padding={"top": 1} margin={"top": 2}')}{% end_dnd_section %}`));
+    assert.deepEqual(classes(html, 'dnd-module'), ['span12 widget-span widget-type-custom_widget dnd-module']);
+  });
+  test('a width that isn\'t a whole number is warned about and ignored', () => {
+    const res = r(area(`{% dnd_section %}{% dnd_column width="abc" %}{% end_dnd_column %}{% end_dnd_section %}`));
+    assert.match(res.output, /span12 /);
+    assert.match(res.warnings[0].message, /width="abc" isn't a whole number/);
   });
   test('a missing module prints the not-found comment inside the grid', () => {
     const res = r(area(`{% dnd_section %}{% dnd_module path="../modules/nope" %}{% end_dnd_module %}{% end_dnd_section %}`));

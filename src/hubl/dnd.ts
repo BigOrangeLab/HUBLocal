@@ -3,8 +3,8 @@
 // Drag-and-drop areas: {% dnd_area %} with dnd_section, dnd_column, dnd_row and
 // dnd_module inside. HubSpot reads the tags inside a dnd_area as a layout, not
 // as a template to run, and prints a fixed grid of nested divs. The markup,
-// numbering and class names here follow a real portal (the dp_*, dq_*, dv_*,
-// pr_* and ps_* cases in oracle/hubspot-cases.json).
+// numbering and class names here follow a real portal (the dnd_* cases in
+// oracle/hubspot-cases.json).
 //
 // On a page, the editor's saved layout replaces what the template says; that
 // part isn't available locally, so the template's layout is always used.
@@ -17,7 +17,7 @@ import { argValue, literalOrText, moduleParams, renderModule, splitModuleArgs } 
 type Ext = Extract<Node, { type: 'Extension' }>;
 type Kind = 'dnd_section' | 'dnd_column' | 'dnd_row' | 'dnd_module';
 
-/** What each element may hold. Anything else is dropped, as on HubSpot (dp_g, dp_h, pr_drop). */
+/** What each element may hold. Anything else is dropped, as on HubSpot (dnd_row_in_section_dropped, dnd_misplaced_more). */
 const CHILDREN: Record<string, readonly Kind[]> = {
   dnd_area: ['dnd_section'],
   dnd_section: ['dnd_column', 'dnd_module'],
@@ -77,11 +77,13 @@ export function hashSetOrder(items: string[]): string[] {
   return buckets.flat();
 }
 
-function number(ctx: RenderContext, raw: string | undefined, dflt: number): number {
+function number(ctx: RenderContext, kind: string, key: string, raw: string | undefined, dflt: number, line: number): number {
   if (raw === undefined) return dflt;
   const v = literalOrText(argValue(raw, ctx));
   const n = typeof v === 'number' ? v : Number(toStr(v));
-  return Number.isInteger(n) ? n : dflt;
+  if (Number.isInteger(n)) return n;
+  ctx.warn(`${kind}: ${key}="${toStr(v)}" isn't a whole number, so ${dflt} is used`, line);
+  return dflt;
 }
 
 /** Build the layout from the tags inside `nodes`, numbering elements as HubSpot does. */
@@ -92,7 +94,8 @@ function collect(st: State, nodes: Node[] | null, parent: string, parentItem: It
     if (n.type !== 'Extension' || !KINDS.includes(n.tag as Kind)) {
       if (!st.ignored && (n.type !== 'Text' || n.value.trim())) {
         st.ignored = true;
-        st.ctx.warn(`dnd_area "${st.area}": only dnd_* tags count inside a drag-and-drop area. HubSpot ignores text, {{ }}, if and for here, and anything inside them`, 'line' in n ? (n.line as number) : undefined);
+        const what = n.type === 'Extension' ? `{% ${n.tag} %}` : n.type === 'Text' ? 'text' : n.type === 'Output' ? '{{ }}' : `{% ${n.type.toLowerCase()} %}`;
+        st.ctx.warn(`dnd_area "${st.area}": HubSpot ignores ${what} inside a drag-and-drop area, and anything inside it; only dnd_section, dnd_column, dnd_row and dnd_module count`, 'line' in n ? (n.line as number) : undefined);
       }
       continue;
     }
@@ -106,9 +109,14 @@ function collect(st: State, nodes: Node[] | null, parent: string, parentItem: It
     const args = moduleParams(st.ctx, kind, split.params, n.line);
     const item: Item = {
       kind, node: n, args, number: 0, prefix: '', children: [], aligned: false,
-      width: number(st.ctx, args.get('width'), 12),
-      offset: number(st.ctx, args.get('offset'), 0),
+      width: 12,
+      offset: 0,
     };
+    // Only columns and modules sit side by side; sections and rows stack in source order (dnd_section_offset).
+    if (kind === 'dnd_column' || kind === 'dnd_module') {
+      item.width = number(st.ctx, kind, 'width', args.get('width'), 12, n.line);
+      item.offset = number(st.ctx, kind, 'offset', args.get('offset'), 0, n.line);
+    }
     if (kind === 'dnd_section') {
       item.number = ++st.rows;
       item.prefix = `${st.area}-row-${st.sections++}`;
@@ -143,6 +151,11 @@ function styleClasses(st: State, item: Item): string[] {
   const has = (k: string) => item.args.has(k) && isTruthy(literalOrText(argValue(item.args.get(k)!, st.ctx)));
   const out: string[] = [];
   const style = (cls: string) => out.push(`${item.prefix}-${cls}`);
+  // A module's own style arguments add no classes; only its parent's vertical alignment does (dnd_module_own_styles).
+  if (item.kind === 'dnd_module') {
+    if (item.aligned) style('vertical-alignment');
+    return out;
+  }
   if (has('full_width') && has('max_width')) {
     st.ctx.warn(`${item.kind}: full_width and max_width can't be used together; HubSpot drops all of its styles except vertical_alignment`, item.node.line);
   } else {
@@ -159,7 +172,7 @@ function styleClasses(st: State, item: Item): string[] {
 }
 
 function renderItems(st: State, items: Item[]): string {
-  return [...items].sort((a, b) => a.offset - b.offset).map((i) => renderItem(st, i)).join('');
+  return [...items].sort((a, b) => a.offset - b.offset).map((i) => renderItem(st, i)).join(''); // stable; offsets are 0 for sections and rows
 }
 
 function renderItem(st: State, item: Item): string {
@@ -182,11 +195,21 @@ function renderItem(st: State, item: Item): string {
         + '</div><!--end widget-span -->\n';
     case 'dnd_module': {
       // Field values can also come from {% module_attribute "name" %}...{% end_module_attribute %} in the body.
+      // Nothing else in the body runs (dnd_module_body_code).
       const attrs = new Map<string, string>();
-      if (item.node.body) {
-        const prev = ctx.extras.get('dnd-attrs');
-        ctx.extras.set('dnd-attrs', attrs);
-        try { st.renderNodes(item.node.body); } finally { ctx.extras.set('dnd-attrs', prev); }
+      let ignored = false;
+      for (const n of item.node.body ?? []) {
+        if (n.type === 'Extension' && n.tag === 'module_attribute') {
+          const prev = ctx.extras.get('dnd-attrs');
+          ctx.extras.set('dnd-attrs', attrs);
+          try { st.renderNodes([n]); } finally {
+            if (prev === undefined) ctx.extras.delete('dnd-attrs');
+            else ctx.extras.set('dnd-attrs', prev);
+          }
+        } else if (!ignored && (n.type !== 'Text' || n.value.trim())) {
+          ignored = true;
+          ctx.warn(`dnd_module ${item.prefix}: only module_attribute tags count in its body; HubSpot ignores everything else there, including if, set and text`, item.node.line);
+        }
       }
       const args = new Map([...item.args].filter(([k]) => k !== 'width' && k !== 'offset'));
       return `<div class="span${w} widget-span widget-type-custom_widget ${classes('dnd-module')}" style="" data-widget-type="custom_widget" data-x="${x}" data-w="${w}">\n`

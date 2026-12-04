@@ -24,8 +24,9 @@ renders a template's drag-and-drop area before anyone edits the page:
 
 The output is HubSpot's grid of nested `<div>`s (`container-fluid`,
 `row-fluid-wrapper`, `widget-span`, ...), with the same numbering, class names
-and blank lines. Everything on this page was checked on a real HubSpot portal
-(the `dnd_*` cases in `oracle/hubspot-cases.json`).
+and blank lines. The behaviour described here was checked on a real HubSpot
+portal (the `dnd_*` cases in `oracle/hubspot-cases.json`) unless it says
+otherwise.
 
 On HubSpot, once someone edits the page, the editor's saved layout replaces
 what the template says. That's stored in the portal, so **HubL**ocal always
@@ -47,6 +48,9 @@ HubSpot reads the tags inside an area as a layout, not as template code:
   column) is dropped with everything in it, and doesn't count in the numbering.
 - Text, `{{ }}`, `{% if %}`, `{% for %}` and everything inside them are
   ignored. A section inside a `for` loop isn't rendered at all.
+- A section or row stays where it is in the source, even with an `offset`.
+- In a `dnd_module`'s body, only `module_attribute` tags count. A `set` there
+  doesn't run, and a `module_attribute` inside an `if` is ignored.
 - `dnd_*` tags outside an area render nothing.
 
 **HubL**ocal warns about each of these.
@@ -59,12 +63,13 @@ it**. `width=8 offset=4` sets neither; write `width="8" offset="4"`.
 
 - `dnd_area`: the name comes first. `class` is added to the outer `<div>`.
 - `dnd_column` and `dnd_module`: `width` (default 12) and `offset` (default 0)
-  on a 12-column grid. Elements side by side are printed in offset order. If
+  on a 12-column grid. A value that isn't a whole number is ignored, with a
+  warning. Elements side by side are printed in offset order. If
   any of them overlap or go past column 12, HubSpot renders nothing for the
   whole area. Two columns with no offsets overlap, so give every one after the
   first an offset.
 - `dnd_module`: `path` and field values, as for `{% module %}`. A name is
-  ignored: the module is called `<area>-module-<n>`, so its wrapper is
+  ignored, as on the other dnd tags: the module is called `<area>-module-<n>`, so its wrapper is
   `hs_cos_wrapper_main-module-3`. `{% module_attribute "field" %}...{% end_module_attribute %}`
   in the body sets a field to the rendered text.
 
@@ -80,6 +85,11 @@ it**. `width=8 offset=4` sets neither; write `width="8" offset="4"`.
 | `background_color`, `background_image` | `-background-color`, `-background-image`, plus `-background-layers` |
 | `max_width`, `full_width` | `-max-width-section-centering`, `-force-full-width-section` |
 | `vertical_alignment` | `-vertical-alignment`, also on the columns and modules directly inside |
+
+Sections, columns and rows take these. A module's own style arguments add no
+classes; a module only gets `-vertical-alignment` from its parent. HubSpot
+probably handles `background_linear_gradient` too; **HubL**ocal doesn't add a
+class for it yet.
 
 The class starts with `<area>-row-<i>` for the i-th section (from 0),
 `<area>-column-<n>` for a column, `<column>-row-<j>` for the j-th row in a

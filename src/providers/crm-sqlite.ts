@@ -22,7 +22,7 @@ export interface AssociationInput {
   category?: string;
 }
 
-/** "Contacts", "CONTACT" and "contact" are all "contact"; custom object names are kept (lowercased). */
+/** A type name as stored: trimmed and lowercased ("CONTACT" is "contact"). */
 export function crmType(name: string): string {
   return String(name).trim().toLowerCase();
 }
@@ -105,14 +105,20 @@ export class SqliteCrm implements CrmProvider {
     });
   }
 
-  /** Remove a type's records, properties and associations. */
+  /** Remove a type's records and properties. */
   clearType(type: string): void {
     const t = crmType(type);
     this.tx(() => {
       this.db.prepare('DELETE FROM crm_records WHERE object_type = ?').run(t);
       this.db.prepare('DELETE FROM crm_properties WHERE object_type = ?').run(t);
-      this.db.prepare('DELETE FROM crm_associations WHERE from_type = ? OR to_type = ?').run(t, t);
     });
+  }
+
+  /** Remove the associations between two types, both ways. */
+  clearAssociations(a: string, b: string): void {
+    const x = crmType(a);
+    const y = crmType(b);
+    this.db.prepare('DELETE FROM crm_associations WHERE (from_type = ? AND to_type = ?) OR (from_type = ? AND to_type = ?)').run(x, y, y, x);
   }
 
   private tx(fn: () => void): void {
@@ -140,15 +146,19 @@ export class SqliteCrm implements CrmProvider {
     return rows.map((r) => ({ type: String(r.object_type), id: String(r.id), properties: JSON.parse(String(r.properties)) })).sort(compareIds);
   }
 
-  associations(fromId: string, typeId: number): CrmAssociation[] {
+  associations(fromId: string, typeId: number, category?: string): CrmAssociation[] {
     if (!this.ready) return [];
-    return this.db.prepare('SELECT to_type, to_id FROM crm_associations WHERE from_id = ? AND type_id = ?').all(String(fromId), typeId)
-      .map((r) => ({ toType: String(r.to_type), toId: String(r.to_id) }));
+    const rows = category === undefined
+      ? this.db.prepare('SELECT to_type, to_id FROM crm_associations WHERE from_id = ? AND type_id = ?').all(String(fromId), typeId)
+      : this.db.prepare('SELECT to_type, to_id FROM crm_associations WHERE from_id = ? AND type_id = ? AND category = ?').all(String(fromId), typeId, category);
+    return rows.map((r) => ({ toType: String(r.to_type), toId: String(r.to_id) }));
   }
 
-  hasAssociationType(typeId: number): boolean {
+  hasAssociationType(typeId: number, category?: string): boolean {
     if (!this.ready) return false;
-    return !!this.db.prepare('SELECT 1 FROM crm_associations WHERE type_id = ? LIMIT 1').get(typeId);
+    return category === undefined
+      ? !!this.db.prepare('SELECT 1 FROM crm_associations WHERE type_id = ? LIMIT 1').get(typeId)
+      : !!this.db.prepare('SELECT 1 FROM crm_associations WHERE type_id = ? AND category = ? LIMIT 1').get(typeId, category);
   }
 
   properties(type: string): CrmPropertyDefinition[] {

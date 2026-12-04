@@ -45,7 +45,11 @@ export const apiType = (t: string) => PLURAL[crmType(t)] ?? t;
 
 export interface CrmImportResult { type: string; records: number; properties: number }
 
-/** Load a snapshot. With `replace`, each type in it is cleared first. */
+/**
+ * Load a snapshot. With `replace`, each type in it is cleared first, with the
+ * associations between those types (not those with types the snapshot
+ * doesn't have, which it can't hold).
+ */
 export function importCrmJson(store: SqliteCrm, data: unknown, opts: { replace?: boolean } = {}): { types: CrmImportResult[]; associations: number } {
   if (!data || typeof data !== 'object' || !('types' in data) || typeof (data as CrmSnapshot).types !== 'object') {
     throw new Error('a CRM snapshot needs a "types" object, such as {"types": {"contact": {"records": [...]}}}');
@@ -62,6 +66,10 @@ export function importCrmJson(store: SqliteCrm, data: unknown, opts: { replace?:
     if (t.properties) store.putProperties(type, t.properties);
     store.putRecords(type, records.map((r) => ({ id: r.id, properties: { ...r.properties, hs_object_id: r.properties?.hs_object_id ?? String(r.id) } })));
     out.push({ type, records: records.length, properties: t.properties?.length ?? 0 });
+  }
+  if (opts.replace) {
+    const names = Object.keys(snap.types).map(crmType);
+    for (const a of names) for (const b of names) store.clearAssociations(a, b);
   }
   const assoc = snap.associations ?? [];
   store.putAssociations(assoc);

@@ -104,10 +104,10 @@ export interface CrmProvider {
   getRecord(type: string, id: string): CrmRecord | null;
   /** Every record of a type, in id order. */
   listRecords(type: string): CrmRecord[];
-  /** The records `fromId` is associated with through association type `typeId`. */
-  associations(fromId: string, typeId: number): CrmAssociation[];
-  /** Whether any association of this type id is stored. */
-  hasAssociationType(typeId: number): boolean;
+  /** The records `fromId` is associated with through association type `typeId` (and `category`, when given). */
+  associations(fromId: string, typeId: number, category?: string): CrmAssociation[];
+  /** Whether any association of this type id (and category, when given) is stored. */
+  hasAssociationType(typeId: number, category?: string): boolean;
   /** Property definitions for a type, in the order they were stored. */
   properties(type: string): CrmPropertyDefinition[];
 }

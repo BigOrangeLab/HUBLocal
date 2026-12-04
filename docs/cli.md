@@ -12,7 +12,7 @@ Run `hublocal --help` for a summary. If you haven't run `npm link`, use
 Renders a template to standard output. Warnings go to standard error.
 
 ```
-hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--strict]
+hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--strict]
 ```
 
 | Option | Default | Description |
@@ -22,7 +22,8 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 | `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB and CRM data, opened read-only. Without `--db`, a missing `hublocal.sqlite` means HubDB and CRM functions return nothing and print a warning. A `--db` file that doesn't exist is an error. |
 | `--context FILE` | none | JSON object whose keys become template variables. |
 | `--locale TAG` | `en-US` | The portal's language (`de-DE`, `fr`, `sr-Cyrl-ME`), for number and date formatting. HubSpot uses the portal's or page's language. |
-| `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value`. |
+| `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value` and CRM amounts. |
+| `--timezone ZONE` | `UTC` | The portal's time zone (`America/New_York`), which CRM dates are shown in. |
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
 
 Examples:
@@ -133,7 +134,7 @@ hublocal crm query <type> [query] [--db FILE]
 
 | Command | Description |
 |---|---|
-| `pull` | Reads every record of each type (default: `contact company deal ticket product`) with all its properties, the property definitions, and the associations between those types. It only reads from HubSpot. The token or personal access key needs the `crm.objects.*.read` and `crm.schemas.*.read` scopes. The pulled types replace what the database had for them. |
+| `pull` | Reads every record of each type (default: `contact company deal ticket product`) with all its properties, the property definitions, and the associations between those types. It only reads from HubSpot. The token or personal access key needs the `crm.objects.*.read` and `crm.schemas.*.read` scopes. The pulled types replace what the database had for them, with the associations between them; associations with types you didn't pull are kept. It makes one request per record and type pair for associations, so a large portal takes a while. |
 | `pull --out FILE` | Writes a snapshot file instead of changing the database. |
 | `import` | Loads a snapshot file (the format is in [CRM objects](crm.md#loading-records)). `--replace` clears each type in the file first. |
 | `list` | Each type, with how many records and property definitions it has. |

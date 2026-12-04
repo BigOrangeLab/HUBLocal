@@ -16,6 +16,8 @@ export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
   root?: string;
   providers?: Providers;
+  /** The portal's time zone (an IANA id such as "America/New_York"), for CRM dates. Default "UTC". */
+  timeZone?: string;
 }
 
 export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Environment {
@@ -32,7 +34,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
     },
   });
   registerHubDb(env, opts.providers?.hubdb);
-  registerCrm(env, opts.providers?.crm);
+  registerCrm(env, opts.providers?.crm, { timeZone: opts.timeZone });
   registerModules(env);
   registerAssets(env);
   registerDnd(env);

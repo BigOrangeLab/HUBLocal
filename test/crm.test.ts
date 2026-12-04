@@ -72,6 +72,27 @@ describe('crm_object', () => {
   test('the type\'s default properties when none are given', () => {
     assert.equal(out('{{ crm_object("contact", 30) }}'), '{firstname=Cara, createdate=3/1/26, id=30, email=cara@acme.test, lastname=Zed}');
   });
+  test('an empty id gives nothing, with a warning; a whole float is an id', () => {
+    const r = run('[{{ crm_object("contact", "") }}][{{ crm_object("contact") }}][{{ crm_object("contact", 10.0, "firstname").firstname }}]');
+    assert.equal(r.output, '[][][Abe]');
+    assert.equal(r.warnings.length, 2);
+  });
+  test('keys in the same HashMap bucket come out alphabetically', () => {
+    const s = new SqliteCrm(':memory:');
+    s.putRecords('contact', [{ id: 1, properties: { firstname: 'A', website: 'w' } }]);
+    const e = createHublEnvironment({ providers: { crm: s } });
+    for (const p of ['website,firstname', 'firstname,website']) {
+      assert.equal(e.fromString(`{{ crm_object("contact", 1, "${p}") }}`).render({}), '{firstname=A, website=w, id=1}');
+    }
+  });
+  test('dates are shown in the time zone given', () => {
+    const e = createHublEnvironment({ providers: { crm }, timeZone: 'America/New_York' });
+    assert.equal(e.fromString('{{ crm_object("contact", 10, "createdate").createdate }}|{{ crm_object("contact", 30, "createdate").createdate }}').render({}), '1/15/26|3/1/26');
+    const s = new SqliteCrm(':memory:');
+    importCrmJson(s, { types: { contact: { properties: defs.contact, records: [{ id: 1, properties: { createdate: '2026-08-21T03:46:00Z' } }] } } });
+    assert.equal(createHublEnvironment({ providers: { crm: s }, timeZone: 'America/New_York' }).fromString('{{ crm_object("contact", 1, "createdate").createdate }}').render({}), '8/20/26');
+    assert.equal(createHublEnvironment({ providers: { crm: s } }).fromString('{{ crm_object("contact", 1, "createdate").createdate }}').render({}), '8/21/26');
+  });
   test('unset properties are left out', () => {
     assert.equal(out('{{ crm_object("contact", 20, "firstname,age") }}'), '{firstname=bea, id=20}');
   });
@@ -114,9 +135,23 @@ describe('crm_objects queries', () => {
     assert.equal(firstnames('firstname__in=Abe,Cara'), 'Abe,Cara,');
     assert.equal(firstnames('firstname__nin=Abe,Cara'), 'bea,');
     assert.equal(firstnames('age__gt=10'), 'Cara,');
-    assert.equal(firstnames('createdate__lt=2026-02-01'), 'Abe,');
+    assert.equal(firstnames(`createdate__lt=${Date.parse('2026-02-01T00:00:00Z')}`), 'Abe,');
     assert.equal(firstnames('age__is_null='), 'bea,');
     assert.equal(firstnames('age__not_null='), 'Abe,Cara,');
+  });
+  test('a date filter that isn\'t milliseconds matches nothing, with a warning', () => {
+    const r = run('{{ crm_objects("contact", "createdate__gte=2026-01-01").total }}');
+    assert.equal(r.output, '0');
+    assert.match(r.warnings[0].message, /milliseconds/);
+  });
+  test('values are percent-decoded, but + stays a plus sign; orderBy works as order', () => {
+    assert.equal(firstnames('lastname=Young%20(Test%20Contact)'), 'Abe,');
+    assert.equal(firstnames('lastname=Young+(Test+Contact)'), '');
+    assert.equal(firstnames('orderBy=-firstname&limit=1'), 'Cara,');
+  });
+  test('neq and nin match records with no value', () => {
+    assert.equal(firstnames('age__neq=9'), 'bea,Cara,');
+    assert.equal(firstnames('age__nin=9,41'), 'bea,');
   });
   test('order, descending and by several properties; numbers sort as numbers', () => {
     assert.equal(firstnames('order=-firstname'), 'Cara,bea,Abe,');
@@ -143,6 +178,15 @@ describe('crm_associations', () => {
     assert.equal(out('{{ crm_associations(5, "HUBSPOT_DEFINED", 280, "", "firstname") }}'),
       '{has_more=false, offset=2, total=2, results=[{firstname=Abe, id=10}, {firstname=Cara, id=30}]}');
     assert.equal(out('{{ crm_associations(10, "HUBSPOT_DEFINED", 1, "", "name").results[0].name }}'), 'Acme');
+  });
+  test('the category must match exactly', () => {
+    const r = run('[{{ crm_associations(5, "USER_DEFINED", 280) }}][{{ crm_associations(5, "hubspot_defined", 280) }}]');
+    assert.equal(r.output, '[][]');
+  });
+  test('an id with no associations doesn\'t warn about the query', () => {
+    const r = run('{{ crm_associations(99, "HUBSPOT_DEFINED", 280, "firstname=Abe").total }}');
+    assert.equal(r.output, '0');
+    assert.equal(r.warnings.length, 0);
   });
   test('queries apply to the associated records', () => {
     assert.equal(out('{% for c in crm_associations(5, "HUBSPOT_DEFINED", 280, "order=-firstname").results %}{{ c.firstname }},{% endfor %}'), 'Cara,Abe,');
@@ -188,6 +232,14 @@ describe('the store', () => {
     importCrmJson(s, { types: { contact: { records: [{ id: 3, properties: {} }] } } }, { replace: true });
     assert.deepEqual(s.listRecords('contact').map((r) => r.id), ['3']);
     assert.equal(s.getRecord('contact', '3')!.properties.hs_object_id, '3');
+  });
+  test('replacing some types keeps associations with the others', () => {
+    const s = new SqliteCrm(':memory:');
+    importCrmJson(s, snapshot);
+    importCrmJson(s, { types: { contact: snapshot.types.contact } }, { replace: true });
+    assert.equal(s.associations('5', 280).length, 2);
+    importCrmJson(s, { types: { contact: snapshot.types.contact, company: snapshot.types.company } }, { replace: true });
+    assert.equal(s.associations('5', 280).length, 0);
   });
   test('ids sort as numbers', () => {
     const s = new SqliteCrm(':memory:');

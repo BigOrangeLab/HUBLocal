@@ -2274,5 +2274,45 @@
   "name": "tojson_sorted_keys",
   "output": "{\"b\":1,\"a\":{\"d\":1,\"c\":2}}",
   "errors": []
+ },
+ {
+  "name": "fn_bad_precision_text",
+  "output": "[]",
+  "errors": [
+   "FATAL: java.lang.NumberFormatException: For input string: \"x\""
+  ]
+ },
+ {
+  "name": "fn_bad_precision_float",
+  "output": "[]",
+  "errors": [
+   "FATAL: java.lang.NumberFormatException: For input string: \"1.0\""
+  ]
+ },
+ {
+  "name": "fn_bad_precision_none",
+  "output": "[]",
+  "errors": [
+   "FATAL: java.lang.NumberFormatException: Cannot parse null string"
+  ]
+ },
+ {
+  "name": "fn_bad_precision_big",
+  "output": "[]",
+  "errors": [
+   "FATAL: java.lang.NumberFormatException: For input string: \"99999999999\""
+  ]
+ },
+ {
+  "name": "fn_precision_plus",
+  "output": "[1.2]",
+  "errors": []
+ },
+ {
+  "name": "fn_bad_precision_bad_value",
+  "output": "[abc]",
+  "errors": [
+   "WARNING: Input value 'abc' could not be parsed."
+  ]
  }
 ]

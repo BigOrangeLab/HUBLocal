@@ -824,7 +824,14 @@ export const defaultFilters: Record<string, Filter> = {
     // The output keeps as many decimals as the input has (BigDecimal scale),
     // capped by max_decimal_precision, rounding half to even as NumberFormat does.
     const scale = Math.min(100, Math.max(0, frac.length - exp));
-    const cap = has(a, kw, 1, 'max_decimal_precision') ? javaInt(arg(a, kw, 1, 'max_decimal_precision', scale), scale) : scale;
+    // Jinjava reads the precision with Integer.parseInt, so anything but a
+    // whole number ("x", 1.0, none, out of int range) makes the filter fail.
+    let cap = scale;
+    if (has(a, kw, 1, 'max_decimal_precision')) {
+      const p = arg(a, kw, 1, 'max_decimal_precision', null);
+      cap = javaInt(p, NaN);
+      if (Number.isNaN(cap)) throw new ExpressionAbort(`format_number: max_decimal_precision must be a whole number, got ${isNone(p) ? 'none' : `"${toStr(p)}"`}; HubSpot renders nothing for this`);
+    }
     const zero = !/[1-9]/.test(int + frac);
     const decimal = `${zero ? '' : m[1]}${int || '0'}.${frac || '0'}e${exp}`;
     return new Intl.NumberFormat(loc, { maximumFractionDigits: Math.max(0, Math.min(scale, cap)), roundingMode: 'halfEven' })

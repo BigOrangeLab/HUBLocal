@@ -2339,5 +2339,35 @@
   "name": "tojson_sorted_keys",
   "template": "{{ {\"b\": 1, \"a\": {\"d\": 1, \"c\": 2} }|tojson }}",
   "context": {}
+ },
+ {
+  "name": "fn_bad_precision_text",
+  "template": "[{{ \"1.5\"|format_number(\"en-US\", \"x\") }}]",
+  "context": {}
+ },
+ {
+  "name": "fn_bad_precision_float",
+  "template": "[{{ \"1.5\"|format_number(\"en-US\", 1.0) }}]",
+  "context": {}
+ },
+ {
+  "name": "fn_bad_precision_none",
+  "template": "[{{ \"1.5\"|format_number(\"en-US\", none) }}]",
+  "context": {}
+ },
+ {
+  "name": "fn_bad_precision_big",
+  "template": "[{{ \"1.5\"|format_number(\"en-US\", 99999999999) }}]",
+  "context": {}
+ },
+ {
+  "name": "fn_precision_plus",
+  "template": "[{{ \"1.25\"|format_number(\"en-US\", \"+1\") }}]",
+  "context": {}
+ },
+ {
+  "name": "fn_bad_precision_bad_value",
+  "template": "[{{ \"abc\"|format_number(\"en-US\", \"x\") }}]",
+  "context": {}
  }
 ]

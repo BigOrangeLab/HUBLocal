@@ -39,6 +39,14 @@ describe('numbers', () => {
   test('HubL math filters', () => assert.equal(r('{{ 5|add(3) }} {{ 4|multiply(2.5) }} {{ 9|divide(3) }} {{ 5|divide(2) }} {{ 10|divisible(5) }}'), '8 10.0 3 3 true'));
   test('filesizeformat', () => assert.equal(r('{{ 1500|filesizeformat }} {{ 2048|filesizeformat(true) }}'), '1.5 KB 2.0 KiB'));
   test('format_number', () => assert.equal(r('{{ 1234567.891|format_number }}'), '1,234,567.891'));
+  test('format_number: a precision that isn\'t a whole number makes the filter fail (fn_bad_precision_*)', () => {
+    for (const p of ['"x"', '1.0', 'none', '99999999999']) {
+      const res = env.fromString(`[{{ "1.5"|format_number("en-US", ${p}) }}]`).renderWithDetails({});
+      assert.equal(res.output, '[]', p);
+      assert.match(res.warnings[0].message, /must be a whole number/, p);
+    }
+    assert.equal(r('[{{ "1.25"|format_number("en-US", "+1") }}][{{ "abc"|format_number("en-US", "x") }}]'), '[1.2][abc]');
+  });
   test('format_currency_value reads keyword arguments only, as on HubSpot', () => {
     assert.equal(r('{{ 1234.5|format_currency_value }}'), '$1,234.50');
     assert.equal(r('{{ 1234.5|format_currency_value(locale="de-DE", currency="EUR", maxDecimalDigits=1) }}'), '1.234,5 €');

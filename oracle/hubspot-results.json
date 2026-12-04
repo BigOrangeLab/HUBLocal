@@ -2292,5 +2292,29 @@
  {
   "name": "dnd_module_comma",
   "output": "<div class=\"container-fluid\">\n<div class=\"row-fluid-wrapper\">\n<div class=\"row-fluid\">\n<div class=\"span12 widget-span widget-type-cell \" style=\"\" data-widget-type=\"cell\" data-x=\"0\" data-w=\"12\">\n\n<div class=\"row-fluid-wrapper row-depth-1 row-number-1 dnd-section\">\n<div class=\"row-fluid \">\n<div class=\"span12 widget-span widget-type-custom_widget dnd-module\" style=\"\" data-widget-type=\"custom_widget\" data-x=\"0\" data-w=\"12\">\n<div id=\"hs_cos_wrapper_a-module-1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">a-module-1:c</div>\n\n</div><!--end widget-span -->\n</div><!--end row-->\n</div><!--end row-wrapper -->\n\n</div><!--end widget-span -->\n</div>\n</div>\n</div>"
+ },
+ {
+  "name": "fn_bad_precision_text",
+  "output": "[]"
+ },
+ {
+  "name": "fn_bad_precision_float",
+  "output": "[]"
+ },
+ {
+  "name": "fn_bad_precision_none",
+  "output": "[]"
+ },
+ {
+  "name": "fn_bad_precision_big",
+  "output": "[]"
+ },
+ {
+  "name": "fn_precision_plus",
+  "output": "[1.2]"
+ },
+ {
+  "name": "fn_bad_precision_bad_value",
+  "output": "[abc]"
  }
 ]

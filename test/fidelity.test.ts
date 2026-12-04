@@ -216,6 +216,16 @@ describe('round as BigDecimal (nf_* cases)', () => {
     assert.equal(out('{{ 1e-10|round(12) }}|{{ 0.0000001|round(10) }}|{{ 1e-5|round(3) }}'), '1.00E-10|1.000E-7|0.000');
     assert.equal(out('{{ 1.5e30|round(1) }}'), '1500000000000000000000000000000.0');
   });
+  test('zero coefficients, string input and rounding twice', () => {
+    assert.equal(out('{{ 0|round(-2) }}|{{ 0|round(7) }}|{{ 0|round(2) }}|{{ "1.5"|round }}|{{ "1e3"|round(-2) }}|{{ 9.5|round(2)|round(1) }}'), '0E+2|0E-7|0.00|2|1.0E+3|9.5');
+  });
+  test('a huge exponent fails fast instead of building the number', () => {
+    const start = Date.now();
+    const res = r('[{{ "1e99999999"|round }}]|{{ "1e-99999999"|round(2) }}|{{ "1e-99999999"|round(2, "ceil") }}|{{ "-1e-99999999"|round(2, "floor") }}');
+    assert.equal(res.output, '[]|0.00|0.01|-0.01');
+    assert.equal(res.warnings.length, 1);
+    assert.ok(Date.now() - start < 1000);
+  });
   test('rounding modes', () => {
     assert.equal(out('{{ 2.675|round(2) }}|{{ (0-2.5)|round }}|{{ 1.21|round(1, "ceil") }}|{{ (0-1.21)|round(1, "ceil") }}|{{ (0-1.21)|round(1, "floor") }}'), '2.68|-3|1.3|-1.2|-1.3');
   });

@@ -812,5 +812,40 @@
   "name": "dnd_module_no_path",
   "template": "{% dnd_area \"n\" %}{% dnd_section  %}{% dnd_module t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
   "context": {}
+ },
+ {
+  "name": "dnd_module_attribute_expr",
+  "template": "{% set who = \"Ann\" %}{% dnd_area \"a\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" %}{% module_attribute \"t\" %}Hi {{ who }}{% end_module_attribute %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_second_row_style",
+  "template": "{% dnd_area \"b\" %}{% dnd_section %}{% dnd_column %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% dnd_row padding={\"top\": 1} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_own_styles",
+  "template": "{% dnd_area \"c\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" padding={\"top\": 1} margin={\"top\": 2} background_color={\"r\": 1, \"g\": 2, \"b\": 3, \"a\": 1} %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_misplaced_more",
+  "template": "{% dnd_area \"d\" %}{% dnd_column %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% dnd_section %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_section %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_named_section",
+  "template": "{% dnd_area \"e\" %}{% dnd_section \"s1\" %}{% dnd_column \"c1\" %}{% dnd_row \"r1\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_body_code",
+  "template": "{% dnd_area \"f\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" %}{% set leak = \"LEAK\" %}TEXT{% if false %}{% module_attribute \"t\" %}IFD{% end_module_attribute %}{% endif %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}[{{ leak }}]",
+  "context": {}
+ },
+ {
+  "name": "dnd_section_offset",
+  "template": "{% dnd_area \"g\" %}{% dnd_section offset=\"5\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"A\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"B\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
  }
 ]

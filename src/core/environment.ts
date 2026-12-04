@@ -8,7 +8,7 @@ import {
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
   isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
   builtinMethod, escapeHtml, markSafe, splitKwargs, isString, str, length,
-  MapEntry, JDouble, dbl, isNum, isFloat,
+  MapEntry, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { defaultFilters, POSITIONAL_KWARG_FILTERS } from './filters.ts';
 import { defaultTests } from './tests.ts';
@@ -777,6 +777,7 @@ export class Renderer {
   /** `forCall` is true when the attribute is about to be called, e.g. `list.append(x)`. */
   getAttr(obj: unknown, name: string, forCall = false): unknown {
     if (isUndefined(obj) || obj === null) return undef(name);
+    if (isJavaBean(obj)) name = beanPropertyName(name);
     if (obj instanceof Map) {
       if (obj.has(name)) return obj.get(name);
     } else if (isDict(obj)) {

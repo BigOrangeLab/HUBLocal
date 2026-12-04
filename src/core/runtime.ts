@@ -182,6 +182,24 @@ export const TO_STRING: unique symbol = Symbol('hublocal.toString');
 /** The Java class name such an object has, for pprint ("(Name: toString)"). */
 export const JAVA_TYPE: unique symbol = Symbol('hublocal.javaType');
 
+/**
+ * Marks an object standing for a Java bean. As in Jinjava's bean resolver, a
+ * property name with an underscore is read in camelCase (`company_name` is
+ * `companyName`), using Guava's LOWER_UNDERSCORE to LOWER_CAMEL conversion.
+ */
+export const JAVA_BEAN: unique symbol = Symbol('hublocal.javaBean');
+
+export function isJavaBean(v: unknown): boolean {
+  return !!v && typeof v === 'object' && (v as { [JAVA_BEAN]?: unknown })[JAVA_BEAN] === true;
+}
+
+/** Guava's CaseFormat.LOWER_UNDERSCORE.to(LOWER_CAMEL, name), as Jinjava applies it to bean properties. */
+export function beanPropertyName(name: string): string {
+  if (!name.includes('_')) return name;
+  const [first, ...rest] = name.split('_');
+  return first.toLowerCase() + rest.map((w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '')).join('');
+}
+
 /** The JAVA_TYPE an object declares, if any. */
 export function javaTypeOf(v: unknown): string | undefined {
   const t = v && typeof v === 'object' ? (v as { [JAVA_TYPE]?: unknown })[JAVA_TYPE] : undefined;
@@ -517,6 +535,8 @@ export function contains(container: unknown, item: unknown): boolean {
 
 /** Python-style methods available on built-in values (list.append, dict.items, ...). */
 export function builtinMethod(obj: unknown, name: string): Callable | undefined {
+  // A Java bean has its own methods, not a dict's (keys(), items(), ...).
+  if (isJavaBean(obj)) return undefined;
   if (Array.isArray(obj)) {
     const list = obj;
     switch (name) {

@@ -4,7 +4,7 @@
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
@@ -165,4 +165,108 @@ test('hublocal serve: listens, prints its URL and renders with --site', async ()
   } finally {
     child.kill();
   }
+});
+
+describe('serve: what it refuses', () => {
+  const d2 = mkdtempSync(join(tmpdir(), 'hublocal-serve2-'));
+  const out = mkdtempSync(join(tmpdir(), 'hublocal-outside-'));
+  const w2 = (p: string, s: string) => { mkdirSync(join(d2, p, '..'), { recursive: true }); writeFileSync(join(d2, p), s); };
+  let dev2: DevServer;
+  let base2: string;
+  let routes: Record<string, string> = { '/about/': 'templates/raw.html' };
+  const req2 = (path: string, opts: { method?: string; host?: string } = {}): Promise<{ status: number; body: string }> =>
+    new Promise((done, fail) => {
+      const r = request(`${base2}${path}`, { method: opts.method ?? 'GET', headers: opts.host ? { host: opts.host } : {} }, (res) => {
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => { body += c; });
+        res.on('end', () => done({ status: res.statusCode ?? 0, body }));
+      });
+      r.on('error', fail);
+      r.end();
+    });
+  before(async () => {
+    w2('.env', 'SECRET=1');
+    w2('.git/config', '[core]');
+    w2('hublocal.sqlite', 'db');
+    w2('private.json', '{}');
+    w2('templates/about.html', 'template');
+    w2('templates/raw.html', 'routed raw');
+    w2('about', 'raw file');
+    w2('noperm.css', 'x');
+    chmodSync(join(d2, 'noperm.css'), 0);
+    writeFileSync(join(out, 'secret.txt'), 'outside');
+    symlinkSync(out, join(d2, 'link'));
+    dev2 = createDevServer({ root: d2, routes: () => routes, reload: false, privateFiles: [join(d2, 'private.json')] });
+    await new Promise<void>((done) => dev2.server.listen(0, '127.0.0.1', () => done()));
+    base2 = `http://127.0.0.1:${(dev2.server.address() as AddressInfo).port}`;
+  });
+  after(async () => {
+    await dev2.close();
+    rmSync(d2, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  });
+  test('dotfiles, databases and private files', async () => {
+    for (const p of ['/.env', '/.git/config', '/__hublocal/render/.env', '/hublocal.sqlite', '/private.json']) {
+      assert.equal((await req2(p)).status, 404, p);
+    }
+  });
+  test('symlinks that lead outside the root', async () => {
+    assert.equal((await req2('/link/secret.txt')).status, 404);
+  });
+  test('host names other than localhost and IP addresses (DNS rebinding)', async () => {
+    assert.equal((await req2('/templates/about.html', { host: 'evil.example' })).status, 403);
+    assert.equal((await req2('/templates/about.html', { host: 'localhost:1234' })).status, 200);
+    assert.equal((await req2('/templates/about.html', { host: '[::1]:1234' })).status, 200);
+  });
+  test('an unreadable file is an error page, not a crash', { skip: process.getuid?.() === 0 }, async () => {
+    assert.equal((await req2('/noperm.css')).status, 500);
+    assert.equal((await req2('/templates/about.html')).status, 200);
+  });
+  test('templates come before raw files; routes are read on each request and ignore a trailing slash', async () => {
+    assert.equal((await req2('/about')).body, 'routed raw');
+    routes = {};
+    assert.equal((await req2('/about')).body, 'template');
+  });
+  test('HEAD on the event stream ends', async () => {
+    assert.equal((await req2('/__hublocal/events', { method: 'HEAD' })).status, 200);
+  });
+});
+
+test('serve reloads after an outside file is replaced by a rename', async () => {
+  const d3 = mkdtempSync(join(tmpdir(), 'hublocal-serve3-'));
+  const outside = mkdtempSync(join(tmpdir(), 'hublocal-watch-'));
+  const f = join(outside, 'site.json');
+  writeFileSync(f, '{}');
+  const dev3 = createDevServer({ root: d3, watchFiles: [f] });
+  let count = 0;
+  const realNotify = dev3.notify;
+  // Count reloads by listening on the event stream.
+  await new Promise<void>((done) => dev3.server.listen(0, '127.0.0.1', () => done()));
+  const port = (dev3.server.address() as AddressInfo).port;
+  const stream = request(`http://127.0.0.1:${port}/__hublocal/events`, (res) => {
+    res.setEncoding('utf8');
+    res.on('data', (c: string) => { count += (c.match(/data: reload/g) ?? []).length; });
+  });
+  stream.on('error', () => {});
+  stream.end();
+  try {
+    await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 2; i++) {
+      writeFileSync(join(outside, 'tmp'), `{"n":${i}}`);
+      renameSync(join(outside, 'tmp'), f);
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    assert.ok(count >= 2, `got ${count} reloads`);
+    assert.equal(typeof realNotify, 'function');
+  } finally {
+    stream.destroy();
+    await dev3.close();
+    rmSync(d3, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('checkRoutes drops trailing slashes from paths', () => {
+  assert.deepEqual(checkRoutes({ '/about/': 'a.html', '/': 'h.html' }), { '/about': 'a.html', '/': 'h.html' });
 });

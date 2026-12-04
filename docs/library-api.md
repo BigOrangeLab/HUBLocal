@@ -222,6 +222,13 @@ dev.server.listen(3000, '127.0.0.1');
 // dev.notify() reloads open pages; await dev.close() stops watching and closes the server.
 ```
 
+`routes` and `context` can be functions, read again on every request. Other
+options: `site` (a function returning the site config for each request),
+`watchFiles` (files outside `root` that reload pages when they change),
+`privateFiles` (files never to serve, such as the database), `allowedHosts`
+(host names to answer to besides `localhost` and IP addresses), and
+`reload`/`overlay` (both default to `true`).
+
 ## HubDB from code
 
 ```ts

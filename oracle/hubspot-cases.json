@@ -1836,5 +1836,178 @@
   "name": "hs_datetimeformat_long_year",
   "template": "[{{ -8640000000000000|datetimeformat('%Y-%m-%d') }}|{{ -62198755200000|datetimeformat('%Y-%m-%d %G') }}]",
   "context": {}
+ },
+ {
+  "name": "hs_load_translations_not_locales_folder",
+  "template": "[{% set t = load_translations(\"./_fx/hl_locales\", \"en\") %}{{ t }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_not_locales_folder_default",
+  "template": "[{% set t = load_translations(\"./_fx/hl_locales\", \"fr\", \"en\") %}{{ t }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_not_locales_folder_fallback",
+  "template": "[{% set t = load_translations(\"./_fx/hl_locales\", \"de\", \"en\") %}{{ t }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_not_locales_no_language",
+  "template": "[{% set t = load_translations(\"./_fx/hl_locales\") %}{{ t }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_missing_folder",
+  "template": "[{% set t = load_translations(\"./_fx/nope\", \"en\") %}{{ t }}|{{ t is defined }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_json_file",
+  "template": "[{% set t = load_translations(\"./_fx/hl_locales/en.json\") %}{{ t }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_root_path_not_locales",
+  "template": "[{% set t = load_translations(\"hublocal-conformance/cases/_fx/hl_locales\", \"fr\") %}{{ t }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_not_locales_attrs",
+  "template": "[{% set t = load_translations(\"./_fx/hl_locales\", \"fr\", \"en\") %}{{ t.greeting }}|{{ t.greeting.message }}|{{ t.bye }}|{{ type(t) }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_no_default",
+  "template": "[{{ load_translations(\"../_locales\", \"en\") }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_root_path_no_default",
+  "template": "[{{ load_translations(\"hublocal-conformance/cases/_fx/hl_theme/_locales\", \"en\") }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_no_language",
+  "template": "[{{ load_translations(\"../_locales\") }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_message",
+  "template": "[{% set t = load_translations(\"../_locales\", \"fr\", \"en\") %}{{ t.greeting }}|{{ t[\"greeting\"] }}|{{ t.greeting.message }}|{{ type(t) }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_length",
+  "template": "[{% set t = load_translations(\"../_locales\", \"fr\", \"en\") %}{{ t|length }}|{{ t is mapping }}|{{ t.bye }}|{{ t.nested }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_fallback_language",
+  "template": "[{% set t = load_translations(\"../_locales\", \"de\", \"en\") %}{{ t.greeting }}|{{ t.greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_same_default",
+  "template": "[{% set t = load_translations(\"../_locales\", \"en\", \"en\") %}{{ t.greeting }}|{{ t.greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_region_fallback",
+  "template": "[{% set t = load_translations(\"../_locales\", \"fr-ca\", \"en\") %}{{ t.greeting }}|{{ t.greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_upper_case",
+  "template": "[{% set t = load_translations(\"../_locales\", \"FR\", \"en\") %}{{ t.greeting }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_missing_path",
+  "template": "[{% set t = load_translations(\"../nope\", \"fr\", \"en\") %}{{ t }}|{{ type(t) }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_merge",
+  "template": "[{% set t = load_translations(\"../_locales\", \"fr\", \"en\") %}{% for k in t %}{{ k }};{% endfor %}|{{ t.items()|list|length }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_placeholders",
+  "template": "[{% set t = load_translations(\"../_locales\", \"en\", \"en\") %}{{ t.greeting }}|{{ t.greeting.description }}|{{ t.greeting.placeholders }}|{{ t|length }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_no_message",
+  "template": "[{% set t = load_translations(\"../_locales\", \"en\", \"en\") %}{{ t.nomsg }}|{{ t.bye.message }}|{{ type(t.greeting) }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_merge_missing_key",
+  "template": "[{% set t = load_translations(\"../_locales\", \"fr\", \"en\") %}{{ t.bye }}|{{ t|length }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_absolute_path",
+  "template": "[{% set t = load_translations(\"/hublocal-conformance/cases/_fx/hl_theme/_locales\", \"fr\", \"en\") %}{{ t.greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_bare_path_not_locales",
+  "template": "[{% set t = load_translations(\"_fx/hl_locales\", \"fr\", \"en\") %}{{ t.greeting.message }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_parent_path_not_locales",
+  "template": "[{% set t = load_translations(\"../cases/_fx/hl_locales\", \"fr\", \"en\") %}{{ t.greeting.message }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_absolute_not_locales",
+  "template": "[{% set t = load_translations(\"/hublocal-conformance/cases/_fx/hl_locales\", \"fr\", \"en\") %}{{ t.greeting.message }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_dot_path_not_locales",
+  "template": "[{% set t = load_translations(\"./_fx/hl_locales\", \"fr\", \"en\") %}{{ t.greeting.message }}|{{ type(t) }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_outside_theme",
+  "template": "[{{ load_translations(\"./_fx/_locales\", \"en\", \"en\").greeting.message }}|{{ load_translations(\"_fx/_locales\", \"en\", \"en\").greeting.message }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_load_translations_other_folder_name",
+  "template": "[{{ load_translations(\"../langs\", \"en\", \"en\").greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_up_two",
+  "template": "[{{ load_translations(\"../../_locales\", \"en\", \"en\").greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_default_missing",
+  "template": "[{{ load_translations(\"../_locales\", \"en\", \"fr\").greeting.message }}|{{ load_translations(\"../_locales\", \"xx\", \"zz\") }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
  }
 ]

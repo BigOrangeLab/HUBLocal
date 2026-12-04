@@ -21,6 +21,7 @@ import { registerPageHelpers } from './page-helpers.ts';
 import { registerSanitize } from './sanitize.ts';
 import { registerGeo } from './geo.ts';
 import { registerWidgets } from './widgets.ts';
+import { registerTranslations } from './translations.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -57,6 +58,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerSanitize(env);
   registerGeo(env);
   registerWidgets(env);
+  registerTranslations(env);
   registerTheme(env, { themeSettings: opts.themeSettings });
   registerSite(env, opts.site, { locale: opts.locale });
   registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });

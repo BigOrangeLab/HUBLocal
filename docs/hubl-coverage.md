@@ -151,7 +151,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `hubdb_table_row` | yes |
 | `hubdb_table_rows` | yes |
 | `include_default_custom_css` | yes (preview values) |
-| `load_translations` | #51 |
+| `load_translations` | yes |
 | `locale_name` | yes |
 | `menu` | yes |
 | `module_asset_url` | yes (preview values) |

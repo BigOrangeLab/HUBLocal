@@ -1,0 +1,1 @@
+{"greeting": {"message": "Hello (theme dir)", "description": "A greeting", "placeholders": {"name": {"content": "$1"}}}, "nomsg": {"description": "no message"}, "bye": {"message": "Bye"}}

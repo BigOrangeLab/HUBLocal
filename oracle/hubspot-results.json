@@ -2888,5 +2888,73 @@
  {
   "name": "geo_distance_filter_huge",
   "output": "[NaN]"
+ },
+ {
+  "name": "widget_rich_text",
+  "output": "<span id=\"hs_cos_wrapper_rt\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><p>Hi <b>there</b></p></span>"
+ },
+ {
+  "name": "widget_text_raw_html",
+  "output": "<span id=\"hs_cos_wrapper_t1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">Plain</span>|<span id=\"hs_cos_wrapper_rh\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_raw_html\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"raw_html\"><i>r</i></span>"
+ },
+ {
+  "name": "widget_headers",
+  "output": "<span id=\"hs_cos_wrapper_h\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><h2>Head</h2></span>|<span id=\"hs_cos_wrapper_sh\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"section_header\"><div class=\"page-header section-header\"><h3>SH</h3><p class=\"secondary-header\"><span id=\"hs_cos_wrapper_subheader\" class=\"section-subheader\">Sub</span></p></div></span>"
+ },
+ {
+  "name": "widget_image",
+  "output": "<span id=\"hs_cos_wrapper_im\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"width:10px;border-width:0px;border:0px;\" width=\"10\" alt=\"A\" title=\"A\"></span>"
+ },
+ {
+  "name": "widget_linked_image",
+  "output": "<span id=\"hs_cos_wrapper_li\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><a href=\"https://e.com\" target=\"_blank\" id=\"hs-link-li\" rel=\"noopener\" style=\"border-width:0px;border:0px;\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"border-width:0px;border:0px;\" alt=\"A\" title=\"A\"></a></span>"
+ },
+ {
+  "name": "widget_boolean_export",
+  "output": "[true]"
+ },
+ {
+  "name": "widget_choice_color",
+  "output": "<span id=\"hs_cos_wrapper_ch\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_choice\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"choice\">b</span>|<span id=\"hs_cos_wrapper_co\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_color\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"color\">#ff0000</span>"
+ },
+ {
+  "name": "widget_no_wrapper_and_empty",
+  "output": "<p>x</p>|v|<span id=\"hs_cos_wrapper_t2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\"></span>|<span id=\"hs_cos_wrapper_h\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><h1>H</h1></span>|<span id=\"hs_cos_wrapper_r2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"></span>"
+ },
+ {
+  "name": "widget_export_keys",
+  "output": "[<p>x</p>|v|https://e.com/a.png|4|content_editable_values,export_to_template_context,html,parent_widget_container|content_editable_values,export_to_template_context,parent_widget_container,value|content_editable_values,export_to_template_context,parent_widget_container,src]"
+ },
+ {
+  "name": "widget_image_defaults",
+  "output": "<span id=\"hs_cos_wrapper_i1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"border-width:0px;border:0px;\" alt=\"\" title=\"\"></span>|<span id=\"hs_cos_wrapper_i2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"width:10px;border-width:0px;border:0px;\" width=\"10\" alt=\"A\" title=\"A\"></span>|<span id=\"hs_cos_wrapper_i3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"></span>"
+ },
+ {
+  "name": "widget_linked_image_forms",
+  "output": "<span id=\"hs_cos_wrapper_l1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><a href=\"https://e.com\" id=\"hs-link-l1\" style=\"border-width:0px;border:0px;\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"border-width:0px;border:0px;\" alt=\"\" title=\"\"></a></span>|<span id=\"hs_cos_wrapper_l2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"border-width:0px;border:0px;\" alt=\"\" title=\"\"></span>|<span id=\"hs_cos_wrapper_l3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><a href=\"https://e.com\" target=\"_self\" id=\"hs-link-l3\" style=\"border-width:0px;border:0px;\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"width:5px;border-width:0px;border:0px;\" width=\"5\" alt=\"A\" title=\"A\"></a></span>"
+ },
+ {
+  "name": "widget_arg_values",
+  "output": "<span id=\"hs_cos_wrapper_t\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">dyn</span>|<span id=\"hs_cos_wrapper_t2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">v</span>|<span id=\"hs_cos_wrapper_t3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\"><b>&amp;</b></span>|<span id=\"hs_cos_wrapper_t4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">x</span>"
+ },
+ {
+  "name": "widget_more_defaults",
+  "output": "<span id=\"hs_cos_wrapper_b1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>|<span id=\"hs_cos_wrapper_b2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">true</span>|<span id=\"hs_cos_wrapper_c2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_choice\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"choice\"></span>|<span id=\"hs_cos_wrapper_c3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_color\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"color\"></span>|<span id=\"hs_cos_wrapper_s\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"section_header\"><div class=\"page-header section-header\"><h1>H</h1></div></span>|<span id=\"hs_cos_wrapper_h2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><h4>x</h4></span>"
+ },
+ {
+  "name": "widget_export_values",
+  "output": "[[value]||true|null]"
+ },
+ {
+  "name": "widget_text_entities",
+  "output": "<span id=\"hs_cos_wrapper_t\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">a &amp; b © &amp; c &amp; <i>x</i></span>|<span id=\"hs_cos_wrapper_h\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><div>x</div></span>|<span id=\"hs_cos_wrapper_s\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"section_header\"><div class=\"page-header section-header\"><h1>H</h1></div></span>"
+ },
+ {
+  "name": "widget_no_name",
+  "output": "[<span id=\"hs_cos_wrapper_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">noname</span>]"
+ },
+ {
+  "name": "widget_image_escaping",
+  "output": "<span id=\"hs_cos_wrapper_i\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"width:12px;border-width:0px;border:0px;\" width=\"12\" alt=\"A &quot;q&quot; &amp; <\" title=\"A &quot;q&quot; &amp; <\"></span>|<span id=\"hs_cos_wrapper_t\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">single</span>|<span id=\"hs_cos_wrapper_b\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>"
  }
 ]

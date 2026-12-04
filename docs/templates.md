@@ -245,6 +245,34 @@ from the template's layout: see [Drag-and-drop areas](drag-and-drop.md).
 `{% menu "name" site_map_name="default" %}` prints a navigation menu from
 `menus` in the site config: see [Menus](site.md#menus).
 
+HubSpot's built-in widget tags render as they do on a portal, inside HubSpot's
+`<span id="hs_cos_wrapper_NAME" class="hs_cos_wrapper ...">` wrapper:
+
+| Tag | Renders |
+|---|---|
+| `{% text "n" value="..." %}` | The value, with entities decoded and `&` escaped (tags are kept). |
+| `{% rich_text "n" html="..." %}`, `{% raw_html "n" value="..." %}` | The HTML as given. |
+| `{% header "n" value="..." header_tag="h2" %}` | `<h2>...</h2>`; `h1` by default, and any tag name works. |
+| `{% section_header "n" header=... subheader=... heading_level="h2" %}` | HubSpot's `page-header` markup; the level must be `h1` to `h6` (else `h1`). |
+| `{% image "n" src=... alt=... width=... %}` | An `<img class="hs-image-widget ">`, with `alt` as the title too; `height` is ignored. Nothing without `src`. |
+| `{% linked_image "n" src=... link=... target=... %}` | The same image in an `<a id="hs-link-n">`, with `rel="noopener"` for `target="_blank"`; just the image without `link`. |
+| `{% boolean %}`, `{% choice %}`, `{% color "n" color=... %}` | The value as text (`true`/`false` for a boolean). |
+
+Arguments are separated by commas or spaces. A quoted value can hold HubL
+(`value="{{ name }}"`), but an unquoted word is literal text: `value=name` is
+the text `name`. `no_wrapper=True` drops the wrapper. With
+`export_to_template_context=True` nothing renders; the arguments go to
+`widget_data.n`, with HubSpot's `content_editable_values` (the argument names)
+and `parent_widget_container` (`none`).
+
+Tags HubSpot renders from portal data or its own assets (`form`, `cta`, `icon`,
+`logo`, `video_player`, `google_search`, `social`, `follow_me`,
+`email_simple_subscription`, `gallery`, `page_footer`, `post_filter`,
+`post_listing`, `blog_subscribe`, `blog_comments`, `blog_social_sharing`,
+`language_switcher`, `password_prompt`) render the same wrapper around a
+`<div class="hublocal-placeholder" data-tag="form">` placeholder, with a
+warning. The `{% widget_block %}` form of these tags isn't supported yet.
+
 ### Page assets
 
 `require_css`, `require_js` and modules collect CSS and JavaScript for the

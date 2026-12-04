@@ -65,7 +65,8 @@ const ENTITIES: Record<string, string> = {
   deg: '°', plusmn: '±', times: '×', divide: '÷', iexcl: '¡', iquest: '¿', shy: '­',
 };
 
-function decode(s: string): string {
+/** Decode HTML character references (a common subset of the named ones). */
+export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e: string) => {
     if (e[0] !== '#') return ENTITIES[e] ?? m;
     const cp = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
@@ -197,7 +198,7 @@ function tokenize(html: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
   let text = '';
-  const flush = () => { if (text) { tokens.push({ kind: 'text', text: decode(text) }); text = ''; } };
+  const flush = () => { if (text) { tokens.push({ kind: 'text', text: decodeEntities(text) }); text = ''; } };
   const lower = html.toLowerCase();
   const attrRe = /[\s/]*(=?[^\s"'>/=]+|=)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
   while (i < html.length) {
@@ -229,7 +230,7 @@ function tokenize(html: string): Token[] {
       if (!a || a.index !== j || html[j] === '>') break;
       j = attrRe.lastIndex;
       const value = a[2] ?? a[3] ?? a[4];
-      attrs.push([a[1].toLowerCase(), value === undefined ? a[1].toLowerCase() : decode(value)]);
+      attrs.push([a[1].toLowerCase(), value === undefined ? a[1].toLowerCase() : decodeEntities(value)]);
     }
     const gt = html.indexOf('>', j);
     if (gt < 0) break; // a tag cut off by the end of the input is dropped, as browsers do
@@ -241,7 +242,7 @@ function tokenize(html: string): Token[] {
     if (RAW_DROP.has(name) || RAW_TEXT.has(name)) {
       const close = lower.indexOf(`</${name}`, i);
       const body = html.slice(i, close < 0 ? html.length : close);
-      if (RAW_TEXT.has(name) && body) tokens.push({ kind: 'text', text: name === 'textarea' ? decode(body) : body });
+      if (RAW_TEXT.has(name) && body) tokens.push({ kind: 'text', text: name === 'textarea' ? decodeEntities(body) : body });
       tokens.push({ kind: 'end', name });
       const gt2 = close < 0 ? -1 : html.indexOf('>', close);
       i = gt2 < 0 ? html.length : gt2 + 1;

@@ -1207,5 +1207,22 @@
   "name": "hf_color_variant_edge",
   "template": "[{{ color_variant('1#23456', 1) }}][{{ color_variant('##123456', 1) }}][{{ color_variant('#123456', '1e2') }}][{{ color_variant('#123456', '0x10') }}][{{ color_variant(123456, 1) }}][{{ color_variant('#123456', ' 5 ') }}][{{ color_variant('#123456', '1.5') }}][{{ color_variant('#123456', '+5') }}][{{ color_variant('#123456', '-5') }}][{{ color_variant('#123456', '5.') }}][{{ color_variant('#123456', 4/2) }}]",
   "context": {}
+ },
+ {
+  "name": "theme_values",
+  "dir": "_fx/hl_theme/templates",
+  "template": "[{{ theme }}]\n[{{ theme.colors.primary.color }}|{{ theme.colors.primary.opacity }}|{{ theme.colors.accent }}|{{ theme.colors.none }}]\n[{{ theme.typography.base }}]\n[{{ theme.typography.base.css }}]\n[{{ theme.max_width }}|{{ theme.rounded }}|{{ theme.layout }}]\n[{{ theme.spacing }}]\n[{{ theme.spacing.css }}]\n[{{ type(theme) }}|{{ type(theme.max_width) }}|{{ theme|length }}]",
+  "context": {}
+ },
+ {
+  "name": "theme_values_more",
+  "dir": "_fx/hl_theme/templates",
+  "template": "[{{ theme.colors }}]\n[{{ theme.colors.half }}]\n[{{ theme.typography.plain }}]\n[{{ theme.typography.heading }}]\n[{{ theme.flat }}|{{ theme.count }}|{{ type(theme.count) }}|{{ theme.pick }}|{{ type(theme.pick) }}]\n[{{ theme.gap }}]\n[{{ theme.layout_group }}|{{ theme.layout_group.deep }}|{{ theme.layout_group.deep.on }}]\n[{{ theme.keys() }}][{{ theme.items()|length }}][{% for k in theme %}{{ k }},{% endfor %}][{{ theme.nope }}|{{ theme['max_width'] }}]\n[{% set t = theme %}{{ t.max_width }}]\n[{% include '../partial.html' %}]",
+  "context": {}
+ },
+ {
+  "name": "theme_outside",
+  "template": "[{{ theme }}|{{ type(theme) }}|{{ theme.tagline }}|{{ theme|length }}]",
+  "context": {}
  }
 ]

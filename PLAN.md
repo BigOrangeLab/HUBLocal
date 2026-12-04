@@ -64,7 +64,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
 3. **Themes.**
    - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS and `module_block` (done).
    - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
-   - Partials, `theme` settings from `fields.json`.
+   - Partials; `theme` settings from `fields.json` (done, checked on a portal).
    - Dev server with file watching, live reload and an error overlay.
 4. **HubDB.** Largely done.
    - SQLite store and the query language, including SELECT/MULTISELECT, foreign IDs and geo_distance.

@@ -39,6 +39,8 @@ hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit
 - `--locale` and `--currency`: set them to the portal's settings, and
   `--timezone` (such as `America/New_York`) for CRM dates. HubSpot formats
   numbers and dates, and parses `|int`/`|float`, in the portal's language.
+- `theme` holds the theme's `fields.json` defaults when `--root` contains the
+  folder with `theme.json`. Try other settings with `--theme-settings file.json`.
 - Warnings go to stderr with `template:line`. The output is what HubSpot would
   show. A warning means "HubSpot would do this too, but you probably didn't mean
   it". Read them; don't just look at the HTML.

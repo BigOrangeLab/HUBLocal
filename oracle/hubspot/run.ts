@@ -20,7 +20,7 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,7 +30,8 @@ const run = promisify(execFile);
 const dir = dirname(fileURLToPath(import.meta.url));
 const oracleDir = join(dir, '..');
 
-type Case = { name: string; template: string; context: Record<string, unknown> };
+/** `dir` puts the case template in a folder under cases/ (such as _fx/hl_theme/templates, inside a theme). */
+type Case = { name: string; template: string; context: Record<string, unknown>; dir?: string };
 type Result = { name: string; output: string | null; blankPage?: boolean; error?: string };
 
 const { values: opts } = parseArgs({
@@ -74,6 +75,8 @@ function hubl(v: unknown): string {
 
 /** Template paths can't contain every character a case name might. */
 const fileName = (name: string) => `${name.replace(/[^A-Za-z0-9_-]/g, '_')}.html`;
+/** A case's path under cases/. */
+const casePath = (c: Case) => (c.dir ? `${c.dir.replace(/^\/+|\/+$/g, '')}/` : '') + fileName(c.name);
 
 function probe(c: Case): string {
   // {{FOLDER}} in a template is the portal folder holding the cases, for absolute include paths.
@@ -111,7 +114,7 @@ async function getHublet(): Promise<string> {
 }
 
 async function render(c: Case, hublet: string): Promise<Result> {
-  const path = `${folder}/cases/${fileName(c.name)}`;
+  const path = `${folder}/cases/${casePath(c)}`;
   try {
     const tpl = await hsApi(`/designmanager/v1/templates/by-path/${encodeURI(path)}`);
     const portal = tpl.portalId;
@@ -140,9 +143,12 @@ async function main() {
   if (!opts['skip-upload']) {
     const tmp = mkdtempSync(join(tmpdir(), 'hublocal-hs-'));
     try {
-      for (const c of cases) writeFileSync(join(tmp, fileName(c.name)), probe(c));
       // Partials that include cases use, uploaded to cases/_fx/.
       cpSync(join(dir, 'fixtures'), join(tmp, '_fx'), { recursive: true });
+      for (const c of cases) {
+        mkdirSync(dirname(join(tmp, casePath(c))), { recursive: true });
+        writeFileSync(join(tmp, casePath(c)), probe(c));
+      }
       console.error(`Uploading ${cases.length} templates to ${folder}/cases on ${account}...`);
       await run('hs', ['cms', 'upload', tmp, `${folder}/cases`, '-a', account], { maxBuffer: 64 * 1024 * 1024 });
     } finally {

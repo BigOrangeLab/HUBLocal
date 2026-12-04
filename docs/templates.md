@@ -288,6 +288,40 @@ assets. HubSpot also serves `module.css` and `module.js` from its CDN on a live
 page; this is how a template preview shows them. Use
 `require_css(get_asset_url("../css/main.css"))` for a theme's own files.
 
+### Theme settings (`theme`)
+
+In a template inside a theme (the nearest folder above the page template
+with a `theme.json`, within `--root`), `theme` holds the values of the
+theme's `fields.json`: the defaults, with any theme settings you pass laid
+over them (`--theme-settings settings.json`, or `themeSettings` in the library).
+On HubSpot they come from the theme editor. Templates the page includes see the
+same values. Outside a theme, `theme` is `{}`.
+
+```hubl
+<body style="max-width: {{ theme.max_width }}px; color: {{ theme.colors.primary.css }}">
+```
+
+What it holds, as on HubSpot:
+
+- Groups are dicts of their fields. Printing `theme` or a group
+  (`{{ theme.colors }}`) shows only the keys with empty values
+  (`{accent=, primary=}`), so read a field to get its value.
+- A field with no default is none. Color and font fields are the exception:
+  they always have a value, whose parts are none and whose `css` is empty.
+- A color has `color`, `opacity`, `rgba`, `rgb`, `hex` and `css`. `css` is
+  the color, or `rgba(r, g, b, N%)` below full opacity.
+- A font has `styles` (adding `font-family` with the fallback, `font-style`,
+  `text-decoration` and the weight from the variant), `style` (those styles as
+  CSS) and `css` (color, size, then family and weight). `line_height`,
+  `letter_spacing` and `casing` are passed through but not checked.
+- A spacing field adds `css`: padding, then margin, each top, right, bottom,
+  left, one declaration per line.
+- HubSpot doesn't allow `text` fields, or a field named `body`, in a theme's
+  `fields.json` (upload fails).
+
+`|tojson` on `theme` shows every value locally. On HubSpot it shows only the
+values the template has already read.
+
 ## Global functions
 
 As in Jinjava, these are found only when called: a bare `type` or `range` is an ordinary variable, undefined unless you set it.

@@ -83,6 +83,15 @@ export class Scope {
   }
 }
 
+/**
+ * A global worked out when a template first uses it, once per render, such
+ * as a value that depends on which page is rendering. See Environment.addLazyGlobal.
+ */
+export class LazyGlobal {
+  readonly compute: (ctx: RenderContext) => unknown;
+  constructor(compute: (ctx: RenderContext) => unknown) { this.compute = compute; }
+}
+
 /** Per-render state shared across included/extended templates. */
 export class RenderContext {
   readonly env: Environment;
@@ -90,8 +99,12 @@ export class RenderContext {
   /** Free-form storage for extensions (e.g. collected require_css calls). */
   readonly extras = new Map<string, unknown>();
   blocks = new Map<string, Array<{ node: Extract<Node, { type: 'Block' }>; template: string }>>();
+  /** The template being rendered: the page, whatever it includes or extends. */
+  readonly page: string;
+  /** The template being run right now (an include, a parent template, ...). */
   template: string;
   scope: Scope;
+  private readonly lazy = new Map<string, unknown>();
   autoescape: boolean;
   depth = 0;
   line = 0;
@@ -101,6 +114,7 @@ export class RenderContext {
 
   constructor(env: Environment, template: string, scope: Scope) {
     this.env = env;
+    this.page = template;
     this.template = template;
     this.scope = scope;
     this.autoescape = !!env.options.autoescape;
@@ -122,6 +136,10 @@ export class RenderContext {
     if (r.found) return r.value;
     if (Object.prototype.hasOwnProperty.call(this.env.globals, name)) {
       const g = this.env.globals[name];
+      if (g instanceof LazyGlobal) {
+        if (!this.lazy.has(name)) this.lazy.set(name, g.compute(this));
+        return this.lazy.get(name);
+      }
       if (callee || typeof g !== 'function') return g;
     }
     return undef(name);
@@ -925,6 +943,8 @@ export class Environment {
   addFilter(name: string, f: Filter): this { this.filters.set(name, f); return this; }
   addTest(name: string, t: Test): this { this.tests.set(name, t); return this; }
   addGlobal(name: string, v: unknown): this { this.globals[name] = v; return this; }
+  /** A global computed from the render context the first time a render uses it. */
+  addLazyGlobal(name: string, compute: (ctx: RenderContext) => unknown): this { this.globals[name] = new LazyGlobal(compute); return this; }
   addFinisher(fn: (output: string, ctx: RenderContext) => string): this { this.finishers.push(fn); return this; }
   addTag(name: string, tag: ExtensionTag): this { this.tags.set(name, tag); this.cache.clear(); return this; }
 

@@ -14,6 +14,7 @@ renders the same cases on a real portal and records what it produced.
 | `fixtures/` | Partials the include cases use, and test modules (`*.module/`) for the module cases, uploaded to `<folder>/cases/_fx/`. |
 | `hubdb/` | Snapshots (HubDB v3 API JSON) of the tables the HubDB cases read; `compare.ts` loads them into SQLite. |
 | `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. |
+| `crm.json` | CRM snapshot (the `crm import` format) for the `crm_*` cases: only HubSpot's sample records (the HubSpot company and its two sample contacts) and one deal, with property definitions trimmed to name, label and type except for those the cases read. Every definition is kept, because their number decides the HashMap order of `crm_property_definitions`. |
 | `known-differences.json` | Accepted differences, each with its reason. |
 
 ## Comparing (no portal needed)
@@ -41,7 +42,11 @@ uploads one page template per case to the folder named in `portal.json`.
    (`foreignTableId`, and the `tags` values), and create that table too. Snapshot
    both tables into `hubdb/` with `GET /cms/v3/hubdb/tables/<id>` and `/rows`.
    Remove account details (`portalId`, user ids) before committing them.
-3. Render:
+3. The `crm_*` cases read HubSpot's sample CRM records (a new portal has them:
+   the HubSpot company and two "(Sample Contact)" contacts), by id. On another
+   portal, change the ids in those cases, and refresh `crm.json` with
+   `hublocal crm pull contact company deal --out` (then trim it the same way).
+4. Render:
 
    ```console
    npm run oracle:hubspot:run -- -a <account>               # every case

@@ -8,14 +8,21 @@
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
 //   hublocal hubdb query <table> [query] [--db FILE]
 //   hublocal hubdb pull <table>|--all [--db FILE] [--draft] [--account NAME]
+//   hublocal crm list [--db FILE]
+//   hublocal crm import <file.json> [--db FILE] [--replace]
+//   hublocal crm query <type> [query] [--db FILE]
+//   hublocal crm pull [type ...] [--db FILE] [--account NAME] [--out FILE]
 
 import { parseArgs } from 'node:util';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { resolve, relative, dirname, basename } from 'node:path';
 import { createHublEnvironment } from '../hubl/index.ts';
 import { SqliteHubDb } from '../providers/hubdb-sqlite.ts';
 import { importJson, importCsv, pullTable, pullAllTables, hsCliApi, tokenApi, type ApiGet } from '../providers/hubdb-import.ts';
 import type { HubDbColumnType } from '../providers/types.ts';
+import { SqliteCrm } from '../providers/crm-sqlite.ts';
+import { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from '../providers/crm-import.ts';
+import { applyCrmQuery, parseCrmQuery } from '../providers/crm-query.ts';
 import { TemplateError } from '../core/errors.ts';
 
 const HELP = `hublocal — render HubL templates locally
@@ -26,11 +33,15 @@ Usage:
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE]...
   hublocal hubdb query <table> [query] [--db FILE]
   hublocal hubdb pull <table>|--all [--db FILE] [--draft] [--account NAME]
+  hublocal crm list [--db FILE]
+  hublocal crm import <file.json> [--db FILE] [--replace]
+  hublocal crm query <type> [query] [--db FILE]
+  hublocal crm pull [type ...] [--db FILE] [--account NAME] [--out FILE]
 
 Options:
   --root DIR      Theme / design-manager root for includes (default: the template's folder).
                   A template path that doesn't exist from here is looked up under --root.
-  --db FILE       SQLite file holding local HubDB data (default: ./hublocal.sqlite)
+  --db FILE       SQLite file holding local HubDB and CRM data (default: ./hublocal.sqlite)
   --context FILE  JSON file with template variables
   --locale TAG    Your portal's language, for number and date formatting (default: en-US)
   --currency CODE Your portal's currency, for format_currency_value (default: USD)
@@ -39,12 +50,16 @@ Options:
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
   --id ID         Table id to use when the file has none (hs hubdb fetch files don't)
   --all           hubdb pull: every table in the account
-  --account NAME  hubdb pull: use this HubSpot CLI account ("hs api"), not a token
+  --account NAME  hubdb pull, crm pull: use this HubSpot CLI account ("hs api"), not a token
+  --out FILE      crm pull: write a snapshot file (for crm import) instead of the database
 
 hubdb import reads HubSpot API responses, the JSON written by "hs hubdb fetch"
 (which has no table or row ids), or CSV.
 hubdb pull keeps HubSpot's ids. It uses HUBSPOT_ACCESS_TOKEN (a service key or
 private app token with the hubdb scope) or, with --account, the HubSpot CLI's login.
+crm pull copies records, property definitions and associations (read-only) for
+the types named (default: ${DEFAULT_CRM_TYPES.join(', ')}). The token needs the
+matching crm.objects.*.read and crm.schemas.*.read scopes.
 `;
 
 const DEFAULT_DB = 'hublocal.sqlite';
@@ -90,6 +105,7 @@ async function main(argv: string[]): Promise<void> {
       replace: { type: 'boolean', default: false },
       type: { type: 'string', multiple: true },
       draft: { type: 'boolean', default: false },
+      out: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -109,7 +125,8 @@ async function main(argv: string[]): Promise<void> {
     if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
     const root = resolve(values.root ?? dirname(file));
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
-    const env = createHublEnvironment({ root, strict: values.strict, locale: values.locale, currency: values.currency, providers: { hubdb } });
+    const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
+    const env = createHublEnvironment({ root, strict: values.strict, locale: values.locale, currency: values.currency, providers: { hubdb, crm } });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
     if (name.startsWith('..')) fail(`template must be inside --root (${root})`);
@@ -184,6 +201,56 @@ async function main(argv: string[]): Promise<void> {
       }
     }
     fail(`unknown hubdb command "${sub ?? ''}"; try list, import, query or pull`);
+  }
+
+  if (cmd === 'crm') {
+    switch (sub) {
+      case 'list': {
+        if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal crm import" or "hublocal crm pull", or pass --db`);
+        const db = new SqliteCrm(dbPath, { readOnly: true });
+        for (const t of db.types()) process.stdout.write(`${t}\t${db.listRecords(t).length} records\t${db.properties(t).length} properties\n`);
+        return;
+      }
+      case 'import': {
+        const file = rest[0];
+        if (!file) fail('crm import needs a snapshot file');
+        const res = importCrmJson(new SqliteCrm(dbPath), JSON.parse(readFileSync(file, 'utf8')), { replace: values.replace });
+        for (const t of res.types) process.stdout.write(`Imported ${t.records} ${t.type} records (${t.properties} properties) into ${dbPath}\n`);
+        process.stdout.write(`Imported ${res.associations} associations\n`);
+        return;
+      }
+      case 'query': {
+        const [type, query] = rest;
+        if (!type) fail('crm query needs an object type, such as contact');
+        if (!existsSync(dbPath)) fail(`no database at ${dbPath}`);
+        const db = new SqliteCrm(dbPath, { readOnly: true });
+        const records = db.listRecords(type);
+        const defs = new Map(db.properties(type).map((d) => [d.name, d]));
+        const q = parseCrmQuery(query ?? '', (p) => p === 'id' || defs.has(p) || records.some((r) => p in r.properties));
+        for (const w of q.warnings) process.stderr.write(`warning: ${w}\n`);
+        process.stdout.write(JSON.stringify(applyCrmQuery(records, q, defs), null, 2) + '\n');
+        return;
+      }
+      case 'pull': {
+        let get: ApiGet;
+        if (values.account) get = hsCliApi(values.account);
+        else {
+          const token = process.env.HUBSPOT_ACCESS_TOKEN;
+          if (!token) fail('set HUBSPOT_ACCESS_TOKEN to a service key or private app token with CRM read scopes, or pass --account <name> to use the HubSpot CLI\'s login');
+          get = tokenApi(token);
+        }
+        const snap = await fetchCrm(get, rest.length ? rest : DEFAULT_CRM_TYPES, (m) => process.stderr.write(`${m}\n`));
+        if (values.out) {
+          writeFileSync(values.out, JSON.stringify(snap, null, 1) + '\n');
+          process.stdout.write(`Wrote ${values.out}\n`);
+          return;
+        }
+        const res = importCrmJson(new SqliteCrm(dbPath), snap, { replace: true });
+        for (const t of res.types) process.stdout.write(`Pulled ${t.records} ${t.type} records into ${dbPath}\n`);
+        return;
+      }
+    }
+    fail(`unknown crm command "${sub ?? ''}"; try list, import, query or pull`);
   }
 
   fail(`unknown command "${cmd}"; run hublocal --help`);

@@ -7,6 +7,7 @@ import {
   createHublEnvironment, Environment, Template,
   FileSystemLoader, MemoryLoader,
   SqliteHubDb, importJson, importCsv, pullTable, pullAllTables, hsCliApi,
+  SqliteCrm, importCrmJson, fetchCrm,
   TemplateError, TemplateSyntaxError, TemplateNotFoundError,
 } from 'hublocal';
 ```
@@ -34,7 +35,7 @@ functions registered. Options:
 |---|---|---|---|
 | `root` | `string` | none | Theme root; shorthand for `loader: new FileSystemLoader(root)`. |
 | `loader` | `Loader` | none | Custom template loader. Takes precedence over `root`. |
-| `providers` | `{ hubdb?: HubDbProvider }` | `{}` | Data sources for HubL functions. |
+| `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records; see [CRM objects](crm.md). |
 | `strict` | `boolean` | `false` | Throw a `TemplateError` on the first warning. |
 | `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output. HubSpot doesn't do this by default. |
 | `trimBlocks` | `boolean` | `false` | Remove the first newline after a block tag. Jinjava's default is off. |

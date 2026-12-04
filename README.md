@@ -1,6 +1,6 @@
 # **HubL**ocal
 
-Render HubSpot **HubL** templates on your own machine, with **HubDB backed by SQLite**.
+Render HubSpot **HubL** templates on your own machine, with **HubDB and CRM data backed by SQLite**.
 Free software under the [GPL-3.0-or-later](LICENSE).
 
 **HubL**ocal is an independent project. It is not made or endorsed by HubSpot.
@@ -82,6 +82,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Modules](docs/modules.md) | `{% module %}`, `{% module_block %}`, field defaults and how the tag's arguments are read |
 | [Drag-and-drop areas](docs/drag-and-drop.md) | `{% dnd_area %}` and the `dnd_*` tags |
 | [HubDB](docs/hubdb.md) | The SQLite store, query language, column types, import and pull |
+| [CRM objects](docs/crm.md) | `crm_object(s)`, `crm_associations`, property definitions, and `crm pull` |
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
 | [Troubleshooting](docs/troubleshooting.md) | What each warning means, and FAQs |
@@ -109,17 +110,18 @@ Early, but usable for templates that rely on core HubL and HubDB.
 
 | Area | Status |
 |---|---|
-| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (147/153 cases) and a real HubSpot portal (186/195); the rest are documented |
+| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (398/418 cases) and a real HubSpot portal (592/608); the rest are documented |
 | HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values checked against a real portal |
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |
+| CRM objects (`crm_object(s)`, `crm_associations`, property definitions) from SQLite, with `crm pull` and `crm import` | ✅ checked against a real portal |
 | `require_css`/`require_js`, module CSS/JS, `standard_header_includes`/`standard_footer_includes` | ✅ markup and order from a real portal's preview |
 | `get_asset_url` (local paths) | ✅ |
 | HubL globals (`today`, `local_dt`, `menu`, `blog_*`, ...) | 🚧 next |
 | Custom modules (`{% module %}`, `{% module_block %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
 | Dev server with live reload | 🗓 planned |
-| CRM objects, blog posts, menus, forms (local stand-ins) | 🗓 planned |
+| Blog posts, menus, forms (local stand-ins) | 🗓 planned |
 
 ## License
 

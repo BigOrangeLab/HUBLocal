@@ -11,7 +11,7 @@
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import type { Node } from '../core/ast.ts';
-import { isTruthy, toStr } from '../core/runtime.ts';
+import { hashSetOrder, isTruthy, toStr } from '../core/runtime.ts';
 import { argValue, collectAttributes, literalOrText, moduleParams, renderModule, splitModuleArgs } from './modules.ts';
 
 type Ext = Extract<Node, { type: 'Extension' }>;
@@ -58,23 +58,6 @@ interface State {
   ignored: boolean;
   /** Renders nodes in the area's scope (for module_attribute bodies). */
   renderNodes(nodes: Node[]): string;
-}
-
-/**
- * Java's HashSet<String> order (default capacity 16), which HubSpot's class
- * lists come out in. Items that land in the same bucket keep insertion order.
- */
-export function hashSetOrder(items: string[]): string[] {
-  const unique = [...new Set(items)];
-  let cap = 16;
-  while (unique.length > cap * 0.75) cap *= 2;
-  const buckets: string[][] = Array.from({ length: cap }, () => []);
-  for (const s of unique) {
-    let h = 0;
-    for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
-    buckets[(h ^ (h >>> 16)) & (cap - 1)].push(s);
-  }
-  return buckets.flat();
 }
 
 function number(ctx: RenderContext, kind: string, key: string, raw: string | undefined, dflt: number, line: number): number {
@@ -245,3 +228,5 @@ export function registerDnd(env: Environment): void {
     });
   }
 }
+
+export { hashSetOrder };

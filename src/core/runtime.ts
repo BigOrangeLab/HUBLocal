@@ -598,3 +598,22 @@ export function pyFormat(fmt: string, args: unknown[]): string {
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
+
+/**
+ * Java's HashSet<String> order (default capacity 16), which HubSpot's class
+ * lists and CRM records come out in. Items that land in the same bucket keep insertion order.
+ * `size` is how many entries the set held, when `items` is only part of it
+ * (the capacity, and so the order, depends on it).
+ */
+export function hashSetOrder(items: string[], size = 0): string[] {
+  const unique = [...new Set(items)];
+  let cap = 16;
+  while (Math.max(unique.length, size) > cap * 0.75) cap *= 2;
+  const buckets: string[][] = Array.from({ length: cap }, () => []);
+  for (const s of unique) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+    buckets[(h ^ (h >>> 16)) & (cap - 1)].push(s);
+  }
+  return buckets.flat();
+}

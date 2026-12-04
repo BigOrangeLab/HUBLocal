@@ -165,8 +165,8 @@ async function main(argv: string[]): Promise<void> {
     const site = readSite();
     if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined) fail('--hubdb-path needs --hubdb-table');
     if (values['hubdb-table'] !== undefined) {
-      const table = /^\d+$/.test(values['hubdb-table']) ? Number(values['hubdb-table']) : values['hubdb-table'];
-      site.dynamicPage = { table, path: values['hubdb-path'] ?? '' };
+      // As in routes: a table id, or the name (an id wins when both match).
+      site.dynamicPage = { table: values['hubdb-table'], path: values['hubdb-path'] ?? '' };
       if (!hubdb) fail('--hubdb-table needs a database: pass --db, or create hublocal.sqlite');
       try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`--hubdb-table ${values['hubdb-table']}${values['hubdb-path'] ? ` --hubdb-path ${values['hubdb-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
     }
@@ -182,6 +182,7 @@ async function main(argv: string[]): Promise<void> {
 
   if (cmd === 'serve') {
     if (sub) fail(`serve takes no folder; use --root ${sub}`);
+    if (values['hubdb-table'] !== undefined || values['hubdb-path'] !== undefined) fail('--hubdb-table and --hubdb-path are for render; in serve, add "hubdbTable" to a route in --routes');
     const root = resolve(values.root ?? '.');
     if (!existsSync(root)) fail(`no such folder: ${root}`);
     const port = values.port === undefined ? 3000 : Number(values.port);

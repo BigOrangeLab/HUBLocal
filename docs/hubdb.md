@@ -272,20 +272,26 @@ allows child tables, a row whose `hs_child_table_id` names one also gets
 | `dynamic_page_hubdb_table_id` | the page's table id | the same | the same (the parent table) |
 | `dynamic_page_hubdb_row` | none | the row | the child table's row |
 
-Rows are found by `hs_path`, ignoring case, and they look the same as
-`hubdb_table_row` rows. A path with no row is HubSpot's 404 page.
+Rows are found by `hs_path`, and they look the same as `hubdb_table_row`
+rows. A path with no row is HubSpot's 404 page.
 
 Render one page with `hublocal render page.html --hubdb-table events
 --hubdb-path boston` (leave out `--hubdb-path` for the listing page). With
 `hublocal serve`, add `hubdbTable` to a route, as in `{"/events":
 {"template": "templates/event.html", "hubdbTable": "events"}}`; in a site file,
-set `"dynamicPage": {"table": "events", "path": "boston"}`.
+set `"dynamicPage": {"table": "events", "path": "boston"}` (for `render`; the
+flags replace it, and `serve` takes dynamic pages only from routes). A name in
+`variables` replaces these values, as it replaces any global. In `serve`, a
+URL below a dynamic route that has no row is still checked against templates
+and theme files before the 404, so `/events/main.css` can be a file.
 
 In a template preview, where there's no dynamic page, all three variables
 are undefined, as on HubSpot (checked on a portal). The values on a real
 dynamic page come from HubSpot's documentation and haven't been checked
 against a published page yet. Neither has the table id on a child row page,
-or the page title HubSpot takes from `hs_name`, which isn't modelled.
+the page title HubSpot takes from `hs_name` (not modelled), whether `hs_path`
+matches ignoring case (it does here), or `request.path_param_dict` on a
+dynamic page (`{}` here).
 
 ## Not yet supported
 

@@ -166,8 +166,9 @@ export function isTruthy(v: unknown): boolean {
 /** Whole numbers are Java Longs; anything else is a Double, printed as Java prints it (1.5E7). */
 function formatNumber(n: number): string {
   // A whole number is a Java long, printed in full (JS would switch to 1e+21 notation).
-  // A long can't reach 2^63, which is what a saturated 2 ** 70 holds here: print Long.MAX_VALUE.
-  if (Number.isInteger(n)) return Number.isSafeInteger(n) ? String(n) : n >= 2 ** 63 ? '9223372036854775807' : BigInt(n).toString();
+  // A long can't reach 2^63, which is what a saturated 2 ** 70 holds here: print
+  // Long.MAX_VALUE (or MIN_VALUE). Java's long + - * wrap instead; hublocal doesn't.
+  if (Number.isInteger(n)) return Number.isSafeInteger(n) ? String(n) : n >= 2 ** 63 ? '9223372036854775807' : n < -(2 ** 63) ? '-9223372036854775808' : BigInt(n).toString();
   return javaDouble(n);
 }
 

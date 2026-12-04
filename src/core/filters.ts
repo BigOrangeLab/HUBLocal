@@ -123,8 +123,15 @@ function bigDecimalRound(text: string, p: number, method: string): { value: numb
   const frac = m[3] ?? '';
   let u = BigInt((m[1] === '-' ? '-' : '') + ((m[2] + frac) || '0'));
   const scale = frac.length - Number(m[4] ?? 0);
+  // A huge exponent ("1e99999999"|round) would build a number with that many digits.
+  if (p > scale) bounded(p - scale, 'round: the result\'s number of digits');
+  const digits = (u < 0n ? -u : u).toString().length;
   if (p >= scale) u *= 10n ** BigInt(p - scale);
-  else {
+  else if (scale - p > digits + 1) {
+    // Every digit is dropped: the result is 0, or one unit away for ceil and floor.
+    const neg = u < 0n;
+    u = u === 0n ? 0n : method === 'ceil' ? (neg ? 0n : 1n) : method === 'floor' ? (neg ? -1n : 0n) : 0n;
+  } else {
     const d = 10n ** BigInt(scale - p);
     const q = u / d;
     const r = u % d;

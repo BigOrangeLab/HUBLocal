@@ -53,18 +53,20 @@ export interface SiteConfig {
   menus?: Record<string, MenuConfig>;
   /** A HubDB dynamic page: the page's table, and the row path from the URL ("ada", or "parent/child" with child tables). */
   dynamicPage?: DynamicPageConfig;
+  /** follow_me_links(): the portal's social accounts, as a list of dicts. */
+  followMeLinks?: Values[];
 }
 
 const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Mark an object as one of HubSpot's Java objects: type() gives "unknown" for it. */
-function hublObject<T extends Values>(o: T): T {
+export function hublObject<T extends Values>(o: T): T {
   Object.defineProperty(o, HUBL_OBJECT, { value: true, enumerable: false });
   return o;
 }
 
 /** Mark an object as a Java bean as well: snake_case names read the camelCase fields, and it has no dict methods. */
-function javaBean<T extends Values>(o: T, type: string, toString: () => string): T {
+export function javaBean<T extends Values>(o: T, type: string, toString: () => string): T {
   hublObject(o);
   Object.defineProperty(o, JAVA_BEAN, { value: true, enumerable: false });
   Object.defineProperty(o, JAVA_TYPE, { value: type, enumerable: false });
@@ -264,7 +266,7 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
 /** Read a site config: an object, with the documented field types. Problems are thrown as messages. */
 export function checkSiteConfig(v: unknown): SiteConfig {
   if (!isObj(v)) throw new Error('should hold a JSON object, such as {"portalId": 123, "domain": "www.example.com"}');
-  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage'];
+  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage', 'followMeLinks'];
   for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
   if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
   for (const k of ['domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
@@ -274,6 +276,7 @@ export function checkSiteConfig(v: unknown): SiteConfig {
     if (v[k] !== undefined && !isObj(v[k])) throw new Error(`"${k}" should be an object`);
   }
   if (v.menus !== undefined) checkMenus(v.menus);
+  if (v.followMeLinks !== undefined && (!Array.isArray(v.followMeLinks) || !v.followMeLinks.every(isObj))) throw new Error('"followMeLinks" should be a list of objects, such as [{"service": "LinkedIn", "url": "https://www.linkedin.com/company/acme"}]');
   if (v.dynamicPage !== undefined) {
     const d = v.dynamicPage;
     if (!isObj(d) || (typeof d.table !== 'string' && !Number.isInteger(d.table))) throw new Error('"dynamicPage" should be {"table": "team", "path": "ada"}: a HubDB table name or id, and the row\'s path');

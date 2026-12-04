@@ -125,18 +125,18 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `blog_total_post_count` | #34 |
 | `color_contrast` | yes |
 | `color_variant` | yes |
-| `content_by_id` | #50 |
-| `content_by_ids` | #50 |
+| `content_by_id` | yes (`hublocal content`) |
+| `content_by_ids` | yes (`hublocal content`) |
 | `crm_associations` | yes |
 | `crm_object` | yes |
 | `crm_objects` | yes |
 | `crm_property_definition` | yes |
 | `crm_property_definitions` | yes |
 | `cta` | stand-in: `""` with a warning |
-| `file_by_id` | #50 |
-| `files_by_ids` | #50 |
+| `file_by_id` | yes (`hublocal content`; file fields not checked on a portal) |
+| `files_by_ids` | yes (`hublocal content`; file fields not checked on a portal) |
 | `flag_content_for_access_check` | yes (preview values) |
-| `follow_me_links` | #50 |
+| `follow_me_links` | yes (`followMeLinks` in `--site`) |
 | `format_address` | yes |
 | `format_company_name` | yes |
 | `format_name` | yes |
@@ -145,7 +145,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `format_time` | yes |
 | `geo_distance` | yes (filter: a HubDB location's distance; function: HubSpot's 0.0 stub) |
 | `get_asset_url` | yes |
-| `get_public_template_url_by_id` | #50 |
+| `get_public_template_url_by_id` | stand-in: `""` with a warning |
 | `hubdb_table` | yes |
 | `hubdb_table_column` | yes |
 | `hubdb_table_row` | yes |
@@ -156,9 +156,9 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `menu` | yes |
 | `module_asset_url` | yes (preview values) |
 | `namespace` | yes |
-| `oembed` | #50 |
+| `oembed` | stand-in: null with a warning (no network calls) |
 | `personalization_token` | yes (preview values) |
-| `postal_location` | #50 |
+| `postal_location` | stand-in: null with a warning (HubSpot geocodes) |
 | `range` | yes |
 | `require_css` | yes |
 | `require_personalization_properties` | yes (preview values) |
@@ -167,7 +167,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `super` | yes (in blocks) |
 | `today` | yes |
 | `to_local_time` | yes |
-| `topic_cluster_by_content_id` | #50 |
+| `topic_cluster_by_content_id` | stand-in: null with a warning |
 | `type` | yes |
 | `unixtimestamp` | yes |
 

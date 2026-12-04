@@ -10,3 +10,6 @@ export type { AssociationInput } from './crm-sqlite.ts';
 export { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from './crm-import.ts';
 export type { CrmSnapshot } from './crm-import.ts';
 export { parseCrmQuery, applyCrmQuery } from './crm-query.ts';
+export { SqliteContent, CONTENT_KINDS } from './content-sqlite.ts';
+export { importContentJson, fetchContent } from './content-import.ts';
+export type { ContentSnapshot } from './content-import.ts';

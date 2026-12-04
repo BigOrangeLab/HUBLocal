@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Content lookups (src/hubl/content.ts) and the content store
+// (src/providers/content-*.ts), following the hs_content_* cases in
+// oracle/hubspot-cases.json. The page below is made up, in the CMS v3 API's shape.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHublEnvironment, MemoryLoader, SqliteContent, importContentJson } from '../src/index.ts';
+import { checkSiteConfig } from '../src/hubl/site.ts';
+
+const page = {
+  id: '1001', name: 'About', slug: 'about', htmlTitle: 'About us', state: 'PUBLISHED_OR_SCHEDULED', currentState: 'PUBLISHED',
+  templatePath: 'theme/templates/about.html', publishDate: '2026-01-02T03:04:05Z', createdAt: '2026-01-01T00:00:00Z', url: 'https://www.example.com/about', language: null,
+};
+const home = { id: '1002', name: 'Home', slug: '', htmlTitle: 'home', state: 'DRAFT', templatePath: '/theme/templates/home.html' };
+const file = { id: '2001', name: 'logo', extension: 'png', url: 'https://cdn.example.com/logo.png', width: 200, height: 100 };
+
+const store = new SqliteContent(':memory:');
+importContentJson(store, { pages: { results: [page, home] }, files: [file] });
+
+const render = (t: string, site = {}) =>
+  createHublEnvironment({ loader: new MemoryLoader({ 'p.html': t }), providers: { content: store }, site }).getTemplate('p.html').renderWithDetails({});
+
+test('content_by_id gives the page as a Java bean', () => {
+  const r = render('{% set x = content_by_id(1001) %}{{ type(x) }}|{{ x.name }}|{{ x.html_title }}|{{ x.state }}|{{ x.template_path }}|{{ type(x.publish_date) }}|{{ x.id }}|{{ x.absolute_url }}|{{ x.label }}|{{ x }}');
+  assert.equal(r.output, 'unknown|About|About us|PUBLISHED_OR_SCHEDULED|/theme/templates/about.html|datetime|1001|https://www.example.com/about|About|Page 1001 About us');
+  assert.deepEqual(r.warnings, []);
+  assert.equal(render('{{ content_by_id("1001").name }}|{{ content_by_id(1002).absolute_url }}', { domain: 'ex.test' }).output, 'About|https://ex.test/');
+});
+
+test('content_by_ids maps found ids to pages; missing ones give null or {} with a warning', () => {
+  assert.equal(render('{% set x = content_by_ids([1001, 1002, 7]) %}{{ type(x) }}|{{ x|length }}|{% for k, v in x.items() %}{{ k }}:{{ v.name }};{% endfor %}').output, 'dict|2|1001:About;1002:Home;');
+  const r = render('[{{ content_by_id(7) }}|{{ content_by_ids([7]) }}|{{ content_by_id("x") }}]');
+  assert.equal(r.output, '[|{}|]');
+  assert.equal(r.warnings.length, 3);
+  assert.match(r.warnings[0].message, /no page with that id/);
+});
+
+test('file_by_id and files_by_ids read files', () => {
+  assert.equal(render('{{ file_by_id(2001).url }}|{{ files_by_ids([2001])|length }}').output, 'https://cdn.example.com/logo.png|1');
+});
+
+test('follow_me_links comes from the site config; the other lookups warn and give HubSpot\'s empty values', () => {
+  assert.equal(render('{{ follow_me_links()|length }}|{{ follow_me_links()[0].service }}', { followMeLinks: [{ service: 'LinkedIn', url: 'https://www.linkedin.com/company/acme' }] }).output, '1|LinkedIn');
+  const r = render('[{{ follow_me_links() }}|{{ postal_location("02139") }}|{{ get_public_template_url_by_id(1) }}|{{ topic_cluster_by_content_id(1) }}|{{ oembed({"url": "https://x"}) }}]');
+  assert.equal(r.output, '[[]||||]');
+  assert.equal(r.warnings.length, 4);
+  assert.throws(() => checkSiteConfig({ followMeLinks: 'x' }), /followMeLinks/);
+});
+
+test('without a store, lookups warn how to load content', () => {
+  const env = createHublEnvironment({ loader: new MemoryLoader({ 'p.html': '[{{ content_by_id(1) }}]' }) });
+  const r = env.getTemplate('p.html').renderWithDetails({});
+  assert.equal(r.output, '[]');
+  assert.match(r.warnings[0].message, /hublocal content import/);
+});
+
+test('import checks its input and replaces on request', () => {
+  const s = new SqliteContent(':memory:');
+  assert.throws(() => importContentJson(s, []), /JSON object/);
+  assert.throws(() => importContentJson(s, { pages: [{ name: 'x' }] }), /no "id"/);
+  assert.deepEqual(s.list('page'), []);
+  importContentJson(s, { pages: [page] });
+  importContentJson(s, { pages: [home] }, { replace: true });
+  assert.deepEqual(s.list('page').map((p) => p.id), ['1002']);
+});

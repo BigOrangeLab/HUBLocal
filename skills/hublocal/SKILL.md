@@ -84,6 +84,16 @@ the filter); `__contains` matches whole words; sorting is `order=-prop`. Records
 print dates as `8/20/26` and enumerations as labels unless the last argument is
 `false`. A missing record is `{}`. See `docs/crm.md`.
 
+## Pages and files
+
+`content_by_id`, `content_by_ids`, `file_by_id` and `files_by_ids` read the
+same database too: `hublocal content pull --account <hs-account>` (site and
+landing pages, files), or `hublocal content import content.json`. A missing
+page gives null. `follow_me_links()` reads `followMeLinks` from `--site`.
+`postal_location`, `oembed`, `get_public_template_url_by_id` and
+`topic_cluster_by_content_id` only give empty values, with a warning. See
+`docs/content.md`.
+
 ## HubDB data
 
 Templates call `hubdb_table_rows("table", "query")` and friends against

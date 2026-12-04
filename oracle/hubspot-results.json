@@ -3396,5 +3396,37 @@
  {
   "name": "widget_block_form",
   "output": "<span id=\"hs_cos_wrapper_f\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_form\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"form\"><h3 id=\"hs_cos_wrapper_f_title\" class=\"hs_cos_wrapper form-title\" data-hs-cos-general-type=\"widget_field\" data-hs-cos-type=\"text\"></h3>\n<div id=\"hs_form_target_f\">\n  <form class=\"hs-form stacked\">\n      <div class=\"field hs-form-field\">\n          <label>First Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Last Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Company</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Email</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <a class=\"hs-button large primary\" href=\"#\" target=\"_self\">Get Free Widget</a>\n  </form>\n</div>\n\n</span>"
+ },
+ {
+  "name": "hs_content_by_id_missing",
+  "output": "[null|]"
+ },
+ {
+  "name": "hs_content_by_ids_missing",
+  "output": "[dict|{}]"
+ },
+ {
+  "name": "hs_file_by_id_missing",
+  "output": "[null|]"
+ },
+ {
+  "name": "hs_files_by_ids_missing",
+  "output": "[dict|{}]"
+ },
+ {
+  "name": "hs_follow_me_links_none",
+  "output": "[list|[]|0]"
+ },
+ {
+  "name": "hs_public_template_url_missing",
+  "output": "[str|]"
+ },
+ {
+  "name": "hs_topic_cluster_missing",
+  "output": "[null|]"
+ },
+ {
+  "name": "hs_oembed_preview",
+  "output": "[null|]"
  }
 ]

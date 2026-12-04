@@ -46,3 +46,8 @@ test('review follow-ups: dict methods, site variables, menus and missing modules
   assert.match(render('{% menu "m" %}').output, /^<div id="hs_cos_wrapper_m" class="[^"]*type_menu" style="color: inherit;[^"]*"[^>]*>.*<\/div>$/s);
   assert.match(render('{% module "x" path="./nope" %}').output, /^<div id="hs_cos_wrapper_x" [^>]*style="color: inherit;[^"]*"[^>]*><!-- custom widget definition not found/);
 });
+
+test('filters that read attributes see the tokens and real values', () => {
+  const site = { pageType: 'email', request: { contact: { firstname: 'Ada' } } };
+  assert.equal(render('{{ contact|attr("firstname") }}|{{ [contact]|map(attribute="firstname")|join }}|{{ [contact]|map(attribute="lastname")|join }}|{{ [contact]|selectattr("lastname")|list|length }}', site).output, 'Ada|Ada|CONTACT.LASTNAME|1');
+});

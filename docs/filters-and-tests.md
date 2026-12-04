@@ -69,7 +69,7 @@ as on HubSpot.
 | `int` | `default=0` | Convert to an integer, truncating. Strings are parsed with the [locale](fidelity.md#locale), so `"1.5"` is `15` in de-DE. A string that doesn't parse completely gives `default`. HubL has no `base` argument; a second argument is ignored, with a warning. |
 | `float` | `default=0.0` | Convert to a float (prints `2.0`). Strings are parsed with the locale, as for `int`. |
 | `abs` | | Absolute value. |
-| `round` | `precision=0, rounding_method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. Keeps the precision as decimals: `9.5\|round(2)` is `9.50`. |
+| `round` | `precision=0, rounding_method="common"` | `common` rounds half away from zero; `ceil` and `floor` also work. Keeps the precision as decimals: `9.5\|round(2)` is `9.50`. A negative precision rounds to tens, hundreds and so on, printed as Java's BigDecimal prints it: `1234\|round(-2)` is `1.2E+3`. Very small results print the same way (`1e-10\|round(12)` is `1.00E-10`). |
 | `add` | `addend` | `5\|add(3)` is `8`. |
 | `multiply` | `multiplier` | Gives a float if either side is a float (`4\|multiply(2.5)` is `10.0`). |
 | `divide` | `divisor` | Divides and **rounds half-up to the dividend's decimal places** (Jinjava): `5\|divide(2)` is `3`. Use `/` for exact division. |

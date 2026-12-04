@@ -110,6 +110,44 @@ function roundTo(n: number, precision: number, method = 'common'): number {
   return n < 0 ? -r : r;
 }
 
+/**
+ * Java's BigDecimal.setScale, for the round filter: parse `text` as
+ * new BigDecimal(text) would, round it to `p` decimals (negative p rounds to
+ * tens, hundreds, ...) and print it as BigDecimal.toString does: 1.2E+3 for
+ * a negative scale, 1.00E-10 for tiny values, huge values in full.
+ * Returns undefined if `text` isn't a decimal number.
+ */
+function bigDecimalRound(text: string, p: number, method: string): { value: number; text: string } | undefined {
+  const m = /^([-+]?)(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/.exec(text);
+  if (!m || !(m[2] || m[3])) return undefined;
+  const frac = m[3] ?? '';
+  let u = BigInt((m[1] === '-' ? '-' : '') + ((m[2] + frac) || '0'));
+  const scale = frac.length - Number(m[4] ?? 0);
+  if (p >= scale) u *= 10n ** BigInt(p - scale);
+  else {
+    const d = 10n ** BigInt(scale - p);
+    const q = u / d;
+    const r = u % d;
+    const neg = u < 0n;
+    if (r === 0n) u = q;
+    else if (method === 'ceil') u = neg ? q : q + 1n;
+    else if (method === 'floor') u = neg ? q - 1n : q;
+    else u = (r < 0n ? -r : r) * 2n >= d ? (neg ? q - 1n : q + 1n) : q;
+  }
+  const sign = u < 0n ? '-' : '';
+  const coeff = (u < 0n ? -u : u).toString();
+  const adjusted = -p + coeff.length - 1;
+  let out: string;
+  if (p === 0) out = coeff;
+  else if (p > 0 && adjusted >= -6) {
+    out = coeff.length > p ? `${coeff.slice(0, coeff.length - p)}.${coeff.slice(coeff.length - p)}` : `0.${'0'.repeat(p - coeff.length)}${coeff}`;
+  } else {
+    out = coeff[0] + (coeff.length > 1 ? `.${coeff.slice(1)}` : '') + (adjusted !== 0 ? `E${adjusted > 0 ? '+' : ''}${adjusted}` : '');
+  }
+  const plain = p <= 0 ? `${coeff}${'0'.repeat(-p)}` : out;
+  return { value: Number(sign + (p > 0 && adjusted < -6 ? `${coeff}e${-p}` : plain)), text: sign + out };
+}
+
 /** Round a plain decimal string ("-0.000123...") to `p` places: HALF_UP, or CEILING/FLOOR for ceil/floor. */
 function roundDecimal(s: string, p: number, method: string): string {
   const neg = s.startsWith('-');
@@ -683,14 +721,25 @@ export const defaultFilters: Record<string, Filter> = {
   abs: (v) => (isFloat(v) ? dbl(Math.abs(num(v))) : Math.abs(num(v))),
   round: (v, a, kw) => {
     // Jinjava returns a BigDecimal with the requested scale: 9.5|round(2) is "9.50", 2.5|round is "3".
-    const precision = Math.max(0, javaInt(arg(a, kw, 0, 'precision', 0), 0));
+    const precision = javaInt(arg(a, kw, 0, 'precision', 0), 0);
+    const method = toStr(arg(a, kw, 1, 'method', 'common'));
+    // Jinjava rounds new BigDecimal(value.toString()) exactly. A double can't
+    // always hold or print the result, so it's carried as text.
+    if (isNum(v) || isString(v)) {
+      bounded(Math.abs(precision), 'round: precision');
+      const bd = bigDecimalRound(toStr(v), precision, method);
+      if (bd) {
+        if (precision <= 0 && Number.isSafeInteger(bd.value) && /^-?\d+$/.test(bd.text)) return bd.value;
+        return new JDouble(bd.value, Math.max(precision, 0), bd.text);
+      }
+    }
+    if (precision < 0) return roundTo(num(v), 0, method);
     // Jinjava rounds BigDecimal(Double.toString(v)): when that already has no more
     // decimals than asked for, nothing changes (1.0000000000000002|round(16)).
     const short = String(num(v));
     if (precision > 0 && !/e/i.test(short) && (short.split('.')[1] ?? '').length <= precision) {
       return new JDouble(num(v), bounded(precision, 'round: precision'));
     }
-    const method = toStr(arg(a, kw, 1, 'method', 'common'));
     // Past 15 decimals a double can't hold the result, so round the decimal string itself.
     if (precision > 15 && !/e/i.test(short)) return new JDouble(Number(roundDecimal(short, precision, method)), bounded(precision, 'round: precision'));
     // Doubles carry ~15 significant digits, so round with at most 15 decimals;

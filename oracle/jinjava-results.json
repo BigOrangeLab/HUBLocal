@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@6f3399c9   x ",
+  "output" : "[Ljava.lang.String;@6d057e28   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@28ef73a2",
+  "output" : "cba [Ljava.lang.Object;@192342b5",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1301,5 +1301,29 @@
 }, {
   "name" : "fu_eq_safe_both",
   "output" : "false|true|[true]|[true]|true",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_half",
+  "output" : "2.68|1.01|0.13|3|-3",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_scale",
+  "output" : "0.1000000000000000|0.10000000000000000|0.10000000000000000000|1.100000000000000|2.675000000000000000",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_negative",
+  "output" : "1.2E+3|1.23E+3|1.3E+3|1.2E+3",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_large",
+  "output" : "100000000000000000000.00|1500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0|123456789012.3",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_small",
+  "output" : "1.00E-10|1.000E-7|0.000",
+  "errors" : [ ]
+}, {
+  "name" : "nf_pow_long",
+  "output" : "9223372036854775807|9223372036854775807|4611686018427387904|-9223372036854775808|-9223372036854775808",
   "errors" : [ ]
 } ]

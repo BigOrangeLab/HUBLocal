@@ -19,7 +19,7 @@ describe('numbers', () => {
   test('doubles print like Java', () => {
     assert.equal(out('{{ 100000000000000000000.0 }} {{ 1.5 * 10000000 }} {{ 0.0001 }} {{ 0.001 }} {{ 12345678.9 }}'), '1.0E20 1.5E7 1.0E-4 0.001 1.23456789E7');
   });
-  test('integer powers saturate at the long range', () => assert.equal(out('{{ 2 ** 70 }}'), '9223372036854775808'));
+  test('integer powers saturate at the long range', () => assert.equal(out('{{ 2 ** 70 }}|{{ (0-2) ** 65 }}'), '9223372036854775807|-9223372036854775808'));
   test('strings in arithmetic are read strictly', () => {
     assert.equal(out("{{ '5' * 2 }} {{ '2.5' * 2 }} {{ '5' > 3 }} {{ '1e2' * 1 }}"), '10 5.0 true 100.0');
     const bad = r("[{{ '1,000' * 2 }}][{{ ' 5' * 2 }}][{{ 'abc' > 5 }}]");
@@ -205,5 +205,32 @@ describe('template follow-ups (fu_* cases)', () => {
     assert.equal(res.output, '[][]');
     assert.equal(res.warnings.length, 2);
     assert.equal(out('{{ [1, "a"] is containingall ["1", "a"] }}|{{ "1" in {1: "a"} }}|{{ ("1"|escape) == 1 }}'), 'true|true|true');
+  });
+});
+
+describe('round as BigDecimal (nf_* cases)', () => {
+  test('negative precision rounds to tens and prints like BigDecimal', () => {
+    assert.equal(out('{{ 1234.5678|round(-2) }}|{{ 1234.5678|round(-1, "floor") }}|{{ 1250|round(-2) }}'), '1.2E+3|1.23E+3|1.3E+3');
+  });
+  test('tiny and huge results print like BigDecimal', () => {
+    assert.equal(out('{{ 1e-10|round(12) }}|{{ 0.0000001|round(10) }}|{{ 1e-5|round(3) }}'), '1.00E-10|1.000E-7|0.000');
+    assert.equal(out('{{ 1.5e30|round(1) }}'), '1500000000000000000000000000000.0');
+  });
+  test('rounding modes', () => {
+    assert.equal(out('{{ 2.675|round(2) }}|{{ (0-2.5)|round }}|{{ 1.21|round(1, "ceil") }}|{{ (0-1.21)|round(1, "ceil") }}|{{ (0-1.21)|round(1, "floor") }}'), '2.68|-3|1.3|-1.2|-1.3');
+  });
+});
+
+describe('review follow-ups', () => {
+  test('unless negates only its own test, not the elif branches', () => {
+    assert.equal(out('{% unless true %}u{% elif true %}e{% endunless %}|{% unless "abc" > 0 %}u{% elif true %}e{% endunless %}'), 'e|u');
+  });
+  test('long bounds and signs', () => {
+    const res = r('{{ "-9223372036854775808" == 1 }}|{{ "+5" == 5 }}|[{{ "+9223372036854775808" == 1 }}]');
+    assert.equal(res.output, 'false|true|[]');
+    assert.equal(res.warnings.length, 1);
+  });
+  test('hex floats at the edges of the double range', () => {
+    assert.equal(out('{{ "0x1000000p-1080" == 0.0 }}'), 'false');
   });
 });

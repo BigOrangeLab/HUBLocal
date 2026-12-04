@@ -86,6 +86,7 @@ prints with a decimal point:
 | `{{ 5\|divide(2) }}` | — | `3` (rounded half-up to the dividend's scale) |
 | `{{ [1.5, 2.5]\|sum }}` | `4.0` | `4.0` |
 | `{{ 9.5\|round(2) }}` | `9.5` | `9.50` (a BigDecimal keeps its scale) |
+| `{{ 1234\|round(-2) }}` | `1200.0` | `1.2E+3` (BigDecimal's notation for a negative scale) |
 | `{{ 2.0\|int }}` | `2` | `2` |
 | `{{ 100000000000000000000.0 }}`, `{{ 0.0001 }}` | `1e+20`, `0.0001` | `1.0E20`, `1.0E-4` (Java's `Double.toString`: scientific below 0.001 and from 10 million up) |
 | `{{ (4 / 2) is float }}`, `is integer` | `True`, `False` | `true`, `false` |

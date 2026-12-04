@@ -1787,5 +1787,35 @@
   "name": "fu_eq_safe_both",
   "template": "{{ (\"a\"|safe) == (\"a\"|safe) }}|{% set s = \"a\"|safe %}{{ s == s }}|[{{ (\"1\"|escape) == 1 }}]|[{{ (\"1\"|trim) == 1 }}]|{{ (\"a\"|safe) in [\"a\"] }}",
   "context": {}
+ },
+ {
+  "name": "nf_round_half",
+  "template": "{{ 2.675|round(2) }}|{{ 1.005|round(2) }}|{{ 0.125|round(2) }}|{{ 2.5|round }}|{{ (0-2.5)|round }}",
+  "context": {}
+ },
+ {
+  "name": "nf_round_scale",
+  "template": "{{ 0.1|round(16) }}|{{ 0.1|round(17) }}|{{ 0.1|round(20) }}|{{ 1.1|round(15) }}|{{ 2.675|round(18) }}",
+  "context": {}
+ },
+ {
+  "name": "nf_round_negative",
+  "template": "{{ 1234.5678|round(-2) }}|{{ 1234.5678|round(-1, \"floor\") }}|{{ 1250|round(-2) }}|{{ 1234|round(-2) }}",
+  "context": {}
+ },
+ {
+  "name": "nf_round_large",
+  "template": "{{ 1e20|round(2) }}|{{ 1.5e300|round(1) }}|{{ 123456789012.345|round(1) }}",
+  "context": {}
+ },
+ {
+  "name": "nf_round_small",
+  "template": "{{ 1e-10|round(12) }}|{{ 0.0000001|round(10) }}|{{ 1e-5|round(3) }}",
+  "context": {}
+ },
+ {
+  "name": "nf_pow_long",
+  "template": "{{ 10 ** 20 }}|{{ 2 ** 63 }}|{{ 2 ** 62 }}|{{ (0-2) ** 63 }}|{{ (0-2) ** 65 }}",
+  "context": {}
  }
 ]

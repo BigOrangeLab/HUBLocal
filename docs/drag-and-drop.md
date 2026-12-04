@@ -87,7 +87,8 @@ it**. `width=8 offset=4` sets neither; write `width="8" offset="4"`.
 | `vertical_alignment` | `-vertical-alignment`, also on the columns and modules directly inside |
 
 Sections, columns and rows take these. A module's own style arguments add no
-classes; a module only gets `-vertical-alignment` from its parent. HubSpot
+classes, `vertical_alignment` included; a module only gets
+`-vertical-alignment` from its parent. HubSpot
 probably handles `background_linear_gradient` too; **HubL**ocal doesn't add a
 class for it yet.
 

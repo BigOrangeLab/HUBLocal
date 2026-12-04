@@ -17,7 +17,7 @@ import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
-import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_STRING } from '../core/runtime.ts';
+import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
 
 type Values = Record<string, unknown>;
 
@@ -74,15 +74,20 @@ function javaBean<T extends Values>(o: T, type: string, toString: () => string):
  * snake_case twin HubSpot also lists (custom_404 beside custom404).
  */
 function layBean(base: Values, given: unknown): Values {
-  const out: Values = { ...base };
+  // Copies, so a render that changes a list or dict ({% do site_settings.body.update(...) %}) changes only its own.
+  const out: Values = clone(base);
   if (!isObj(given)) return out;
   for (const [k, v] of Object.entries(given)) {
     if (k === '__proto__') continue;
     const camel = beanPropertyName(k);
-    out[camel] = v;
+    out[camel] = clone(v);
     for (const twin of Object.keys(base)) if (twin !== camel && beanPropertyName(twin) === camel) out[twin] = v;
   }
   return out;
+}
+
+function clone<T>(v: T): T {
+  try { return structuredClone(v); } catch { return v; }
 }
 
 /** site_settings: HubSpot's defaults for a new portal, the site's domain, portal id and language, then the given fields. */
@@ -93,6 +98,8 @@ export function siteSettingsFor(site: SiteConfig, language: string): Values {
   // siteSettings is the portal-wide part: the same fields without the domain.
   const { domain: _d, siteSettings: _s, ...portalWide } = out;
   out.siteSettings = javaBean(portalWide, 'SiteSettings', () => 'SiteSettings[id=null, portalId=null]');
+  // HubSpot's |tojson writes siteSettings as null.
+  Object.defineProperty(out, TO_JSON, { value: () => ({ ...out, siteSettings: null }), enumerable: false });
   // It prints like this on HubSpot, whatever its fields hold.
   return javaBean(out, 'DomainSettings', () => 'SiteSettings[id=null, portalId=null]');
 }
@@ -238,8 +245,9 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
   // The domain's content language, lowercased ("sr-me"), else the locale's.
   const lang = (site.language ?? opts.locale ?? 'en-US').replace(/_/g, '-').toLowerCase();
   env.addGlobal('html_lang', lang);
-  env.addGlobal('site_settings', siteSettingsFor(site, lang));
-  env.addGlobal('brand_settings', brandSettingsFor(site));
+  // Built for each render, so one render's changes don't reach the next.
+  env.addLazyGlobal('site_settings', () => siteSettingsFor(site, lang));
+  env.addLazyGlobal('brand_settings', () => brandSettingsFor(site));
   env.addGlobal('html_lang_dir', site.languageDirection ?? null);
   // Locally, a page is never being edited or previewed in HubSpot.
   for (const name of ['is_listing_view', 'is_in_editor', 'is_in_previewer', 'is_in_template_previewer', 'is_in_module_previewer', 'is_in_global_content_editor', 'is_in_theme_editor']) {

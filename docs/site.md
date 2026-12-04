@@ -110,6 +110,8 @@ objects, so:
 - It prints as `SiteSettings[id=null, portalId=null]`, as on HubSpot.
 - `jqueryVersion` is `1.7.x` in HubSpot's `|tojson`, but reading
   `site_settings.jqueryVersion` gives none there. Locally it is none in both.
+- `|tojson` writes `siteSettings` as null, as on HubSpot.
+- `portalId` from the site config hasn't been compared with a portal's value.
 
 **`brand_settings`** (the portal's brand kit):
 
@@ -119,6 +121,21 @@ objects, so:
   `favicon`, and the lists `colors`, `fonts`, `logos` and `favicons`.
 - It prints as `BrandSettings{logos=[], ..., primaryColor=Optional.empty, ...}`.
 - `brandSettings` in the site config is laid over it.
+
+Both are built for each render, so a change a template makes (such as
+`{% do site_settings.body.update(...) %}`) stays in that render.
+
+Not modelled. Jinjava treats a Java object differently from a dict in ways
+HubLocal doesn't copy yet. These come from Jinjava's source and haven't been
+checked on a portal:
+
+- A `for` loop over one runs once, over the object itself. Locally it goes
+  through the values.
+- `|length` gives 0. Locally it counts the fields.
+- `is mapping` is false. Locally it is true.
+- The values inside it (such as `membershipRegistrationFollowUpSettingsV2`, or
+  a dict you give in `brandSettings`) are probably Java objects on HubSpot
+  too, read in camelCase. Locally they are plain dicts.
 
 What a set brand kit value looks like on HubSpot (a colour, font or logo) and
 how it prints hasn't been checked, because the test portal has no brand kit.

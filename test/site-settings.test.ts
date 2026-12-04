@@ -18,6 +18,8 @@ test('beanPropertyName follows Guava LOWER_UNDERSCORE to LOWER_CAMEL', () => {
   assert.equal(beanPropertyName('company_street_address_1'), 'companyStreetAddress1');
   assert.equal(beanPropertyName('Primary_COLOR'), 'primaryColor');
   assert.equal(beanPropertyName('a__b'), 'aB');
+  assert.equal(beanPropertyName('x_\u00e9a'), 'x\u00e9a');
+  assert.equal(beanPropertyName('a_\u00dfb'), 'a\u00dfb');
 });
 
 describe('site_settings', () => {
@@ -37,6 +39,21 @@ describe('site_settings', () => {
     assert.equal(j.custom404, 'x.html');
     assert.equal(j.custom_404, 'x.html');
     assert.equal(Object.keys(j).length, 177);
+  });
+  test("a render's changes stay in that render", () => {
+    const env = createHublEnvironment({ loader: new MemoryLoader({ a: "{% do site_settings.siteMapIncludes.append('X') %}{% do site_settings.body.update({'k': 1}) %}{% do brand_settings.colors.append('X') %}{{ site_settings.siteMapIncludes|length }}", b: '{{ site_settings.siteMapIncludes|length }}|{{ site_settings.body }}|{{ brand_settings.colors }}' }) });
+    assert.equal(env.getTemplate('a').render({}), '3');
+    assert.equal(env.getTemplate('b').render({}), '2|{}|[]');
+    assert.equal(render('{{ site_settings.siteMapIncludes|length }}').output, '2');
+  });
+  test('attribute= arguments read bean names in camelCase too', () => {
+    const r = render("{{ [site_settings]|map(attribute='company_name')|list }}|{{ [site_settings]|selectattr('primary_font','equalto','sans-serif')|list|length }}", { siteSettings: { companyName: 'C' } });
+    assert.equal(r.output, '[C]|1');
+  });
+  test('|tojson writes siteSettings as null, as HubSpot does', () => {
+    const j = JSON.parse(render('{{ site_settings|tojson }}').output);
+    assert.equal(j.siteSettings, null);
+    assert.equal(render('{{ site_settings.siteSettings.primaryFont }}').output, 'sans-serif');
   });
   test('a Java bean has no dict methods', () => {
     const r = render("[{{ brand_settings.keys()|join(',') }}]");

@@ -172,6 +172,9 @@ Mark it with `JAVA_BEAN` (`value: true`) to read it as Jinjava reads a Java
 bean: `node.page_title` reads `pageTitle`, and dict methods such as `keys()`
 don't exist.
 
+`TO_JSON` gives a function whose result `|tojson` writes instead of the
+object's own fields.
+
 ### Tags
 
 HubL-style tags (`{% name arg1 key=value %}`, optionally with a body closed by

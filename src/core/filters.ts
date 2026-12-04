@@ -9,7 +9,7 @@ import type { Filter, RenderContext } from './environment.ts';
 import {
   SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
   compare, looseEquals, contains, dictKeys, dictGet, escapeHtml, pyFormat, isTruthy, Undefined, undef,
-  dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf, javaTypeOf,
+  dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf, javaTypeOf, TO_JSON, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
 import { re2Regex, javaReplacement } from './java.ts';
@@ -60,7 +60,7 @@ export function getPath(obj: unknown, path: unknown): unknown {
       cur = cur[i < 0 ? cur.length + i : i];
       continue;
     }
-    const v = dictGet(cur, part);
+    const v = dictGet(cur, isJavaBean(cur) ? beanPropertyName(part) : part);
     if (v !== undefined) { cur = v; continue; }
     if (cur instanceof MapEntry && (part === 'key' || part === 'value')) { cur = cur[part]; continue; }
     if (cur instanceof Date) {
@@ -595,6 +595,8 @@ function toJson(v: unknown): string {
     if (typeof x === 'object' && x !== null) {
       const proto = Object.getPrototypeOf(x);
       if (proto === Object.prototype || proto === null) {
+        const custom = (x as { [TO_JSON]?: unknown })[TO_JSON];
+        if (typeof custom === 'function') return enc(custom.call(x));
         const o = x as Record<string, unknown>;
         const parts: string[] = [];
         for (const k of Object.keys(o).sort()) {

@@ -196,9 +196,15 @@ export function isJavaBean(v: unknown): boolean {
 /** Guava's CaseFormat.LOWER_UNDERSCORE.to(LOWER_CAMEL, name), as Jinjava applies it to bean properties. */
 export function beanPropertyName(name: string): string {
   if (!name.includes('_')) return name;
+  // Guava changes the case of ASCII letters only.
+  const lower = (w: string) => w.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  const upper = (c: string) => (/[a-z]/.test(c) ? c.toUpperCase() : c);
   const [first, ...rest] = name.split('_');
-  return first.toLowerCase() + rest.map((w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '')).join('');
+  return lower(first) + rest.map((w) => (w ? upper(w[0]) + lower(w.slice(1)) : '')).join('');
 }
+
+/** An object can give the value |tojson writes for it (a Java object's JSON form can differ from its fields). */
+export const TO_JSON: unique symbol = Symbol('hublocal.toJson');
 
 /** The JAVA_TYPE an object declares, if any. */
 export function javaTypeOf(v: unknown): string | undefined {

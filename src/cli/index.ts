@@ -16,7 +16,7 @@
 //   hublocal crm pull [type ...] [--db FILE] [--account NAME] [--out FILE]
 
 import { parseArgs } from 'node:util';
-import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, realpathSync } from 'node:fs';
 import { resolve, relative, dirname, basename } from 'node:path';
 import { createHublEnvironment } from '../hubl/index.ts';
 import { SqliteHubDb } from '../providers/hubdb-sqlite.ts';
@@ -229,7 +229,11 @@ async function main(argv: string[]): Promise<void> {
     let file = resolve(sub);
     if (!existsSync(file) && values.root && existsSync(resolve(values.root, sub))) file = resolve(values.root, sub);
     if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
-    const root = resolve(values.root ?? dirname(file));
+    // Compare real paths: on macOS /var is a link to /private/var, and the
+    // working directory comes back resolved while --root may not be.
+    file = realpathSync(file);
+    if (values.root && !existsSync(values.root)) fail(`no such directory: --root ${values.root}`);
+    const root = realpathSync(resolve(values.root ?? dirname(file)));
     const env = createHublEnvironment({ root, ...envOptions() });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');

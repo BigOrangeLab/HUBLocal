@@ -73,7 +73,7 @@ export function vincentyMetres(lat1: number, lon1: number, lat2: number, lon2: n
 }
 
 const isLocation = (v: unknown): v is { lat: number; lon: number } => typeof v === 'object' && v !== null && hubdbLocations.has(v);
-/** A coordinate as Java's Double.parseDouble reads a plain decimal; NaN for anything else (none, "", " 40 ", "0x10"). */
+/** A coordinate: a number or plain decimal text; NaN for anything else (HubSpot rejects none, "", " 40 " and "0x10"). */
 function coordinate(v: unknown): number {
   if (isNum(v)) return Number(toStr(v));
   const s = typeof v === 'string' || (typeof v === 'object' && v !== null) ? toStr(v) : '';

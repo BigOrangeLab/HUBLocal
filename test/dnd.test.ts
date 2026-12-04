@@ -102,6 +102,7 @@ describe('dnd_module', () => {
     assert.deepEqual(classes(html, 'dnd-module'), ['span12 widget-span widget-type-custom_widget dnd-module']);
   });
   test('a width that isn\'t a whole number is warned about and ignored', () => {
+    assert.match(r(area(`{% dnd_section %}{% dnd_column width="" %}{% end_dnd_column %}{% end_dnd_section %}`)).warnings[0].message, /width="" isn't a whole number/);
     const res = r(area(`{% dnd_section %}{% dnd_column width="abc" %}{% end_dnd_column %}{% end_dnd_section %}`));
     assert.match(res.output, /span12 /);
     assert.match(res.warnings[0].message, /width="abc" isn't a whole number/);

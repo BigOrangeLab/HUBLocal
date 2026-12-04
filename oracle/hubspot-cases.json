@@ -847,5 +847,20 @@
   "name": "dnd_section_offset",
   "template": "{% dnd_area \"g\" %}{% dnd_section offset=\"5\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"A\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"B\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
   "context": {}
+ },
+ {
+  "name": "dnd_module_body_if_true",
+  "template": "{% dnd_area \"f\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" %}{% if true %}{% module_attribute \"t\" %}IFT{% end_module_attribute %}{% endif %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_row_offset",
+  "template": "{% dnd_area \"h\" %}{% dnd_section %}{% dnd_column %}{% dnd_row offset=\"5\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"A\" %}{% end_dnd_module %}{% end_dnd_row %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"B\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_own_align",
+  "template": "{% dnd_area \"i\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" vertical_alignment=\"MIDDLE\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
  }
 ]

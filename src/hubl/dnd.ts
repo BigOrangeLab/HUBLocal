@@ -80,7 +80,8 @@ export function hashSetOrder(items: string[]): string[] {
 function number(ctx: RenderContext, kind: string, key: string, raw: string | undefined, dflt: number, line: number): number {
   if (raw === undefined) return dflt;
   const v = literalOrText(argValue(raw, ctx));
-  const n = typeof v === 'number' ? v : Number(toStr(v));
+  const text = toStr(v).trim();
+  const n = typeof v === 'number' ? v : text === '' ? NaN : Number(text);
   if (Number.isInteger(n)) return n;
   ctx.warn(`${kind}: ${key}="${toStr(v)}" isn't a whole number, so ${dflt} is used`, line);
   return dflt;
@@ -94,7 +95,7 @@ function collect(st: State, nodes: Node[] | null, parent: string, parentItem: It
     if (n.type !== 'Extension' || !KINDS.includes(n.tag as Kind)) {
       if (!st.ignored && (n.type !== 'Text' || n.value.trim())) {
         st.ignored = true;
-        const what = n.type === 'Extension' ? `{% ${n.tag} %}` : n.type === 'Text' ? 'text' : n.type === 'Output' ? '{{ }}' : `{% ${n.type.toLowerCase()} %}`;
+        const what = n.type === 'Extension' ? `{% ${n.tag} %}` : n.type === 'Text' ? 'text' : n.type === 'Output' ? '{{ }}' : `{% ${({ SetBlock: 'set', CallBlock: 'call' } as Record<string, string>)[n.type] ?? n.type.toLowerCase()} %}`;
         st.ctx.warn(`dnd_area "${st.area}": HubSpot ignores ${what} inside a drag-and-drop area, and anything inside it; only dnd_section, dnd_column, dnd_row and dnd_module count`, 'line' in n ? (n.line as number) : undefined);
       }
       continue;
@@ -112,7 +113,7 @@ function collect(st: State, nodes: Node[] | null, parent: string, parentItem: It
       width: 12,
       offset: 0,
     };
-    // Only columns and modules sit side by side; sections and rows stack in source order (dnd_section_offset).
+    // Only columns and modules sit side by side; sections and rows stack in source order (dnd_section_offset, dnd_row_offset).
     if (kind === 'dnd_column' || kind === 'dnd_module') {
       item.width = number(st.ctx, kind, 'width', args.get('width'), 12, n.line);
       item.offset = number(st.ctx, kind, 'offset', args.get('offset'), 0, n.line);
@@ -151,7 +152,7 @@ function styleClasses(st: State, item: Item): string[] {
   const has = (k: string) => item.args.has(k) && isTruthy(literalOrText(argValue(item.args.get(k)!, st.ctx)));
   const out: string[] = [];
   const style = (cls: string) => out.push(`${item.prefix}-${cls}`);
-  // A module's own style arguments add no classes; only its parent's vertical alignment does (dnd_module_own_styles).
+  // A module's own style arguments add no classes; only its parent's vertical alignment does (dnd_module_own_styles, dnd_module_own_align).
   if (item.kind === 'dnd_module') {
     if (item.aligned) style('vertical-alignment');
     return out;
@@ -195,7 +196,7 @@ function renderItem(st: State, item: Item): string {
         + '</div><!--end widget-span -->\n';
     case 'dnd_module': {
       // Field values can also come from {% module_attribute "name" %}...{% end_module_attribute %} in the body.
-      // Nothing else in the body runs (dnd_module_body_code).
+      // Nothing else in the body runs, not even an if around one (dnd_module_body_code, dnd_module_body_if_true).
       const attrs = new Map<string, string>();
       let ignored = false;
       for (const n of item.node.body ?? []) {

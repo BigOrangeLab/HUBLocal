@@ -4,7 +4,7 @@
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { request } from 'node:http';
@@ -197,6 +197,8 @@ describe('serve: what it refuses', () => {
     chmodSync(join(d2, 'noperm.css'), 0);
     writeFileSync(join(out, 'secret.txt'), 'outside');
     symlinkSync(out, join(d2, 'link'));
+    symlinkSync(join(d2, 'hublocal.sqlite'), join(d2, 'data'));
+    symlinkSync(join(d2, 'private.json'), join(d2, 'alias.txt'));
     dev2 = createDevServer({ root: d2, routes: () => routes, reload: false, privateFiles: [join(d2, 'private.json')] });
     await new Promise<void>((done) => dev2.server.listen(0, '127.0.0.1', () => done()));
     base2 = `http://127.0.0.1:${(dev2.server.address() as AddressInfo).port}`;
@@ -207,7 +209,9 @@ describe('serve: what it refuses', () => {
     rmSync(out, { recursive: true, force: true });
   });
   test('dotfiles, databases and private files', async () => {
-    for (const p of ['/.env', '/.git/config', '/__hublocal/render/.env', '/hublocal.sqlite', '/private.json']) {
+    const caseless = existsSync(join(d2, 'PRIVATE.JSON'));
+    for (const p of ['/.env', '/.git/config', '/__hublocal/render/.env', '/hublocal.sqlite', '/private.json', '/data', '/alias.txt',
+      '/__hublocal/render/private.json', '/__hublocal/render/hublocal.sqlite', ...(caseless ? ['/PRIVATE.JSON', '/Private.json'] : [])]) {
       assert.equal((await req2(p)).status, 404, p);
     }
   });
@@ -239,26 +243,31 @@ test('serve reloads after an outside file is replaced by a rename', async () => 
   const f = join(outside, 'site.json');
   writeFileSync(f, '{}');
   const dev3 = createDevServer({ root: d3, watchFiles: [f] });
-  let count = 0;
-  const realNotify = dev3.notify;
-  // Count reloads by listening on the event stream.
   await new Promise<void>((done) => dev3.server.listen(0, '127.0.0.1', () => done()));
   const port = (dev3.server.address() as AddressInfo).port;
+  let count = 0;
+  const until = async (ok: () => boolean, ms: number): Promise<void> => {
+    const end = Date.now() + ms;
+    while (!ok() && Date.now() < end) await new Promise((r) => setTimeout(r, 20));
+  };
+  let connected = false;
   const stream = request(`http://127.0.0.1:${port}/__hublocal/events`, (res) => {
     res.setEncoding('utf8');
-    res.on('data', (c: string) => { count += (c.match(/data: reload/g) ?? []).length; });
+    res.on('data', (c: string) => { if (c.includes(': connected')) connected = true; count += (c.match(/data: reload/g) ?? []).length; });
   });
   stream.on('error', () => {});
   stream.end();
   try {
-    await new Promise((r) => setTimeout(r, 100));
+    await until(() => connected, 5000);
     for (let i = 0; i < 2; i++) {
+      const before = count;
       writeFileSync(join(outside, 'tmp'), `{"n":${i}}`);
       renameSync(join(outside, 'tmp'), f);
-      await new Promise((r) => setTimeout(r, 300));
+      await until(() => count > before, 5000);
+      assert.ok(count > before, `save ${i + 1} gave no reload`);
+      // Let this burst's debounce settle before the next save.
+      await new Promise((r) => setTimeout(r, 100));
     }
-    assert.ok(count >= 2, `got ${count} reloads`);
-    assert.equal(typeof realNotify, 'function');
   } finally {
     stream.destroy();
     await dev3.close();

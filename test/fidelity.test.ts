@@ -304,4 +304,18 @@ describe('format_number (fn_* cases)', () => {
     assert.equal(res.output, '[abc][]');
     assert.equal(res.warnings.length, 2);
   });
+  test('only the leading number is read, with grouping commas and an upper-case exponent', () => {
+    assert.equal(out('[{{ "12abc"|format_number("en-US") }}][{{ "1e3"|format_number("en-US") }}][{{ "1E3"|format_number("en-US") }}][{{ ",5"|format_number("en-US") }}][{{ "1,234.50"|format_number("en-US") }}][{{ "-0.00"|format_number("en-US") }}]'), '[12][1][1,000][5][1,234.5][0]');
+  });
+  test('booleans and lists warn and are returned as is', () => {
+    const res = r('[{{ true|format_number }}][{{ [1]|format_number }}]');
+    assert.equal(res.output, '[true][[1]]');
+    assert.equal(res.warnings.length, 2);
+  });
+  test('decimals follow the input, capped by the precision and rounded half to even', () => {
+    assert.equal(out('[{{ 1.23456|format_number("en-US") }}][{{ "1.25"|format_number("en-US", 1) }}][{{ "1.35"|format_number("en-US", 1) }}][{{ 1e20|format_number("en-US") }}]'), '[1.23456][1.2][1.4][100,000,000,000,000,000,000]');
+  });
+  test('an ill-formed tag such as de_DE is the root locale', () => {
+    assert.equal(out('[{{ 1234.5|format_number("de_DE") }}][{{ 1234.5|format_number("de-DE") }}]'), '[1,234.5][1.234,5]');
+  });
 });

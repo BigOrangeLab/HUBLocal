@@ -780,18 +780,34 @@ export const defaultFilters: Record<string, Filter> = {
   },
   filesizeformat: (v, a, kw) => filesizeformat(v, isTruthy(arg(a, kw, 0, 'binary', false))),
   format_number: (v, a, kw, ctx) => {
-    let loc = locale(a, kw, 0, ctx);
-    // Java's Locale.forLanguageTag turns an ill-formed tag (such as "1", from
-    // format_number(decimal_precision=1), whose keyword is read as the locale) into the root locale.
+    // Jinjava (FormatNumberFilter) uses Locale.forLanguageTag, which turns an
+    // ill-formed tag ("de_DE", or "1" from format_number(decimal_precision=1),
+    // whose keyword is read as the locale) into the root locale.
+    const tag = toStr(arg(a, kw, 0, 'locale', null));
+    let loc = tag || defaultLocale(ctx).replace(/_/g, '-');
     try { Intl.getCanonicalLocales(loc); } catch { loc = 'und'; }
-    // Jinjava parses the value with DecimalFormat, which reads a leading number ("12abc" is 12);
-    // if there is none (or the value is none), it warns and returns the value unchanged.
-    if (isNone(v) || (isString(v) && !/^-?(\d|[.,]\d)/.test(str(v)))) {
-      ctx.warn(`format_number: the value ${isNone(v) ? '(none)' : `"${str(v)}"`} isn't a number`);
+    // It parses the value's text with an en-US DecimalFormat into a BigDecimal:
+    // a leading number, with grouping commas and an upper-case E exponent, and
+    // anything after it ignored ("12abc" is 12, "1e3" is 1). With no number it
+    // warns and returns the value unchanged.
+    const text = isNone(v) ? 'null' : toStr(v);
+    const m = /^(-?)([\d,]*)(?:\.(\d*))?/.exec(text)!;
+    const int = m[2].replace(/,/g, '');
+    const frac = m[3] ?? '';
+    if (!int && !frac) {
+      ctx.warn(`format_number: could not read ${isNone(v) ? 'none' : `"${text}"`} as a number; pass a number or a string that starts with one, such as "1234.5"`);
       return isNone(v) ? '' : v;
     }
-    const maxDp = has(a, kw, 1, 'max_decimal_precision') ? num(arg(a, kw, 1, 'max_decimal_precision', 3)) : 3;
-    return new Intl.NumberFormat(loc, { maximumFractionDigits: maxDp }).format(num(v));
+    const e = /^E(-?\d+)/.exec(text.slice(m[0].length));
+    const exp = e ? Number(e[1]) : 0;
+    // The output keeps as many decimals as the input has (BigDecimal scale),
+    // capped by max_decimal_precision, rounding half to even as NumberFormat does.
+    const scale = Math.min(100, Math.max(0, frac.length - exp));
+    const cap = has(a, kw, 1, 'max_decimal_precision') ? javaInt(arg(a, kw, 1, 'max_decimal_precision', scale), scale) : scale;
+    const zero = !/[1-9]/.test(int + frac);
+    const decimal = `${zero ? '' : m[1]}${int || '0'}.${frac || '0'}e${exp}`;
+    return new Intl.NumberFormat(loc, { maximumFractionDigits: Math.max(0, Math.min(scale, cap)), roundingMode: 'halfEven' })
+      .format(decimal as unknown as number);
   },
   format_currency_value: (v, a, kw, ctx) => {
     // HubSpot reads only keyword arguments here; positional ones are ignored.

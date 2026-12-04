@@ -296,6 +296,10 @@ page; this is how a template preview shows them. Use
 | `dict(a=1, ...)` / `namespace(...)` | Build a dict. A namespace's attributes can be changed with `{% set ns.x = ... %}`. |
 | `today(timezone="UTC")` | Midnight at the start of today. The default is UTC, even on a portal set to another zone. |
 | `strtodate(string, format)`, `strtotime(string, format)` | Parse a date, as the [filters](filters-and-tests.md#dates) of the same name do. |
+| `unixtimestamp()`, `unixtimestamp(date)` | Now, or a date, in milliseconds since 1970. A value that isn't a date gives nothing, with a warning. |
+| `color_variant(color, amount)` | Adds `amount` (a number, truncated) to each of red, green and blue, kept within 0 to 255: `color_variant("#336699", -40)` is `#0b3e71`. Takes `#rrggbb`, `#rgb` or no `#`; prints lowercase. As on HubSpot, a value that isn't 6 hex digits long comes back unchanged (`rgb(1,2,3)`), and 6 characters that aren't hex (`red`, doubled to `rreedd`), or an amount that isn't a number, give `""`. |
+| `type(value)` | `str`, `long` (whole numbers), `float`, `bool`, `list`, `dict`, `datetime` or `null` (none, undefined, macros). |
+| `resize_image_url(url, width, height, length, upscale, upsize)` | HubSpot's resizing URL for a file-manager image (`https://f.hubspotusercontent-na2.net/hubfs/1/a.png` with width 100 becomes `.../hub/1/hubfs/a.png?width=100&name=a.png`). Sizes of 0 are left out, and `upscale`/`upsize` are added when `true`. Other URLs come back unchanged. With no size, or with keyword arguments (`width=100`), HubSpot gives `""`. Locally the resized URL is just a link; nothing is resized. |
 | `cycler(a, b, ...)` | `.next()`, `.current`, `.reset()`. |
 | `joiner(sep=", ")` | Returns a callable that outputs `""` the first time and `sep` after that. |
 | `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column` | See [HubDB](hubdb.md#hubl-functions). |

@@ -120,3 +120,10 @@ describe('edge cases from #46 (date_* cases)', () => {
     assert.equal(out(`{{ '0050-06-15T00:00:00 UTC'|strtotime(${F})|plus_time(1,'days') }}`), '0050-06-16 00:00:00');
   });
 });
+
+test('offset patterns with seconds, and week years before 1 AD', () => {
+  const d = `'1890-06-01T12:00:00 Europe/Brussels'|strtotime("yyyy-MM-dd'T'HH:mm:ss VV")`;
+  const fmts = ['O', 'OOOO', 'ZZZZ', 'ZZZZZ', 'XXXXX', 'xxxx', 'XXX', 'X'];
+  assert.equal(fmts.map((f) => out(`{{ ${d}|datetimeformat('${f}') }}`)).join(' '), 'GMT+0:17:30 GMT+00:17:30 GMT+00:17:30 +00:17:30 +00:17:30 +001730 +00:17 +0017');
+  assert.equal(out(`{{ '0001-01-01T00:00:00 UTC'|strtotime("yyyy-MM-dd'T'HH:mm:ss VV")|minus_time(10,'years')|datetimeformat('YYYY uu uuuu yyyy') }}`), '-0009 09 -0009 0010');
+});

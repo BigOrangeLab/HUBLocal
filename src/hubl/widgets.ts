@@ -16,8 +16,8 @@
 // {% icon %}, ...) render a marked placeholder inside the same wrapper, and warn.
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
-import { escapeHtml, isTruthy } from '../core/runtime.ts';
-import { argValue, literalOrText, splitModuleArgs, type ArgValue } from './modules.ts';
+import { escapeHtml, isTruthy, toStr } from '../core/runtime.ts';
+import { argValue, literalOrText, splitModuleArgs, collectAttributes, setAttribute, type ArgValue } from './modules.ts';
 import { decodeEntities } from './sanitize.ts';
 import { isEmail, wrapperStyle, EMAIL_STYLE } from './email.ts';
 
@@ -329,6 +329,42 @@ export function registerWidgets(env: Environment): void {
       },
     });
   }
+  // {% widget_block rich_text "name" ... %}{% widget_attribute "html" %}...{% end_widget_attribute %}{% end_widget_block %}:
+  // the widget tag, with values from widget_attribute blocks (widget_block_*).
+  env.addTag('widget_block', {
+    hasBody: true,
+    rawArgs: true,
+    render(call) {
+      const m = /^\s*([A-Za-z_]\w*)([\s\S]*)$/.exec(call.raw ?? '');
+      const type = m?.[1] ?? '';
+      const body = Object.hasOwn(WIDGETS, type) ? WIDGETS[type] : undefined;
+      if (!body) {
+        call.ctx.warn(`widget_block: "${type}" isn't a widget type HubLocal knows; write it as {% widget_block rich_text "name" %}`, call.line);
+        return '';
+      }
+      const { name, get } = args({ ...call, name: `widget_block ${type}`, raw: m![2] });
+      const attrs = collectAttributes(call.ctx, () => { call.body(); });
+      // The tag's own arguments win, as for module_block (not checked for widget_block).
+      const all: Get = (k) => get(k) ?? (attrs.has(k) ? { text: attrs.get(k)!, value: attrs.get(k)! } : undefined);
+      if (!name) call.ctx.warn(`widget_block ${type}: the tag needs a name, as in {% widget_block ${type} "my_${type}" %}`, call.line);
+      return wrapper(name, type, body(all, name), call.ctx);
+    },
+  });
+  env.addTag('widget_attribute', {
+    hasBody: true,
+    render(call) {
+      const field = toStr(call.args[0] ?? '');
+      if (!field) call.ctx.warn('widget_attribute needs a field name, as in {% widget_attribute "html" %}', call.line);
+      else if (!setAttribute(call.ctx, field, call.body())) call.ctx.warn('widget_attribute only works inside a widget_block; HubSpot renders nothing for it here', call.line);
+      return '';
+    },
+  });
+  // cta(guid) renders a CTA from portal data; a template preview gives "" for
+  // an unknown guid or none (hs_cta_missing, hs_cta_no_args).
+  env.addGlobal('cta', function (this: RenderContext, guid?: unknown) {
+    this.warn(`cta(${guid === undefined ? '' : `"${toStr(guid)}"`}): HubSpot fills CTAs from portal data, which HubLocal doesn't have, so it renders nothing`);
+    return '';
+  });
   for (const type of SERVER_TAGS) {
     env.addTag(type, {
       hasBody: false,

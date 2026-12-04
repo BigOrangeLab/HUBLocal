@@ -83,3 +83,15 @@ test('@hubspot modules warn about arguments HubLocal ignores', () => {
   assert.deepEqual(render('{% module "i" path="@hubspot/image" img={"src": "a.png"} no_wrapper=True %}').warnings, []);
   assert.equal(render('{% module "e" path="@hubspot/text" value="V" export_to_template_context=True %}{{ widget_data.e.export_to_template_context is defined }}').output, 'false');
 });
+test('widget_block renders the widget with widget_attribute values; cta() renders nothing', () => {
+  assert.equal(unwrap(render('{% widget_block rich_text "wb" overrideable=True, label="R" %}{% widget_attribute "html" %}<p>Hi</p>{% end_widget_attribute %}{% end_widget_block %}').output), '<W:wb:rich_text><p>Hi</p></span>');
+  assert.equal(unwrap(render('{% widget_block text "wt" %}{% widget_attribute "value" %}V{% end_widget_attribute %}{% end_widget_block %}').output), '<W:wt:text>V</span>');
+  assert.equal(unwrap(render('{% widget_block rich_text "we" %}{% end_widget_block %}').output), '<W:we:rich_text></span>');
+  const bad = render('{% widget_block nope "x" %}{% end_widget_block %}|{% widget_attribute "html" %}x{% end_widget_attribute %}');
+  assert.equal(bad.output, '|');
+  assert.match(bad.warnings[0].message, /isn't a widget type/);
+  assert.match(bad.warnings[1].message, /only works inside a widget_block/);
+  const c = render('[{{ cta("abc") }}]');
+  assert.equal(c.output, '[]');
+  assert.match(c.warnings[0].message, /CTAs/);
+});

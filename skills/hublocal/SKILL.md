@@ -186,7 +186,7 @@ page.
 Page-editor values (a
 `dnd_area` renders the template's layout), most HubL globals (`blog_*`, ...), and blog data. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
 docs/hubl-coverage.md lists every HubL filter, function and test and which exist.
-Built-in widget tags (`text`, `rich_text`, `image`, ...) render as on HubSpot; `form`, `cta`, `icon` and other server-rendered tags render a `hublocal-placeholder` with a warning. `@hubspot/...` default modules render as on a portal where their markup doesn't depend on portal data (rich_text, text, header, section_header, image, divider, ...); the rest, such as `@hubspot/form` and `@hubspot/menu`, show a placeholder with a warning. Other unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
+Built-in widget tags (`text`, `rich_text`, `image`, ...) render as on HubSpot, and so does their `{% widget_block %}` form with `{% widget_attribute %}`; `form`, `cta`, `icon` and other server-rendered tags render a `hublocal-placeholder` with a warning. `@hubspot/...` default modules render as on a portal where their markup doesn't depend on portal data (rich_text, text, header, section_header, image, divider, ...); the rest, such as `@hubspot/form` and `@hubspot/menu`, show a placeholder with a warning. Other unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.
 
 ## When output differs from HubSpot

@@ -3352,5 +3352,25 @@
  {
   "name": "hs_email_module_custom",
   "output": "<div id=\"hs_cos_wrapper_m1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">m1:dt</div>"
+ },
+ {
+  "name": "widget_block_rich_text",
+  "output": "<span id=\"hs_cos_wrapper_wb\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><p>Hi</p></span>"
+ },
+ {
+  "name": "widget_block_text",
+  "output": "<span id=\"hs_cos_wrapper_wt\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">V</span>"
+ },
+ {
+  "name": "widget_block_empty",
+  "output": "<span id=\"hs_cos_wrapper_we\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"></span>"
+ },
+ {
+  "name": "hs_cta_missing",
+  "output": "[]"
+ },
+ {
+  "name": "hs_cta_no_args",
+  "output": "[]"
  }
 ]

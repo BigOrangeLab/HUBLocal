@@ -132,7 +132,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `crm_objects` | yes |
 | `crm_property_definition` | yes |
 | `crm_property_definitions` | yes |
-| `cta` | #38 |
+| `cta` | stand-in: `""` with a warning |
 | `file_by_id` | #50 |
 | `files_by_ids` | #50 |
 | `flag_content_for_access_check` | yes (preview values) |

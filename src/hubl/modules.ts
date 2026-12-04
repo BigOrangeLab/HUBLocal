@@ -460,6 +460,14 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
  * Run `fn` with a sink for module_attribute tags, and return what they set.
  * The last module_attribute for a field wins (mb_attr_twice).
  */
+/** Store a module_attribute or widget_attribute value; false outside a block. */
+export function setAttribute(ctx: RenderContext, field: string, value: string): boolean {
+  const sink = ctx.extras.get(ATTRS) as Map<string, string> | undefined;
+  if (!sink) return false;
+  sink.set(field, value);
+  return true;
+}
+
 export function collectAttributes(ctx: RenderContext, fn: () => void): Map<string, string> {
   const attrs = new Map<string, string>();
   const prev = ctx.extras.get(ATTRS);

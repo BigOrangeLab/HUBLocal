@@ -2009,5 +2009,35 @@
   "template": "[{{ load_translations(\"../_locales\", \"en\", \"fr\").greeting.message }}|{{ load_translations(\"../_locales\", \"xx\", \"zz\") }}]",
   "context": {},
   "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_region_folders_pt",
+  "template": "[{{ load_translations(\"../_locales\", \"pt-BR\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", \"pt-br\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", \"pt_BR\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", \"pt\", \"en\").greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_region_folders_fr",
+  "template": "[{{ load_translations(\"../_locales\", \"fr-CA\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", \"fr_CA\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", \"fr_ca\", \"en\").greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_region_folders_zh",
+  "template": "[{{ load_translations(\"../_locales\", \"zh-TW\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", \"zh_TW\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", \"zh\", \"en\").greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_map_print_prefix",
+  "template": "[{{ (load_translations(\"../_locales\", \"fr\", \"en\") ~ \"\")[:56] }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_default_missing_file",
+  "template": "[{{ load_translations(\"../_locales\", \"fr\", \"zz\").greeting.message }}|{{ load_translations(\"../_locales\", \"\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", none, \"en\").greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
  }
 ]

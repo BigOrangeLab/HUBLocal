@@ -3067,7 +3067,7 @@
  },
  {
   "name": "hs_load_translations_region_fallback",
-  "output": "[Message{message='Bonjour (theme dir)', description='null', placeholders=null}|Bonjour (theme dir)]"
+  "output": "[Message{message='Bonjour CA', description='null', placeholders=null}|Bonjour CA]"
  },
  {
   "name": "hs_load_translations_upper_case",
@@ -3128,5 +3128,25 @@
  {
   "name": "hs_load_translations_default_missing",
   "output": "[Hello (theme dir)|]"
+ },
+ {
+  "name": "hs_load_translations_region_folders_pt",
+  "output": "[Ola BR|Ola BR|Ola BR|Hello (theme dir)]"
+ },
+ {
+  "name": "hs_load_translations_region_folders_fr",
+  "output": "[Bonjour CA|Bonjour CA|Bonjour CA]"
+ },
+ {
+  "name": "hs_load_translations_region_folders_zh",
+  "output": "[TW|TW|ZH]"
+ },
+ {
+  "name": "hs_load_translations_map_print_prefix",
+  "output": "[com.hubspot.content.rendering.model.ImmutableTranslation]"
+ },
+ {
+  "name": "hs_load_translations_default_missing_file",
+  "output": "[||]"
  }
 ]

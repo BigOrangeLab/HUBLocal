@@ -12,6 +12,8 @@ const files = {
   'theme/_locales/fr/messages.json': JSON.stringify({ greeting: { message: 'Bonjour' } }),
   'theme/langs/en/messages.json': JSON.stringify({ greeting: { message: 'Nope' } }),
   'theme/_locales/de/messages.json': '{broken',
+  'theme/_locales/pt-BR/messages.json': JSON.stringify({ greeting: { message: 'Ola' } }),
+  'theme/_locales/zh_TW/messages.json': JSON.stringify({ greeting: { message: 'TW' }, n: { message: 5, placeholders: { a: 'x' } } }),
 };
 const render = (t: string) => {
   const env = createHublEnvironment({ loader: new MemoryLoader({ ...files, 'theme/templates/p.html': t }) });
@@ -40,6 +42,21 @@ test('null, with a warning: no default language, another folder name, nothing fo
   const r = render(`${L('de')}{{ t.greeting.message }}`);
   assert.equal(r.out, 'Hello');
   assert.match(r.warnings[0], /isn't valid JSON/);
+});
+test('region folders match by case and separator; a bare language doesn\'t pick a region', () => {
+  assert.equal(render(`${L('pt_br')}{{ t.greeting.message }}|${L('PT-BR')}{{ t.greeting.message }}|${L('zh-tw')}{{ t.greeting.message }}|${L('pt')}{{ t.greeting.message }}`).out, 'Ola|Ola|TW|Hello');
+});
+test('null when the default language has no file or the language is empty', () => {
+  for (const t of [`${L('fr', 'zz')}{{ type(t) }}`, `${L('', 'en')}{{ type(t) }}`, '{{ type(load_translations("../_locales", none, "en")) }}']) {
+    const r = render(t);
+    assert.equal(r.out, 'null');
+    assert.equal(r.warnings.length, 1);
+  }
+});
+test('Java String fields: numbers become text; placeholders must be objects', () => {
+  const r = render(`${L('zh-TW')}{{ t.n.message ~ 1 }}|{{ t.n.message is string }}`);
+  assert.equal(r.out, '51|true');
+  assert.match(r.warnings[0], /placeholders/);
 });
 test('paths resolve like includes', () => {
   assert.equal(render('{{ load_translations("/theme/_locales", "fr", "en").greeting.message }}|{{ load_translations("theme/_locales", "fr", "en").greeting.message }}').out, 'Bonjour|Bonjour');

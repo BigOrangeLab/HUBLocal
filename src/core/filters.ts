@@ -200,8 +200,36 @@ function removeSpans(s: string, open: string, close: string): string {
   return out + s.slice(i);
 }
 
+/** Jsoup's block-level tags, whose text Jinjava's striptags (Jsoup's text()) sets apart with spaces. */
+const JSOUP_BLOCK_TAGS = new Set(('html head body frameset script noscript style meta link title frame noframes section nav aside hgroup header footer ' +
+  'p h1 h2 h3 h4 h5 h6 ul ol pre div blockquote hr address figure figcaption form fieldset ins del dl dt dd li table caption thead tfoot ' +
+  'tbody colgroup col tr th td video audio canvas details menu plaintext template article main svg math center dir applet marquee listing').split(' '));
+
+/**
+ * A space goes before a block tag or <br>, and after a closing block tag
+ * when text follows it (f_striptags_blocks): "a<br>b<p>c</p>d" gives
+ * "a b c d", but "<b>e</b>f" gives "ef".
+ */
 function striptags(s: string): string {
-  return removeSpans(removeSpans(s, '<!--', '-->'), '<', '>').replace(/\s+/g, ' ').trim();
+  const t = removeSpans(s, '<!--', '-->');
+  let out = '';
+  let i = 0;
+  for (;;) {
+    const start = t.indexOf('<', i);
+    if (start === -1) break;
+    const end = t.indexOf('>', start + 1);
+    if (end === -1) break;
+    out += t.slice(i, start);
+    const m = /^<\s*(\/?)\s*([a-zA-Z][\w-]*)/.exec(t.slice(start, end));
+    if (m) {
+      const name = m[2].toLowerCase();
+      const block = JSOUP_BLOCK_TAGS.has(name);
+      if (name === 'br' || (block && !m[1])) out += ' ';
+      else if (block && m[1] && end + 1 < t.length && t[end + 1] !== '<') out += ' ';
+    }
+    i = end + 1;
+  }
+  return (out + t.slice(i)).replace(/\s+/g, ' ').trim();
 }
 
 function unescapeHtml(s: string): string {

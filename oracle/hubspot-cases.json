@@ -2202,5 +2202,81 @@
   "name": "hubspot_module_horizontal_spacer",
   "template": "{% module \"m\" path=\"@hubspot/horizontal_spacer\" %}",
   "context": {}
+ },
+ {
+  "name": "hs_email_vars",
+  "template": "[{{ unsubscribe_link is string }}|{{ unsubscribe_link|length > 10 }}|{{ unsubscribe_section is string }}|{{ view_as_page_section is string }}|{{ subscription_name }}|{{ office_location_name }}|{{ site_settings.company_name }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_var_types",
+  "template": "[{{ type(unsubscribe_link) }}|{{ type(view_as_page_url) }}|{{ type(unsubscribe_section) }}|{{ type(contact) }}|{{ type(subscription_name) }}|{{ type(email_body_padding) }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_link_paths",
+  "template": "[{{ (unsubscribe_link|split(\"/hs/\"))[1]|split(\"?\")|first }}|{{ (unsubscribe_link_all|split(\"/hs/\"))[1]|split(\"?\")|first }}|{{ \"data=\" in unsubscribe_link }}|{{ view_as_page_url|split(\"/\")|length }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_sections_text",
+  "template": "[{{ unsubscribe_section|striptags }}|{{ view_as_page_section|striptags }}|{{ \"white-space: nowrap\" in unsubscribe_section }}|{{ \"target=\\\"_blank\\\"\" in view_as_page_section }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_contact",
+  "template": "[{{ contact.firstname }}|{{ contact.email }}|{{ personalization_token(\"contact.firstname\",\"Friend\") }}|{{ subscription_name }}|{{ content.subject }}|{{ content.email_type }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_contact_dict",
+  "template": "[{{ contact }}|{{ contact.firstname|default(\"F\") }}|{{ contact.firstname is defined }}|{{ contact[\"firstname\"] }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_contact_case",
+  "template": "[{{ company.name }}|{{ owner.firstname }}|{{ type(company) }}|{{ contact.firstname|upper }}|{{ contact.firstname|lower }}|{{ contact.FirstName }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_widgets",
+  "template": "[{% rich_text \"r\" html=\"x\" %}|{% module \"m\" path=\"@hubspot/rich_text\" html=\"y\" %}|{% text \"t\" value=\"z\" %}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_content",
+  "template": "[{{ type(content) }}|{{ content.name }}|{{ content.subject }}|{{ content.email_type }}|{{ content.id is number }}|{{ builtin_body_classes }}|{{ is_in_editor }}|{{ email_body_padding }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_tags",
+  "template": "[{% email_simple_subscription \"s\" %}|{% email_view_as_web_page \"v\" %}|{% email_can_spam \"c\" %}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_site_settings",
+  "template": "[{{ site_settings.company_name }}|{{ site_settings.company_street_address_1 }}|{{ site_settings.company_city }}|{{ site_settings.office_location_name }}|{{ site_settings.background_color }}|{{ site_settings.email_body_width }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_vars_in_page",
+  "template": "[{{ unsubscribe_link }}|{{ view_as_page_url }}|{{ type(unsubscribe_section) }}|{{ type(contact) }}|{{ subscription_name }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_contact_tokens_in_page",
+  "template": "[{{ contact }}|{{ contact.firstname }}|{{ contact.firstname is defined }}|{{ type(company) }}|{{ type(owner) }}|{{ company.name }}|{{ contact|length }}|{{ \"a<br>b<p>c</p>d\"|striptags }}]",
+  "context": {}
  }
 ]

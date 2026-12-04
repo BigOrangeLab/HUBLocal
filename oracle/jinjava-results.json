@@ -2334,5 +2334,10 @@
    "FATAL: Invalid input for 'round': input with value 'true' must be a number",
    "FATAL: Invalid input for 'round': input with value 'abc' must be a number"
   ]
+ },
+ {
+  "name": "f_striptags_blocks",
+  "output": "[a b c def gh i j k l m]",
+  "errors": []
  }
 ]

@@ -19,12 +19,16 @@ import type { Environment, RenderContext, TagCall } from '../core/environment.ts
 import { escapeHtml, isTruthy } from '../core/runtime.ts';
 import { argValue, literalOrText, splitModuleArgs, type ArgValue } from './modules.ts';
 import { decodeEntities } from './sanitize.ts';
+import { isEmail, wrapperStyle, EMAIL_STYLE } from './email.ts';
 
 /** A widget name as HubSpot puts it in ids: runs of other characters become "_" (widget_name_id). */
 const idName = (name: string) => name.replace(/\W+/g, '_');
 
-const wrapper = (name: string, type: string, body: string) =>
-  `<span id="hs_cos_wrapper_${idName(name)}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_${type}" style="" data-hs-cos-general-type="widget" data-hs-cos-type="${type}">${body}</span>`;
+/** A widget's wrapper: a span on a page, a div with inherited text styles in an email (hs_email_widgets). */
+export const wrapper = (name: string, type: string, body: string, ctx?: RenderContext) => {
+  const el = ctx && isEmail(ctx) ? 'div' : 'span';
+  return `<${el} id="hs_cos_wrapper_${idName(name)}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_${type}" style="${ctx ? wrapperStyle(ctx) : ''}" data-hs-cos-general-type="widget" data-hs-cos-type="${type}">${body}</${el}>`;
+};
 
 /** An attribute value: HubSpot escapes only `&` and `"` (widget_image_escaping). */
 const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -109,8 +113,10 @@ const withDefaults = (get: Get, defaults: Record<string, string>): Get => (k) =>
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A module's inner widget span: unlike a widget tag's, its id keeps the name as written (hubspot_module_hyphen_name). */
-const moduleSpan = (inner: string, type: string, body: string) =>
-  `<span id="hs_cos_wrapper_${inner}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_${type}" style="" data-hs-cos-general-type="widget" data-hs-cos-type="${type}">${body}</span>`;
+const moduleSpan = (inner: string, type: string, body: string, email = false) => {
+  const el = email ? 'div' : 'span';
+  return `<${el} id="hs_cos_wrapper_${inner}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_${type}" style="${email ? EMAIL_STYLE : ''}" data-hs-cos-general-type="widget" data-hs-cos-type="${type}">${body}</${el}>`;
+};
 
 interface HubSpotModule { type: string; lead?: string; body: (get: Get, inner: string) => string }
 const HUBSPOT_MODULES = new Map<string, HubSpotModule>([
@@ -152,11 +158,11 @@ function imageModule(get: Get, inner: string): string {
 }
 
 /** Modules whose output, without arguments, doesn't depend on the portal (the hubspot_module_* cases). */
-const STATIC_MODULES = new Map<string, { type: string | null; html: (inner: string) => string }>([
+const STATIC_MODULES = new Map<string, { type: string | null; html: (inner: string, email: boolean) => string }>([
   ['divider', { type: null, html: () => '\n'.repeat(8) + '<hr>' }],
   ['horizontal_spacer', { type: 'space', html: () => '<span class="hs-horizontal-spacer"></span>' }],
-  ['cta', { type: 'cta', html: (inner) => moduleSpan(inner, 'cta', '') }],
-  ['simple_menu', { type: 'simple_menu', html: (inner) => moduleSpan(inner, 'simple_menu', '<ul></ul>') }],
+  ['cta', { type: 'cta', html: (inner, email) => moduleSpan(inner, 'cta', '', email) }],
+  ['simple_menu', { type: 'simple_menu', html: (inner, email) => moduleSpan(inner, 'simple_menu', '<ul></ul>', email) }],
   ['video', { type: null, html: () => '\n  <div class="hs-video-placeholder">\n    <div class="hs-video-placeholder__inner">\n      <p class="hs-video-placeholder__title">No video selected</p>\n      <p class="hs-video-placeholder__description">Select a video type in the sidebar.</p>\n    </div>\n  </div>\n\n\n' }],
 ]);
 
@@ -189,8 +195,8 @@ export function hubSpotModuleValues(path: string, get: Get, keys: Iterable<strin
   return out;
 }
 
-const moduleDiv = (name: string, type: string | null, body: string) =>
-  `<div id="hs_cos_wrapper_${name}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module${type ? ` widget-type-${type}` : ''}" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module">${body}</div>`;
+const moduleDiv = (name: string, type: string | null, body: string, email = false) =>
+  `<div id="hs_cos_wrapper_${name}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module${type ? ` widget-type-${type}` : ''}" style="${email ? EMAIL_STYLE : ''}" data-hs-cos-general-type="widget" data-hs-cos-type="module">${body}</div>`;
 
 /**
  * One of HubSpot's default modules, or null for a path it doesn't have.
@@ -203,6 +209,7 @@ export function renderHubSpotModule(ctx: RenderContext, path: string, name: stri
   const st = STATIC_MODULES.get(id);
   let type: string | null;
   let html: string;
+  const email = isEmail(ctx);
   const given = [...new Set(keys)].filter((k) => !['path', 'no_wrapper', 'label', 'export_to_template_context'].includes(k));
   if (m) {
     if (m.type === 'linked_image') {
@@ -210,11 +217,11 @@ export function renderHubSpotModule(ctx: RenderContext, path: string, name: stri
       if (direct.length) ctx.warn(`${tag} "${name}": @hubspot/${id} ignores ${direct.join(', ')}; HubSpot reads the image from img={"src": ..., "alt": ..., "width": ...}${direct.includes('target') ? ' and always opens links with target="_parent"' : ''}`, line);
     }
     type = m.type;
-    html = (m.lead ?? '') + moduleSpan(inner, m.type, m.body(get, inner));
+    html = (m.lead ?? '') + moduleSpan(inner, m.type, m.body(get, inner), email);
   } else if (st) {
     if (given.length) ctx.warn(`${tag} "${name}": HubLocal renders @hubspot/${id} with its default markup only, so ${given.join(', ')} ${given.length === 1 ? 'is' : 'are'} ignored; check this module on HubSpot`, line);
     type = st.type;
-    html = st.html(inner);
+    html = st.html(inner, email);
   } else if (id === 'raw_html') {
     // A portal rendered it empty, even with a value (hubspot_module_raw_html).
     ctx.warn(`${tag} "${name}": HubSpot renders @hubspot/raw_html empty from a template; use {% raw_html %} or a custom module`, line);
@@ -224,9 +231,9 @@ export function renderHubSpotModule(ctx: RenderContext, path: string, name: stri
     ctx.warn(`${tag} "${name}": HubLocal doesn't render @hubspot/${id} (HubSpot builds it from its own assets or portal data), so it shows a placeholder`, line);
     type = HUBSPOT_OTHER_MODULES.get(id) ? id : null;
     const ph = `<div class="hublocal-placeholder" data-module="@hubspot/${escapeHtml(id)}">${escapeHtml(`@hubspot/${id} "${name}"`)}</div>`;
-    html = type ? moduleSpan(inner, id, ph) : ph;
+    html = type ? moduleSpan(inner, id, ph, email) : ph;
   } else return null;
-  return noWrapper ? html : moduleDiv(name, type, html);
+  return noWrapper ? html : moduleDiv(name, type, html, email);
 }
 
 /** Tags HubSpot renders from portal data or its own assets. */
@@ -318,7 +325,7 @@ export function registerWidgets(env: Environment): void {
         if (!name) call.ctx.warn(`${type}: the tag needs a name first, as in {% ${type} "my_${type}" ... %}`, call.line);
         if (flag('export_to_template_context')) { exportValues(call.ctx, type, name, map, get); return ''; }
         const html = body(get, name);
-        return flag('no_wrapper') ? html : wrapper(name, type, html);
+        return flag('no_wrapper') ? html : wrapper(name, type, html, call.ctx);
       },
     });
   }
@@ -329,7 +336,7 @@ export function registerWidgets(env: Environment): void {
       render(call) {
         const { name } = args(call);
         call.ctx.warn(`${type}${name ? ` "${name}"` : ''}: HubSpot renders this tag from portal data, so HubLocal shows a placeholder`, call.line);
-        return wrapper(name, type, `<div class="hublocal-placeholder" data-tag="${type}">${escapeHtml(`${type}${name ? ` "${name}"` : ''}`)}</div>`);
+        return wrapper(name, type, `<div class="hublocal-placeholder" data-tag="${type}">${escapeHtml(`${type}${name ? ` "${name}"` : ''}`)}</div>`, call.ctx);
       },
     });
   }

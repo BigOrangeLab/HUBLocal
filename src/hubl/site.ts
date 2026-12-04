@@ -167,6 +167,7 @@ export function contentFor(ctx: RenderContext, site: SiteConfig): Values {
     translated_content: {},
     widgets: {},
     widget_containers: {},
+    ...(site.pageType === 'email' ? { subject: '', email_type: 'BATCH_EMAIL' } : {}),
     ...given,
   });
 }
@@ -238,7 +239,8 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
   env.addLazyGlobal('content', (ctx) => contentFor(ctx, site));
   env.addLazyGlobal('request', (ctx) => requestFor(content(ctx), site));
   env.addLazyGlobal('page_meta', (ctx) => pageMetaFor(content(ctx), site));
-  env.addLazyGlobal('builtin_body_classes', (ctx) => `  hs-content-id-${String(content(ctx).id)} hs-${site.pageType ?? 'landing'}-page hs-page `);
+  // An email has no "-page" classes (hs_email_content).
+  env.addLazyGlobal('builtin_body_classes', (ctx) => (site.pageType === 'email' ? `  hs-content-id-${String(content(ctx).id)} hs-email ` : `  hs-content-id-${String(content(ctx).id)} hs-${site.pageType ?? 'landing'}-page hs-page `));
   const portal = site.portalId ?? 0;
   // site.variables can replace any global of the same name, functions included.
   env.addGlobal('hub_id', portal);

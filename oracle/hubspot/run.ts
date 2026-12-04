@@ -30,8 +30,12 @@ const run = promisify(execFile);
 const dir = dirname(fileURLToPath(import.meta.url));
 const oracleDir = join(dir, '..');
 
-/** `dir` puts the case template in a folder under cases/ (such as _fx/hl_theme/templates, inside a theme). */
-type Case = { name: string; template: string; context: Record<string, unknown>; dir?: string };
+/**
+ * `dir` puts the case template in a folder under cases/ (such as
+ * _fx/hl_theme/templates, inside a theme). `templateType` uploads it as
+ * another kind of template (such as "email"); the default is "page".
+ */
+type Case = { name: string; template: string; context: Record<string, unknown>; dir?: string; templateType?: string };
 type Result = { name: string; output: string | null; blankPage?: boolean; error?: string };
 
 const { values: opts } = parseArgs({
@@ -84,7 +88,7 @@ function probe(c: Case): string {
   const sets = Object.entries(c.context).map(([k, v]) => `{% set ${k} = ${hubl(v)} %}`).join('');
   return [
     '<!--',
-    '  templateType: page',
+    `  templateType: ${c.templateType ?? 'page'}`,
     '  isAvailableForNewContent: false',
     `  label: hublocal ${c.name}`,
     '-->',

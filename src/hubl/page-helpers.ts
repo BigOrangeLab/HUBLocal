@@ -11,6 +11,7 @@
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { ExpressionAbort } from '../core/errors.ts';
 import { isUndefined, splitKwargs, toStr } from '../core/runtime.ts';
+import { TokenDict } from './email.ts';
 
 /** Keyword arguments count as the next values, in order. */
 function inOrder(all: unknown[]): unknown[] {
@@ -29,7 +30,8 @@ function ownValue(obj: unknown, key: string): unknown {
 /** A contact property from the `contact` variable, then request.contact. */
 function contactValue(ctx: RenderContext, prop: string): string | undefined {
   for (const contact of [ctx.resolve('contact'), ownValue(ctx.resolve('request'), 'contact')]) {
-    const v = ownValue(contact, prop);
+    // An email's contact dict prints tokens for missing values; only its real values count.
+    const v = contact instanceof TokenDict ? contact.real(prop) : ownValue(contact, prop);
     if (given(v) && toStr(v) !== '') return toStr(v);
   }
   return undefined;

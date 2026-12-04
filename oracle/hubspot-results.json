@@ -3276,5 +3276,57 @@
  {
   "name": "hubspot_module_horizontal_spacer",
   "output": "<div id=\"hs_cos_wrapper_m\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-space\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span class=\"hs-horizontal-spacer\"></span></div>"
+ },
+ {
+  "name": "hs_email_vars",
+  "output": "[true|true|true|true|emails||]"
+ },
+ {
+  "name": "hs_email_var_types",
+  "output": "[str|str|str|dict|str|str]"
+ },
+ {
+  "name": "hs_email_link_paths",
+  "output": "[preferences-center/en/page|preferences-center/en/direct|true|3]"
+ },
+ {
+  "name": "hs_email_sections_text",
+  "output": "[You received this email because you are subscribed to emails from . If you prefer not to receive emails from you may unsubscribe or set your email preferences.|Not rendering correctly? View this email as a web page here.|true|true]"
+ },
+ {
+  "name": "hs_email_contact",
+  "output": "[CONTACT.FIRSTNAME|CONTACT.EMAIL|Friend|emails||BATCH_EMAIL]"
+ },
+ {
+  "name": "hs_email_contact_dict",
+  "output": "[{{contact}}|CONTACT.FIRSTNAME|true|CONTACT.FIRSTNAME]"
+ },
+ {
+  "name": "hs_email_contact_case",
+  "output": "[COMPANY.NAME|OWNER.FIRSTNAME|dict|CONTACT.FIRSTNAME|contact.firstname|CONTACT.FIRSTNAME]"
+ },
+ {
+  "name": "hs_email_widgets",
+  "output": "[<div id=\"hs_cos_wrapper_r\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\">x</div>|<div id=\"hs_cos_wrapper_m\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-rich_text\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><div id=\"hs_cos_wrapper_m_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\">y</div></div>|<div id=\"hs_cos_wrapper_t\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">z</div>]"
+ },
+ {
+  "name": "hs_email_content",
+  "output": "[unknown|||BATCH_EMAIL|true|  hs-content-id-1 hs-email |false|30]"
+ },
+ {
+  "name": "hs_email_tags",
+  "output": "[<div id=\"hs_cos_wrapper_s\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_email_simple_subscription\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"email_simple_subscription\"><div class=\"page-header\">\n    <h1>Email Unsubscribe </h1>\n    \n</div>\n\n<h3 style=\"font-weight: normal\">There was a problem loading the page. Try using the same link from a more recent email, or contact the company to update your subscription preferences.</h3>\n</div>|<div id=\"hs_cos_wrapper_v\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_email_view_as_web_page\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"email_view_as_web_page\"></div>|<div id=\"hs_cos_wrapper_c\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_email_can_spam\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"email_can_spam\"></div>]"
+ },
+ {
+  "name": "hs_email_site_settings",
+  "output": "[||||#f2f2f2|600]"
+ },
+ {
+  "name": "hs_email_vars_in_page",
+  "output": "[||null|dict|]"
+ },
+ {
+  "name": "hs_contact_tokens_in_page",
+  "output": "[{{contact}}|CONTACT.FIRSTNAME|true|dict|dict|COMPANY.NAME|0|a b c d]"
  }
 ]

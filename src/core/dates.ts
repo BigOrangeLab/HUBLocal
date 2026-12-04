@@ -341,8 +341,8 @@ function styleParts(d: Date, loc: string, opts: Intl.DateTimeFormatOptions): Int
 /**
  * Java's localized styles (DateTimeFormatter.ofLocalized...), used by
  * format_date/format_time/format_datetime and by datetimeformat("long").
- * Java joins a date and a time with the medium separator for every style
- * ("December 3, 2026, 5:05:09 PM UTC", where Intl says "at"), and with no
+ * Java joins a long or full date and time with its own separator for the
+ * language ("December 3, 2026, 5:05:09 PM UTC", where Intl says "at"), and with no
  * zone given it formats in ZoneOffset.UTC, whose name is "Z".
  */
 export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format: string | undefined, tz?: string, locale = 'en-US'): string {
@@ -357,8 +357,22 @@ export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format
   const time = fixAmPm(text(styleParts(d, loc, { timeZone, timeStyle: f as Style })));
   if (kind === 'time') return time;
   if (f === 'short' || f === 'medium') return fixAmPm(text(styleParts(d, loc, { timeZone, dateStyle: f as Style, timeStyle: f as Style })));
-  return `${text(styleParts(d, loc, { timeZone, dateStyle: f as Style }))}${mediumGlue(d, loc)}${time}`;
+  const date = text(styleParts(d, loc, { timeZone, dateStyle: f as Style }));
+  let lang = 'en';
+  try { lang = new Intl.Locale(loc).language; } catch { /* keep en */ }
+  if (lang === 'vi') return `${time} ${date}`;
+  return `${date}${LONG_JOINERS.get(lang) ?? mediumGlue(d, loc)}${time}`;
 }
+
+// Java 21's separator between the date and the time in its long and full styles, by
+// language (checked with OpenJDK 21). Vietnamese puts the time first, then a space.
+const LONG_JOINERS = new Map<string, string>([
+  ...'af am az bn cs da et eu fi ga gu hr hu id it ja kn ko ky lt lv ml mn ms my ne nl pa pl pt si sl sr sv sw te th tr ur zh zu'.split(' ').map((l) => [l, ' '] as const),
+  ...'be bg bs ca cy de en es fil fr gl he hi hy is ka kk km lo mk mr nb ro ru sk sq ta uk uz'.split(' ').map((l) => [l, ', '] as const),
+  ...'ar'.split(' ').map((l) => [l, '، '] as const),
+  ...'el'.split(' ').map((l) => [l, ' - '] as const),
+  ...'fa'.split(' ').map((l) => [l, '، ساعت '] as const),
+]);
 
 /** The text between the date and the time in the locale's medium date-time format (", " in en-US). */
 function mediumGlue(d: Date, loc: string): string {

@@ -57,3 +57,32 @@ describe('unixtimestamp', () => {
     assert.equal(r.warnings.length, 1);
   });
 });
+
+describe('review follow-ups (hf_*_edge, hf_*_hosts, hf_bare_function_names)', () => {
+  const U = 'https://f.hubspotusercontent-na2.net/hubfs/1/';
+  test('a bare function name is an undefined variable', () => {
+    assert.equal(out("[{% if type %}T{% else %}F{% endif %}][{{ type|default('btn') }}][{{ range|default('r') }}]{% set type = 'x' %}[{{ type }}]"), '[F][btn][r][x]');
+    assert.equal(out('{{ type(1) }}'), 'long');
+  });
+  test('unixtimestamp takes numbers (truncated) but not text', () => {
+    assert.equal(out("[{{ unixtimestamp('2026-03-05') }}][{{ unixtimestamp('1772706030000') }}][{{ unixtimestamp(4/2) }}][{{ unixtimestamp(-1.7) }}][{{ unixtimestamp(true) }}][{{ unixtimestamp(none) > 0 }}]"), '[][][2][-1][][true]');
+  });
+  test('color_variant strips one leading "#" and reads amounts as whole numbers', () => {
+    assert.equal(out("[{{ color_variant('##123456', 1) }}][{{ color_variant('#123456', '1.5') }}][{{ color_variant('#123456', '+5') }}][{{ color_variant(123456, 1) }}]"), '[##123456][][#17395b][#133557]');
+    assert.match(run('{{ color_variant(color="#123456", amount=1) }}').warnings[0].message, /keyword/);
+  });
+  test('resize_image_url: only checked hosts; path kept as written', () => {
+    assert.equal(out(`{{ resize_image_url("${U}a%20b.png", 100) }}`), 'https://f.hubspotusercontent-na2.net/hub/1/hubfs/a%20b.png?width=100&name=a%20b.png');
+    assert.equal(out('{{ resize_image_url("//f.hubspotusercontent-na2.net/hubfs/1/a.png", 100) }}'), '//f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png');
+    assert.equal(out('{{ resize_image_url("https://F.HubSpotUserContent-eu1.net/hubfs/1/a.png", 100) }}'), 'https://F.HubSpotUserContent-eu1.net/hub/1/hubfs/a.png?width=100&name=a.png');
+    for (const u of ['https://f.hubspotusercontent-na1.net/hubfs/1/a.png', 'https://cdn1.hubspot.net/hubfs/1/a.png', `${U}a.png#f`, 'https://f.hubspotusercontent-na2.net:8443/hubfs/1/a.png']) {
+      assert.equal(out(`{{ resize_image_url("${u}", 100) }}`), u);
+    }
+  });
+  test('resize_image_url: sizes in the query are replaced; negative sizes leave the URL; huge ones are clamped', () => {
+    assert.equal(out(`{{ resize_image_url("${U}a.png?a=1&width=5", 100, 0, 0, "true") }}`), 'https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?a=1&width=100&upscale=true&name=a.png');
+    assert.equal(out(`{{ resize_image_url("${U}a.png?", 100) }}`), 'https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png');
+    assert.equal(out(`{{ resize_image_url("${U}a.png", -5) }}`), `${U}a.png`);
+    assert.equal(out(`{{ resize_image_url("${U}a.png", 1e20) }}`), 'https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=2147483647&name=a.png');
+  });
+});

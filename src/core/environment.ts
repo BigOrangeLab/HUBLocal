@@ -112,11 +112,18 @@ export class RenderContext {
     this.warnings.push(w);
   }
 
-  /** Look a variable up in the current scope, falling back to globals. */
-  resolve(name: string): unknown {
+  /**
+   * Look a variable up in the current scope, falling back to globals. Global
+   * functions are found only when called (`callee`): as in Jinjava, a bare
+   * `type` or `range` is an ordinary, undefined variable.
+   */
+  resolve(name: string, callee = false): unknown {
     const r = this.scope.lookup(name);
     if (r.found) return r.value;
-    if (Object.prototype.hasOwnProperty.call(this.env.globals, name)) return this.env.globals[name];
+    if (Object.prototype.hasOwnProperty.call(this.env.globals, name)) {
+      const g = this.env.globals[name];
+      if (callee || typeof g !== 'function') return g;
+    }
     return undef(name);
   }
 
@@ -816,7 +823,8 @@ export class Renderer {
   }
 
   call(e: Extract<Expr, { type: 'Call' }>): unknown {
-    const fn = e.callee.type === 'Attr' ? this.getAttr(this.eval(e.callee.object), e.callee.name, true) : this.eval(e.callee);
+    const fn = e.callee.type === 'Attr' ? this.getAttr(this.eval(e.callee.object), e.callee.name, true)
+      : e.callee.type === 'Name' ? this.ctx.resolve(e.callee.name, true) : this.eval(e.callee);
     const args = e.args.map((a) => this.eval(a));
     const kwargs: Record<string, unknown> = {};
     for (const [k, v] of e.kwargs) setOwn(kwargs, k, this.eval(v));

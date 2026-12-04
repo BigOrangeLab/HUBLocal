@@ -1616,5 +1616,80 @@
   "name": "hs_round_none",
   "template": "[{{ none|round(6) }}|{{ nothing|round(2) }}|{{ none|round }}]",
   "context": {}
+ },
+ {
+  "name": "geo_distance_function_zero_lat",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ geo_distance(r.place, 0, 5, 'KM') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_zero_lon",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ geo_distance(r.place, 5, 0, 'KM') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_text_coords",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ geo_distance(r.place, 'abc', 'x', 'KM') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_text_zero",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ geo_distance(r.place, '0', '0', 'KM') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_double_zero",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ geo_distance(r.place, 0.0, 0.0, 'KM') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_empty_unit",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ geo_distance(r.place, 1, 2, '') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_five_args",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ geo_distance(r.place, 1, 2, 'KM', 5) }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_no_args",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_empty_coords",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance('', '') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_none_coords",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(none, none) }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_loose_numbers",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(' 40 ', '0x10') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_lat_91",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(91, 0) }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_antipode",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(-42.36, 108.94, 'KM') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_far",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(0, 180, 'KM') }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_huge",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(1e300, 0) }}]{% endif %}{% endfor %}",
+  "context": {}
  }
 ]

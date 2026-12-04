@@ -149,3 +149,10 @@ describe('date attributes', () => {
     assert.equal(env.fromString('[{{ d.year }}]').render({ d: new Date(NaN) }), '[]');
   });
 });
+
+test('round: none gives nothing; a value that is not a number fails the expression', () => {
+  const env2 = new Environment();
+  const out = env2.fromString("[{{ none|round(2) }}|{{ true|round }}|{{ 'abc'|round(2) }}|{{ ' 3 '|round }}|{{ x|round }}|{{ '12.345'|round(2) }}]").renderWithDetails({ x: Infinity });
+  assert.equal(out.output, '[|||||12.35]');
+  assert.equal(out.warnings.length, 4);
+});

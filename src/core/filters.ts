@@ -761,7 +761,7 @@ export const defaultFilters: Record<string, Filter> = {
     // Jinjava returns a BigDecimal with the requested scale: 9.5|round(2) is "9.50", 2.5|round is "3".
     // Jinjava gives null for none, and fails the expression for anything that isn't a number.
     if (v === null || v === undefined || isUndefined(v)) return null;
-    if (!isNum(v) && !isString(v)) {
+    if ((!isNum(v) && !isString(v)) || (isNum(v) && !Number.isFinite(num(v)))) {
       throw new ExpressionAbort(`round: "${toStr(v)}" isn't a number, so Jinjava renders nothing`);
     }
     const precision = javaInt(arg(a, kw, 0, 'precision', 0), 0);

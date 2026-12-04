@@ -3,16 +3,33 @@
 // geo_distance outside HubDB queries, as a HubSpot portal renders it (the
 // geo_distance_* cases in oracle/hubspot-cases.json):
 //   location|geo_distance(lat, lon, unit)   distance from a HubDB LOCATION value
-//   geo_distance(location, lat, lon, unit)  always 0.0 on HubSpot (see below)
+//   geo_distance(location, lat, lon, unit)  0.0 or nothing on HubSpot (see below)
 // HubDB queries have their own geo_distance filter; see src/providers/hubdb-query.ts.
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { ExpressionAbort } from '../core/errors.ts';
-import { dbl, isTruthy, isUndefined, toStr } from '../core/runtime.ts';
+import { dbl, isNum, isUndefined, toStr } from '../core/runtime.ts';
 import { hubdbLocations } from './hubdb.ts';
 
 /** Metres to each unit HubSpot accepts. No unit means metres. */
 const UNITS: Record<string, number> = { M: 1, KM: 0.001, MI: 0.000621371, FT: 3.28084 };
+
+/**
+ * A latitude past a pole folds back over it, and the longitude moves to the
+ * other side: (91, 0) is (89, 180), as on HubSpot (geo_distance_filter_lat_91).
+ * Longitudes end up in (-180, 180].
+ */
+function normalize(lat: number, lon: number): [number, number] {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [lat, lon];
+  let flip = false;
+  lat = ((lat % 360) + 540) % 360 - 180; // (-180, 180]
+  if (lat === -180) lat = 180;
+  if (lat > 90) { lat = 180 - lat; flip = true; } else if (lat < -90) { lat = -180 - lat; flip = true; }
+  if (flip) lon += 180;
+  lon = ((lon % 360) + 540) % 360 - 180;
+  if (lon === -180) lon = 180;
+  return [lat, lon];
+}
 
 /**
  * Distance in metres on the WGS84 ellipsoid (Vincenty's inverse formula).
@@ -21,6 +38,8 @@ const UNITS: Record<string, number> = { M: 1, KM: 0.001, MI: 0.000621371, FT: 3.
  */
 export function vincentyMetres(lat1: number, lon1: number, lat2: number, lon2: number): number {
   [lat1, lon1, lat2, lon2] = [lat1, lon1, lat2, lon2].map(Math.fround);
+  [lat1, lon1] = normalize(lat1, lon1);
+  [lat2, lon2] = normalize(lat2, lon2);
   if (lat1 === lat2 && lon1 === lon2) return 0;
   const a = 6378137;
   const f = 1 / 298.257223563;
@@ -54,6 +73,12 @@ export function vincentyMetres(lat1: number, lon1: number, lat2: number, lon2: n
 }
 
 const isLocation = (v: unknown): v is { lat: number; lon: number } => typeof v === 'object' && v !== null && hubdbLocations.has(v);
+/** A coordinate as Java's Double.parseDouble reads a plain decimal; NaN for anything else (none, "", " 40 ", "0x10"). */
+function coordinate(v: unknown): number {
+  if (isNum(v)) return Number(toStr(v));
+  const s = typeof v === 'string' || (typeof v === 'object' && v !== null) ? toStr(v) : '';
+  return /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN;
+}
 const given = (v: unknown) => v !== null && v !== undefined && !isUndefined(v);
 
 export function registerGeo(env: Environment): void {
@@ -68,7 +93,7 @@ export function registerGeo(env: Environment): void {
     const [lat, lon, unit] = args;
     const name = given(unit) ? toStr(unit).toUpperCase() : 'M';
     const factor = UNITS[name];
-    const la = Number(toStr(lat)), lo = Number(toStr(lon));
+    const la = coordinate(lat), lo = coordinate(lon);
     if (factor === undefined || !Number.isFinite(la) || !Number.isFinite(lo)) {
       ctx.warn(factor === undefined
         ? `geo_distance: unknown unit "${toStr(unit)}"; HubSpot renders nothing. Use M (the default), KM, MI or FT`
@@ -78,15 +103,16 @@ export function registerGeo(env: Environment): void {
     return dbl(vincentyMetres(v.lat, v.lon, la, lo) * factor);
   });
 
-  // As a function, geo_distance doesn't measure anything on HubSpot: with a
-  // location, non-zero coordinates and a unit it gives 0.0, and otherwise the
-  // expression fails.
+  // As a function, geo_distance doesn't measure anything on HubSpot. With a
+  // location and at least four arguments it gives 0.0 (whatever the other
+  // values are), except that a latitude of the number 0 renders nothing, as
+  // does anything else (geo_distance_function_*).
   env.addGlobal('geo_distance', function (this: RenderContext, ...args: unknown[]) {
-    const [loc, lat, lon, unit] = args;
-    if (args.length === 4 && isLocation(loc) && isTruthy(lat) && isTruthy(lon) && given(unit) && toStr(unit) !== '') {
+    const [loc, lat] = args;
+    if (args.length >= 4 && isLocation(loc) && !(isNum(lat) && Number(toStr(lat)) === 0)) {
       this.warn('geo_distance() as a function gives 0.0 on HubSpot; to measure a distance, use the filter: location|geo_distance(lat, lon, "MI")');
       return dbl(0);
     }
-    throw new ExpressionAbort('geo_distance() as a function fails on HubSpot unless it gets a HubDB location, two non-zero coordinates and a unit; use the filter: location|geo_distance(lat, lon, "MI")');
+    throw new ExpressionAbort('geo_distance() as a function renders nothing on HubSpot here (it needs a HubDB location and four arguments, and a latitude other than 0); to measure a distance, use the filter: location|geo_distance(lat, lon, "MI")');
   });
 }

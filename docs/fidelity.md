@@ -184,7 +184,7 @@ or `%D` makes the expression render nothing. See
 [`datetimeformat`](filters-and-tests.md) for the full list.
 
 Dates are formatted in UTC unless you pass a time zone, whatever the portal's
-time zone is. With no zone given, the Java pattern letter `z` prints `Z`.
+time zone is. With no zone given, `format_date`, `format_time` and `format_datetime` print `Z` for the zone (the Java pattern letter `z`, and the `long` and `full` styles); `datetimeformat` prints `UTC`.
 
 `format_currency_value` reads **keyword arguments only**: `locale`, `currency`,
 `maxDecimalDigits` and `minDecimalDigits`. Positional arguments are ignored, so

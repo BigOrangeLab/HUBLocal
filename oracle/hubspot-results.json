@@ -1632,5 +1632,37 @@
  {
   "name": "dt_lower_percent",
   "output": "[%|%][100%]"
+ },
+ {
+  "name": "dt_style_short",
+  "output": "[3. 12. 2026. 17:05][3. 12. 2026. 17:05:09]"
+ },
+ {
+  "name": "dt_style_long",
+  "output": "[3. децембар 2026. 17:05:09 UTC]"
+ },
+ {
+  "name": "dt_style_full",
+  "output": "[четвртак, 3. децембар 2026. 17:05:09 Координисано универзално време]"
+ },
+ {
+  "name": "dt_pattern_ok",
+  "output": "[2026-12-03 17:05][четвртак at 5 PM]"
+ },
+ {
+  "name": "dt_pattern_bad",
+  "output": "[]"
+ },
+ {
+  "name": "dt_pattern_toomany",
+  "output": "[]"
+ },
+ {
+  "name": "dt_nominative_pct",
+  "output": "[][децембар][дец]"
+ },
+ {
+  "name": "dt_fmt_datetime_long",
+  "output": "[3. децембар 2026. 17:05:09 Z][четвртак, 3. децембар 2026. 17:05:09 Z]"
  }
 ]

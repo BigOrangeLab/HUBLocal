@@ -2188,5 +2188,61 @@
   "context": {
    "t": 1796317509000
   }
+ },
+ {
+  "name": "dt_style_short",
+  "template": "[{{ t|datetimeformat('short') }}][{{ t|datetimeformat('MEDIUM') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_style_long",
+  "template": "[{{ t|datetimeformat('long') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_style_full",
+  "template": "[{{ t|datetimeformat('full') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_pattern_ok",
+  "template": "[{{ t|datetimeformat('yyyy-MM-dd HH:mm') }}][{{ t|datetimeformat(\"EEEE 'at' h a\") }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_pattern_bad",
+  "template": "[{{ t|datetimeformat('hello') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_pattern_toomany",
+  "template": "[{{ t|datetimeformat('ddd') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_nominative_pct",
+  "template": "[{{ t|datetimeformat('%O%') }}][{{ t|datetimeformat('%OB') }}][{{ t|datetimeformat('%-OB') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_fmt_datetime_long",
+  "template": "[{{ t|format_datetime('long') }}][{{ t|format_datetime('full') }}]",
+  "context": {
+   "t": 1796317509000
+  }
  }
 ]

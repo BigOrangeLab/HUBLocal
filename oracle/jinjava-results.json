@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@14aabf57   x ",
+  "output" : "[Ljava.lang.String;@613686fe   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@6aef025a",
+  "output" : "cba [Ljava.lang.Object;@51eaab71",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1537,5 +1537,37 @@
 }, {
   "name" : "dt_lower_percent",
   "output" : "[%|%][100%]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_style_short",
+  "output" : "[12/3/26, 5:05 PM][Dec 3, 2026, 5:05:09 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_style_long",
+  "output" : "[December 3, 2026, 5:05:09 PM UTC]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_style_full",
+  "output" : "[Thursday, December 3, 2026, 5:05:09 PM Coordinated Universal Time]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_pattern_ok",
+  "output" : "[2026-12-03 17:05][Thursday at 5 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_pattern_bad",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format 'hello'\nOriginating Exception:\nIllegalArgumentException: Unknown pattern letter: l" ]
+}, {
+  "name" : "dt_pattern_toomany",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format 'ddd'\nOriginating Exception:\nIllegalArgumentException: Too many pattern letters: d" ]
+}, {
+  "name" : "dt_nominative_pct",
+  "output" : "[][December][Dec]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%O%'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%O%': unknown format code '%'" ]
+}, {
+  "name" : "dt_fmt_datetime_long",
+  "output" : "[December 3, 2026, 5:05:09 PM Z][Thursday, December 3, 2026, 5:05:09 PM Z]",
   "errors" : [ ]
 } ]

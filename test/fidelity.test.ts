@@ -261,6 +261,22 @@ describe('datetimeformat codes (dt_* cases)', () => {
   test('%w counts from the locale\'s first day of the week', () => {
     assert.equal(f('%w') + f('%w', 'sr-Cyrl-ME'), '54');
   });
+  test('%OB is the standalone month; %O% is an unknown code', () => {
+    assert.equal(f('%OB|%-OB'), 'December|Dec');
+    const res = r("[{{ t|datetimeformat('%O%') }}]", { t });
+    assert.equal(res.output, '[]');
+    assert.equal(res.warnings.length, 1);
+  });
+  test('Java patterns and styles; invalid patterns render nothing', () => {
+    assert.equal(out(`{{ t|datetimeformat("yyyy-MM-dd HH:mm|EEEE 'at' h a") }}`, { t }), '2026-12-03 17:05|Thursday at 5 PM');
+    assert.equal(f('long'), 'December 3, 2026, 5:05:09\u202fPM UTC');
+    assert.equal(f('long', 'sr-Cyrl-ME'), '3. децембар 2026. 17:05:09 UTC');
+    assert.equal(out("{{ t|format_datetime('long') }}", { t }), 'December 3, 2026, 5:05:09\u202fPM Z');
+    const res = r("[{{ t|datetimeformat('hello') }}][{{ t|datetimeformat('ddd') }}][{{ t|format_date('MMMM d at h') }}]", { t });
+    assert.equal(res.output, '[][][]');
+    assert.equal(res.warnings.length, 3);
+    assert.match(res.warnings[0].message, /unknown pattern letter "l"/);
+  });
   test('an unknown code renders nothing and warns; a lone % is literal', () => {
     const res = r("[{{ t|datetimeformat('%q') }}][{{ t|datetimeformat('%D') }}][{{ t|datetimeformat('%O') }}][{{ t|datetimeformat('100%') }}]", { t });
     assert.equal(res.output, '[][][][100%]');

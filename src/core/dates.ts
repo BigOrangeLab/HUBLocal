@@ -112,7 +112,7 @@ export function strftime(d: Date, fmt: string, tz = 'UTC', locale = 'en-US'): st
     if (c === '-') { strip = true; c = fmt[++i]; }
     if (c === 'O') { nominative = true; c = fmt[++i]; }
     if (c === undefined) throw new ExpressionAbort(`datetimeformat: the format "${fmt}" ends in the middle of a %code`);
-    if (c === '%') { out += '%'; continue; }
+    if (c === '%' && !nominative) { out += '%'; continue; }
     if (!nominative && (c === 'c' || c === 'x' || c === 'X')) {
       out += formatStyled(d, c === 'c' ? 'datetime' : c === 'x' ? 'date' : 'time', c === 'x' ? 'short' : 'medium', tz, locale);
       continue;
@@ -242,7 +242,29 @@ function patternTokens(pattern: string): PatternToken[] {
   return out;
 }
 
-/** Format with a Java DateTimeFormatter pattern (yyyy-MM-dd HH:mm, EEEE, MMMM, a, ...). */
+// The most letters DateTimeFormatter.ofPattern accepts for each one (absent: unknown letter).
+const MAX_LETTERS: Record<string, number> = {
+  G: 5, u: 19, y: 19, Y: 19, D: 3, M: 5, L: 5, d: 2, Q: 5, q: 5, w: 2, W: 1, E: 5, e: 5, c: 5, F: 1, a: 1, B: 5,
+  h: 2, K: 2, k: 2, H: 2, m: 2, s: 2, S: 9, A: 19, n: 19, N: 19, V: 2, v: 4, z: 4, O: 4, X: 5, x: 5, Z: 5,
+};
+
+/** Throw ExpressionAbort where DateTimeFormatter.ofPattern would reject the pattern. */
+function checkPattern(pattern: string, tokens: PatternToken[]): void {
+  const bad = (why: string) => { throw new ExpressionAbort(`Invalid date format "${pattern}": ${why}. HubSpot renders nothing for this expression`); };
+  for (const t of tokens) {
+    if ('lit' in t) { if (/[#{}]/.test(t.lit)) bad(`"${t.lit.match(/[#{}]/)![0]}" is reserved`); continue; }
+    const max = MAX_LETTERS[t.letter];
+    if (max === undefined) bad(`unknown pattern letter "${t.letter}" (put text in single quotes: 'at')`);
+    if (t.n > max || (t.letter === 'V' && t.n !== 2) || ((t.letter === 'O' || t.letter === 'v') && t.n !== 1 && t.n !== 4) || (t.letter === 'c' && t.n === 2)) {
+      bad(`too many "${t.letter}" letters`);
+    }
+  }
+}
+
+/**
+ * Format with a Java DateTimeFormatter pattern (yyyy-MM-dd HH:mm, EEEE, MMMM, a, ...).
+ * Throws ExpressionAbort for a pattern Java rejects (an unknown letter, too many letters).
+ */
 export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en-US'): string {
   // With no zone given, HubSpot formats in ZoneOffset.UTC, whose short name is "Z".
   const tz = zone ?? 'UTC';
@@ -252,8 +274,10 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
     if (n === 5) return names(locale, kind, 'narrow')[idx];
     return names(locale, kind, n >= 4 ? 'long' : 'short')[idx];
   };
+  const tokens = patternTokens(pattern);
+  checkPattern(pattern, tokens);
   let out = '';
-  for (const t of patternTokens(pattern)) {
+  for (const t of tokens) {
     if ('lit' in t) { out += t.lit; continue; }
     const { letter: c, n } = t;
     switch (c) {
@@ -303,16 +327,47 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
 type Style = 'short' | 'medium' | 'long' | 'full';
 const STYLES = new Set(['short', 'medium', 'long', 'full']);
 
-/** HubL's format_date / format_time / format_datetime. */
+/** Intl's parts, with the zone name in the locale's own script (ICU drops it for sr-Cyrl-ME). */
+function styleParts(d: Date, loc: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormatPart[] {
+  const parts = new Intl.DateTimeFormat(loc, opts).formatToParts(d);
+  const lsr = /^([a-z]{2,3})-([A-Z][a-z]{3})-[A-Z]{2}$/.exec(loc);
+  if (lsr && parts.some((p) => p.type === 'timeZoneName')) {
+    const name = new Intl.DateTimeFormat(`${lsr[1]}-${lsr[2]}`, opts).formatToParts(d).find((p) => p.type === 'timeZoneName');
+    if (name) for (const p of parts) if (p.type === 'timeZoneName') p.value = name.value;
+  }
+  return parts;
+}
+
+/**
+ * Java's localized styles (DateTimeFormatter.ofLocalized...), used by
+ * format_date/format_time/format_datetime and by datetimeformat("long").
+ * Java joins a date and a time with the medium separator for every style
+ * ("December 3, 2026, 5:05:09 PM UTC", where Intl says "at"), and with no
+ * zone given it formats in ZoneOffset.UTC, whose name is "Z".
+ */
 export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format: string | undefined, tz?: string, locale = 'en-US'): string {
   const f = format || 'medium';
   if (!STYLES.has(f)) return javaFormat(d, f, tz, locale);
-  const opts: Intl.DateTimeFormatOptions = { timeZone: tz ?? 'UTC' };
-  if (kind !== 'time') opts.dateStyle = f as Style;
-  if (kind !== 'date') opts.timeStyle = f as Style;
+  const loc = locale.replace('_', '-');
+  const timeZone = tz ?? 'UTC';
+  const text = (parts: Intl.DateTimeFormatPart[]) => parts.map((p) => (p.type === 'timeZoneName' && tz === undefined ? 'Z' : p.value)).join('');
   // Keeps the narrow no-break space before AM/PM, which Java 20+ also emits.
-  const out = new Intl.DateTimeFormat(locale.replace('_', '-'), opts).format(d);
-  return kind === 'date' ? out : out.replace(/[   ](AM|PM)\b/g, ' $1');
+  const fixAmPm = (s: string) => s.replace(/[\u00a0\u202f ](AM|PM)\b/g, '\u202f$1');
+  if (kind === 'date') return text(styleParts(d, loc, { timeZone, dateStyle: f as Style }));
+  const time = fixAmPm(text(styleParts(d, loc, { timeZone, timeStyle: f as Style })));
+  if (kind === 'time') return time;
+  if (f === 'short' || f === 'medium') return fixAmPm(text(styleParts(d, loc, { timeZone, dateStyle: f as Style, timeStyle: f as Style })));
+  return `${text(styleParts(d, loc, { timeZone, dateStyle: f as Style }))}${mediumGlue(d, loc)}${time}`;
+}
+
+/** The text between the date and the time in the locale's medium date-time format (", " in en-US). */
+function mediumGlue(d: Date, loc: string): string {
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(loc, { timeZone: 'UTC', ...o }).format(d);
+  const both = fmt({ dateStyle: 'medium', timeStyle: 'medium' });
+  const date = fmt({ dateStyle: 'medium' });
+  const time = fmt({ timeStyle: 'medium' });
+  if (!both.startsWith(date) || !both.endsWith(time) || both.length < date.length + time.length) return ', ';
+  return both.slice(date.length, both.length - time.length);
 }
 
 // US zone abbreviations Java's zone-text parser accepts, as region ids.

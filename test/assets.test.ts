@@ -61,7 +61,8 @@ describe('require_css and require_js', () => {
   test('escape text that looks like a marker in the page itself is left alone', () => {
     const B = String.fromCharCode(92);
     for (const t of [`<script>var re=/[${B}uFDD0-${B}uFDEF]/;</script>`, `<script>var s="${B}uFDD0${B}uFDD2${B}uFDD3";</script>`, '<a href="?q=%EF%B7%90">x</a>',
-      `<script>var s="${B}ufdd0${B}n";</script>`, `<p>C:${B}Users${B}ufo${B}x</p>`, `<p>C:${B}ufd${B}x</p>`, `${B}ufde-x`, '<a href="?q=%ef&r=1">', '?q=%EF%B7%90%']) {
+      `<script>var s="${B}ufdd0${B}n";</script>`, `<p>C:${B}Users${B}ufo${B}x</p>`, `<p>C:${B}ufd${B}x</p>`, `${B}ufde-x`, '<a href="?q=%ef&r=1">', '?q=%EF%B7%90%',
+      `<script>var s=/[${B}u00e0${B}ufdd0-${B}ufdef]/;</script>`, `"line2${B}uFDD0"`, `"type0${B}ufdd3${B}n"`, '?v=page1%EF%B7%90', '?v=data1%EF%B7%93']) {
       const res = env.fromString(t, 'theme/templates/page.html').renderWithDetails({});
       assert.equal(res.output, t);
       assert.equal(res.warnings.length, 0, t);

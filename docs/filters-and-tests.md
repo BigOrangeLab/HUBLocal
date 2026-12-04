@@ -130,13 +130,21 @@ Dates keep their time zone, as on HubSpot. The parts, the printed form,
 - `local_dt` is now in the portal's time zone (`--timezone`, default UTC), and
   `year` is its year.
 - Other dates (numbers, `strtodate`, ISO strings) are in UTC, and `%Z` prints `UTC`.
+- `plus_time` and `minus_time` keep the zone. Days and longer move the local
+  date (12:00 the day before a DST change plus 1 day is 12:00), while hours and
+  shorter move the instant.
+- Two dates are equal (`==`) only for the same instant in the same zone.
 
 `today()` is different: it's a Java ZonedDateTime, as on HubSpot.
 - It prints as `2026-12-05T00:00+09:00[Asia/Tokyo]`, or `2026-12-04T00:00Z`
   with no zone.
-- It has Java's getters instead of the parts above: `year`, `monthValue`,
-  `dayOfMonth`, `hour`, `minute`, `second`, `zone` and `offset`. Its `month`
-  and `day` print nothing.
+- It has Java's getters instead of the parts above. HubLocal supports `year`,
+  `monthValue`, `dayOfMonth`, `dayOfYear`, `hour`, `minute`, `second`, `nano`,
+  `zone` and `offset`. `month` and `dayOfWeek` are Java enums, which print
+  nothing.
+- `plus_time` and `minus_time` on it give a PyishDate in the same zone.
+- Zone ids are case-sensitive, as in Java: `today("utc")` renders nothing.
+  `today("UTC+2")` keeps its prefix (`UTC+02:00`).
 - It has no `strftime()`. HubSpot refuses to save a template that calls it,
   so use `|datetimeformat`.
 

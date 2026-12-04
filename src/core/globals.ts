@@ -2,7 +2,7 @@
 
 import { splitKwargs, toNumber, toStr, ZonedDate } from './runtime.ts';
 import { strToDate, strToTime } from './filters.ts';
-import { startOfToday, zoneId } from './dates.ts';
+import { startOfToday, javaZoneId } from './dates.ts';
 import { ExpressionAbort } from './errors.ts';
 
 /** Dicts made by namespace(): `{% set ns.x = 1 %}` can change them. */
@@ -37,7 +37,7 @@ export const defaultGlobals: Record<string, unknown> = {
     const tz = given ? toStr(args[0]) : 'UTC';
     const d = startOfToday(tz);
     if (!d) throw new ExpressionAbort(`today: invalid timezone "${tz}"; use a region id such as "America/New_York"`);
-    const shown = !given || tz.trim() === 'Z' ? 'Z' : zoneId(tz)!;
+    const shown = given ? javaZoneId(tz)! : 'Z';
     return new ZonedDate(d.getTime(), shown, true);
   },
   strtotime(...raw: unknown[]) { const { args } = splitKwargs(raw); return strToTime(args[0], args[1]); },

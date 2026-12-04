@@ -1251,5 +1251,15 @@
   "name": "zd_local_dt",
   "template": "[{{ local_dt.year == year }}|{{ year is number }}|{{ type(local_dt) }}|{{ local_dt.strftime('%z') == local_dt|datetimeformat('%z') }}|{{ ((local_dt.hour - (unixtimestamp() // 3600000 % 24) + 24) % 24) in [19, 20] }}|{{ local_dt.zone }}|{{ local_dt|string|length }}|{{ local_dt.hour == local_dt.strftime('%H')|int }}|{{ local_dt|datetimeformat('%H') == local_dt.strftime('%H') }}|{{ local_dt.month is number }}]",
   "context": {}
+ },
+ {
+  "name": "zd_arithmetic",
+  "template": "[{{ ((today('Asia/Tokyo')|plus_time(1,'days'))|string)[10:] }}|{{ (today('Asia/Tokyo')|plus_time(1,'days')).day is number }}|{{ (today('Asia/Tokyo')|plus_time(1,'days')).strftime('%H %z') }}|{{ (today()|minus_time(1,'hours')).hour }}]\n[{{ \"2026-01-31T00:30:00+09:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")|plus_time(1,'months') }}|{{ \"2026-03-07T12:00:00 America/New_York\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|plus_time(1,'days') }}|{{ \"2026-03-07T12:00:00 America/New_York\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|plus_time(24,'hours') }}]\n[{{ (today('UTC+2')|string)[10:] }}|{{ today('UTC+2').zone }}|{{ (today('GMT-3')|string)[10:] }}]\n[{{ today('Asia/Tokyo').month }}|{{ today('Asia/Tokyo').dayOfYear is number }}|{{ today('Asia/Tokyo').dayOfWeek }}|{{ today('Asia/Tokyo').nano }}]\n[{{ ('2026-03-05T10:20:30+05:00'|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")) == ('2026-03-05T05:20:30Z'|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\")) }}|{{ ('2026-03-05T05:20:30Z'|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\")) == ('2026-03-05T05:20:30Z'|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\")) }}]",
+  "context": {}
+ },
+ {
+  "name": "zd_today_bad_zone",
+  "template": "[{{ today('utc') }}|{{ today('asia/tokyo') }}]",
+  "context": {}
  }
 ]

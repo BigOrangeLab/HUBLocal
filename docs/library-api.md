@@ -92,7 +92,7 @@ Variables are plain JavaScript values:
 | arrays | lists |
 | plain objects, `Map` | dicts. Attribute (`d.key`) and item (`d['key']`) access both work. |
 | functions | callables. Called with `this` set to the `RenderContext`; keyword arguments arrive as a trailing `Kwargs`. |
-| `Date` | datetime. Works with the date filters, and prints as `yyyy-MM-dd HH:mm:ss` (UTC). For another zone, pass a `ZonedDate`: `new ZonedDate(ms, 'Asia/Tokyo')` prints and reads its parts in Tokyo time. |
+| `Date` | datetime. Works with the date filters, and prints as `yyyy-MM-dd HH:mm:ss` (UTC). For another zone, pass a `ZonedDate`: `new ZonedDate(ms, 'Asia/Tokyo')` prints and reads its parts in Tokyo time. The zone must be a valid id (case matters); an invalid one reads its parts in UTC. |
 | `SafeString` | a string that is never auto-escaped |
 | `JDouble` | a float with an integral value, which prints as `2.0` (see [Fidelity](fidelity.md#numbers)) |
 

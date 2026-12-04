@@ -66,3 +66,33 @@ describe('local_dt and year', () => {
     assert.equal(env.fromString('{{ d }}|{{ d.hour }}').render({ d }), '2026-01-01 21:00:00|21');
   });
 });
+
+describe('review follow-ups (zd_arithmetic, zd_today_bad_zone)', () => {
+  test('plus_time on today() gives a PyishDate in the same zone', () => {
+    assert.equal(out("{{ (today('Asia/Tokyo')|plus_time(1,'days')|string)[10:] }}|{{ (today('Asia/Tokyo')|plus_time(1,'days')).strftime('%H %z') }}"), ' 00:00:00|00 +0900');
+    assert.match(out("{{ today()|plus_time(1,'days')|pprint }}"), /^\(PyishDate: /);
+  });
+  test('days and months move the local date; hours move the instant', () => {
+    const J = `"2026-01-31T00:30:00+09:00"|strtotime("yyyy-MM-dd'T'HH:mm:ssXXX")`;
+    const N = `"2026-03-07T12:00:00 America/New_York"|strtotime("yyyy-MM-dd'T'HH:mm:ss VV")`;
+    assert.equal(out(`{{ ${J}|plus_time(1,'months') }}|{{ ${N}|plus_time(1,'days') }}|{{ ${N}|plus_time(24,'hours') }}`), '2026-02-28 00:30:00|2026-03-08 12:00:00|2026-03-08 13:00:00');
+  });
+  test('zone ids as Java shows them; case matters', () => {
+    assert.equal(out("{{ (today('UTC+2')|string)[10:] }}|{{ today('UTC+2').zone }}|{{ (today('GMT-3')|string)[10:] }}"), 'T00:00+02:00[UTC+02:00]|UTC+02:00|T00:00-03:00[GMT-03:00]');
+    const r = run("[{{ today('utc') }}|{{ today('asia/tokyo') }}]");
+    assert.equal(r.output, '[|]');
+    assert.equal(r.warnings.length, 2);
+  });
+  test("more getters; enums print nothing; strftime explains itself", () => {
+    assert.equal(out("[{{ today().month }}|{{ today().dayOfWeek }}|{{ today().nano }}|{{ today().dayOfYear is number }}]"), '[||0|true]');
+    assert.match(run("{{ today().strftime('%Y') }}").warnings[0].message, /datetimeformat/);
+  });
+  test('equality includes the zone', () => {
+    assert.equal(out(`{{ (${S}) == ("2026-03-05T05:20:30Z"|strtotime("yyyy-MM-dd'T'HH:mm:ssX")) }}|{{ (${S}) == (${S}) }}`), 'false|true');
+  });
+  test("year doesn't follow a template's own local_dt", () => {
+    const e = createHublEnvironment({ timeZone: 'UTC' });
+    const d = new ZonedDate(Date.UTC(2030, 11, 31, 23), 'Asia/Tokyo');
+    assert.equal(e.fromString('{% set local_dt = d %}{{ year == (local_dt.year) }}|{{ local_dt.year }}').render({ d }), 'false|2031');
+  });
+});

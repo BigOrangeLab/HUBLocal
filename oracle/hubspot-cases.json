@@ -1571,5 +1571,10 @@
   "name": "sanitize_html_empty_and_valueless",
   "template": "[{{ '<div class=\"\">e</div><p id>i</p><img src=\"https://e.com/a.png\"/>|<b></b>|<p></p>|<i> </i>|x<br>y|<span class=\"a\">x<span>y</span>z</span>'|sanitize_html }}]",
   "context": {}
+ },
+ {
+  "name": "sanitize_html_url_tricks",
+  "template": "{{ '<a href=\"jav&#x09;ascript:alert(1)\">a</a>|<a href=\"java&#10;script:alert(1)\">b</a>|<a href=\"&#1;javascript:alert(1)\">c</a>|<img src=\"jav&#x0A;ascript:alert(1)\">|<a href=\"&#106;avascript:x\">d</a>|<a =x href=\"https://e.com\">e</a>|<a href=\"https://e.com/p?q=a:b\">f</a>'|sanitize_html }}",
+  "context": {}
  }
 ]

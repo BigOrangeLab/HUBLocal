@@ -35,6 +35,15 @@ const CLOSES_P = new Set([
   'li', 'main', 'menu', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'ul', 'xmp', 'listing', 'plaintext',
 ]);
 
+const SCOPES = [
+  { names: ['p'], bounds: ['table', 'td', 'th', 'caption'] },
+  { names: ['a'], bounds: ['table', 'td', 'th'] },
+  { names: ['li'], bounds: ['ul', 'ol', 'table'] },
+  { names: ['td', 'th'], bounds: ['tr', 'table'] },
+  { names: ['tr'], bounds: ['table'] },
+];
+const [P_SCOPE, A_SCOPE, LI_SCOPE, CELL_SCOPE, TR_SCOPE] = [0, 1, 2, 3, 4];
+
 const TABLE_PART = new Set(['caption', 'colgroup', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'col']);
 const TABLE_ATTRS = ['align', 'colspan', 'rowspan', 'valign'];
 const ATTRS: Record<string, string[]> = {
@@ -106,7 +115,7 @@ function cssValue(prop: string, value: string): string {
     const [, str, fn, hash, num, ident, imp, punct] = m;
     if (ident !== undefined && font && depth === 0) { words.push(ident.toLowerCase()); continue; }
     flushWords();
-    if (str !== undefined) out.push(`'${str.slice(1, -1).replace(/'/g, '')}'`);
+    if (str !== undefined) out.push(`'${str.slice(1, -1).replace(/['\\]/g, '')}'`);
     else if (fn !== undefined) {
       if (!CSS_FUNCTIONS.has(fn.toLowerCase())) return '';
       depth++;
@@ -139,10 +148,17 @@ function sanitizeStyle(style: string): string {
 
 // ---- URLs and attributes -----------------------------------------------------
 
+/**
+ * A URL with an allowed protocol, or undefined. As in the OWASP sanitizer, a
+ * ":" before any "/", "?" or "#" marks a protocol. Tabs and newlines are
+ * removed first, as browsers do, so "jav\tascript:" can't pass as relative.
+ */
 function safeUrl(url: string): string | undefined {
-  const u = url.trim();
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(u);
-  if (scheme && !['http', 'https', 'mailto', 'tel'].includes(scheme[1].toLowerCase())) return undefined;
+  const u = url.replace(/[\t\n\r]/g, '').replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
+  if (/[\x00-\x1f\x7f]/.test(u)) return undefined;
+  const colon = u.indexOf(':');
+  const stop = u.search(/[/?#]/);
+  if (colon >= 0 && (stop < 0 || colon < stop) && !['http', 'https', 'mailto', 'tel'].includes(u.slice(0, colon).toLowerCase())) return undefined;
   return u.replace(/ /g, '%20');
 }
 
@@ -183,7 +199,7 @@ function tokenize(html: string): Token[] {
   let text = '';
   const flush = () => { if (text) { tokens.push({ kind: 'text', text: decode(text) }); text = ''; } };
   const lower = html.toLowerCase();
-  const attrRe = /[\s/]*([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
+  const attrRe = /[\s/]*(=?[^\s"'>/=]+|=)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
   while (i < html.length) {
     const lt = html.indexOf('<', i);
     if (lt < 0) { text += html.slice(i); break; }
@@ -216,7 +232,8 @@ function tokenize(html: string): Token[] {
       attrs.push([a[1].toLowerCase(), value === undefined ? a[1].toLowerCase() : decode(value)]);
     }
     const gt = html.indexOf('>', j);
-    i = gt < 0 ? html.length : gt + 1;
+    if (gt < 0) break; // a tag cut off by the end of the input is dropped, as browsers do
+    i = gt + 1;
     flush();
     if (closing) { tokens.push({ kind: 'end', name }); continue; }
     tokens.push({ kind: 'start', name, attrs });
@@ -237,10 +254,14 @@ function tokenize(html: string): Token[] {
 function sanitize(html: string): string {
   let out = '';
   // Open elements; `shown` is false for one dropped for having no attributes.
-  const stack: { name: string; shown: boolean }[] = [];
+  // `scope[i]` counts the open elements matching SCOPES[i] since the nearest
+  // boundary, so find() never walks the stack only to hit a boundary.
+  const stack: { name: string; shown: boolean; scope: number[] }[] = [];
   const openCount = new Map<string, number>();
   const push = (name: string, shown: boolean) => {
-    stack.push({ name, shown });
+    const below = stack[stack.length - 1]?.scope;
+    const scope = SCOPES.map((q, i) => (q.bounds.includes(name) ? 0 : (below?.[i] ?? 0)) + (q.names.includes(name) ? 1 : 0));
+    stack.push({ name, shown, scope });
     openCount.set(name, (openCount.get(name) ?? 0) + 1);
   };
   let dropDepth = 0;
@@ -258,15 +279,14 @@ function sanitize(html: string): string {
       if (e.shown) out += `</${e.name}>`;
     }
   };
-  /** Index of the nearest open `name`, not looking past a boundary tag. */
-  const find = (names: string[], boundaries: string[]) => {
-    if (!names.some((n) => openCount.get(n))) return -1;
-    for (let k = stack.length - 1; k >= 0; k--) {
-      if (names.includes(stack[k].name)) return k;
-      if (boundaries.includes(stack[k].name)) return -1;
-    }
-    return -1;
+  /** Index of the nearest open element of SCOPES[q], not looking past its boundaries. */
+  const find = (q: number) => {
+    if (!stack.length || !stack[stack.length - 1].scope[q]) return -1;
+    let k = stack.length - 1;
+    while (!SCOPES[q].names.includes(stack[k].name)) k--;
+    return k;
   };
+  const tableOpen = () => !!openCount.get('table');
   const ensureListItem = () => { if (top() === 'ul' || top() === 'ol') open('li'); };
 
   for (const t of tokenize(html)) {
@@ -294,36 +314,35 @@ function sanitize(html: string): string {
     if (DROP.has(name)) { dropDepth = 1; dropName = name; continue; }
 
     if (CLOSES_P.has(name)) {
-      const k = find(['p'], ['table', 'td', 'th', 'caption']);
+      const k = find(P_SCOPE);
       if (k >= 0) closeTo(k);
     }
     if (!KEEP.has(name)) continue;
 
-    if (name === 'a') { const k = find(['a'], ['table', 'td', 'th']); if (k >= 0) closeTo(k); }
+    if (name === 'a') { const k = find(A_SCOPE); if (k >= 0) closeTo(k); }
     if (name === 'li') {
-      const k = find(['li'], ['ul', 'ol', 'table']);
+      const k = find(LI_SCOPE);
       if (k >= 0) closeTo(k);
       if (top() !== 'ul' && top() !== 'ol') open('ul');
     } else if (TABLE_PART.has(name)) {
       if (name === 'td' || name === 'th') {
-        const k = find(['td', 'th'], ['tr', 'table']);
+        const k = find(CELL_SCOPE);
         if (k >= 0) closeTo(k);
         if (top() !== 'tr') {
-          if (find(['table'], []) < 0) open('table');
+          if (!tableOpen()) open('table');
           if (!['tbody', 'thead', 'tfoot'].includes(top())) open('tbody');
           open('tr');
         }
       } else if (name === 'tr') {
-        const k = find(['tr'], ['table']);
+        const k = find(TR_SCOPE);
         if (k >= 0) closeTo(k);
-        if (find(['table'], []) < 0) open('table');
+        if (!tableOpen()) open('table');
         if (top() === 'table') open('tbody');
       } else if (name === 'col') {
-        if (top() !== 'colgroup' && find(['table'], []) < 0) open('table');
+        if (top() !== 'colgroup' && !tableOpen()) open('table');
       } else {
-        const k = find(['table'], []);
-        if (k < 0) open('table');
-        else closeTo(k + 1);
+        if (!tableOpen()) open('table');
+        else closeTo(stack.map((e) => e.name).lastIndexOf('table') + 1);
       }
     } else ensureListItem();
 

@@ -56,8 +56,16 @@ test('sanitize_html: allowlisted tags and attributes, safe URLs, CSS and structu
 test('sanitize_html runs in linear time on hostile input', () => {
   const t0 = Date.now();
   const env = createHublEnvironment({ loader: new MemoryLoader({ p: '{{ x|sanitize_html|length }}' }) });
-  for (const x of ['<script>a</script>'.repeat(20000), '<li>'.repeat(20000), '<table><td>'.repeat(5000), '<a href="x">'.repeat(20000), '<!'.repeat(20000), '<b>'.repeat(20000) + '</i>'.repeat(20000), '<b>'.repeat(20000) + '<div>'.repeat(20000)]) {
+  for (const x of ['<script>a</script>'.repeat(20000), '<li>'.repeat(20000), '<table><td>'.repeat(5000), '<a href="x">'.repeat(20000), '<!'.repeat(20000), '<b>'.repeat(20000) + '</i>'.repeat(20000), '<b>'.repeat(20000) + '<div>'.repeat(20000), '<p><td><p>' + '<div>'.repeat(40000), '<a href="x"><td>' + '<a href="y">'.repeat(20000)]) {
     env.getTemplate('p').renderWithDetails({ x });
   }
   assert.ok(Date.now() - t0 < 3000, `took ${Date.now() - t0}ms`);
+});
+
+test('sanitize_html: hidden javascript: URLs, CSS string escapes, stray "=" and cut-off tags', () => {
+  const r = (t: string) => render(t).output;
+  assert.equal(r(`{{ '<a href="java\tscript:x">a</a><a href="java&#13;script:x">b</a><a href="&#x1f;javascript:x">c</a><img src="java&#10;script:x"><a href="/p?q=a:b">d</a>'|sanitize_html }}`),
+    'abc<a href="/p?q=a:b">d</a>');
+  assert.equal(r(`{{ '<div style="font-family:\\'a\\\\\\'">x</div>'|sanitize_html }}`), `<div style="font-family:'a'">x</div>`);
+  assert.equal(r(`{{ '<a =x href="https://e.com">e</a>|<a href="https://e.com"'|sanitize_html }}`), '<a href="https://e.com">e</a>|');
 });

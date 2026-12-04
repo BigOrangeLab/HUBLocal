@@ -122,4 +122,5 @@ test('format_address warns about a locale that is no language', () => {
 test('format_currency: more root-format symbols', () => {
   assert.equal(render("[{{ 1234.5|format_currency('xx-bad', 'AUD') }}|{{ 1234.5|format_currency('xx-bad', 'CAD') }}|{{ 1234.5|format_currency('xx-bad', 'SEK') }}|{{ 1234.5|format_currency('xx-bad', 'TWD') }}]").output,
     '[AU$\u00a01,234.50|$\u00a01,234.50|SEK\u00a01,234.50|NT$\u00a01,234.50]');
+  assert.equal(render("[{{ 1234.5|format_currency('xx-bad', 'DKK') }}|{{ 1234.5|format_currency('xx-bad', 'NOK') }}]").output, '[DKK\u00a01,234.50|NOK\u00a01,234.50]');
 });

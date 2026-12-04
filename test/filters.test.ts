@@ -91,6 +91,7 @@ describe('data filters', () => {
 describe('dates', () => {
   const ts = Date.UTC(2026, 11, 3, 17, 5, 9); // Thu 3 Dec 2026 17:05:09 UTC
   test('datetimeformat (strftime)', () => assert.equal(r('{{ t|datetimeformat("%Y-%m-%d %H:%M:%S %a %B") }}', { t: ts }), '2026-12-03 17:05:09 Thu December'));
+  test('datetimeformat: a year past 9999 gets a "+", as Java\'s yyyy prints it', () => assert.equal(r('{{ t|datetimeformat("%Y-%m-%d") }}', { t: 8640000000000000 }), '+275760-09-13'));
   test('datetimeformat with timezone', () => assert.equal(r('{{ t|datetimeformat("%H:%M %z", "America/New_York") }}', { t: ts }), '12:05 -0500'));
   test('format_date styles', () => {
     assert.equal(r('{{ t|format_date }}', { t: ts }), 'Dec 3, 2026');

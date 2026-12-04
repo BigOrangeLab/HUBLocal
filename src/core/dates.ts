@@ -326,6 +326,12 @@ function checkPattern(pattern: string, tokens: PatternToken[]): void {
   }
 }
 
+/** A year for y/u/Y with n letters: "-" when negative, "+" when n >= 4 and it has more digits than n. */
+function yearText(y: number, n: number): string {
+  const digits = String(Math.abs(y)).padStart(n, '0');
+  return y < 0 ? `-${digits}` : n >= 4 && digits.length > n ? `+${digits}` : digits;
+}
+
 /**
  * Format with a Java DateTimeFormatter pattern (yyyy-MM-dd HH:mm, EEEE, MMMM, a, ...).
  * Throws ExpressionAbort for a pattern Java rejects (an unknown letter, too many letters).
@@ -347,9 +353,11 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
     const { letter: c, n } = t;
     switch (c) {
       // y is the year of the era (10 BC is 0010), u the proleptic year (-0009).
-      case 'y': { const y = p.year > 0 ? p.year : 1 - p.year; out += n === 2 ? pad(y % 100) : String(y).padStart(n, '0'); break; }
-      case 'u': out += n === 2 ? pad(Math.abs(p.year) % 100) : (p.year < 0 ? '-' : '') + String(Math.abs(p.year)).padStart(n, '0'); break;
-      case 'Y': { const y = weekOfYear(p, locale).year; out += n === 2 ? pad(Math.abs(y) % 100) : (y < 0 ? '-' : '') + String(Math.abs(y)).padStart(n, '0'); break; }
+      // With four or more letters a year longer than the pattern gets a "+"
+      // (Java's SignStyle.EXCEEDS_PAD): 275760 as yyyy is "+275760".
+      case 'y': { const y = p.year > 0 ? p.year : 1 - p.year; out += n === 2 ? pad(y % 100) : yearText(y, n); break; }
+      case 'u': out += n === 2 ? pad(Math.abs(p.year) % 100) : yearText(p.year, n); break;
+      case 'Y': { const y = weekOfYear(p, locale).year; out += n === 2 ? pad(Math.abs(y) % 100) : yearText(y, n); break; }
       case 'w': out += pad(weekOfYear(p, locale).week, n); break;
       case 'Q': case 'q': {
         const q = Math.floor((p.month - 1) / 3);

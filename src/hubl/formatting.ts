@@ -184,7 +184,7 @@ export function formatAddress(locale: string, a: Record<string, string>): string
 }
 
 /** Currency symbols in Java's root locale that aren't Node's narrow symbol. Other codes weren't all checked. */
-const ROOT_SYMBOLS: Record<string, string> = { JPY: '\uffe5', AUD: 'AU$', HKD: 'HK$', NZD: 'NZ$', TWD: 'NT$', SEK: 'SEK' };
+const ROOT_SYMBOLS: Record<string, string> = { JPY: '\uffe5', AUD: 'AU$', HKD: 'HK$', NZD: 'NZ$', TWD: 'NT$', SEK: 'SEK', DKK: 'DKK', NOK: 'NOK' };
 
 export interface FormattingOptions { timeZone?: string }
 

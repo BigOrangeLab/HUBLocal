@@ -2137,5 +2137,70 @@
   "name": "hubspot_module_form",
   "template": "[{% module \"m16\" path=\"@hubspot/form\" %}]",
   "context": {}
+ },
+ {
+  "name": "hubspot_module_export",
+  "template": "{% module \"e\" path=\"@hubspot/rich_text\" html=\"X\" export_to_template_context=True %}[{{ widget_data.e.html }}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_export_image",
+  "template": "{% module \"e\" path=\"@hubspot/image\" export_to_template_context=True %}[{{ widget_data.e.img }}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_image_src_only",
+  "template": "{% module \"m\" path=\"@hubspot/image\" img={\"src\":\"a.png\"} %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_image_empty",
+  "template": "{% module \"m\" path=\"@hubspot/image\" img={} %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_image_width_percent",
+  "template": "{% module \"m\" path=\"@hubspot/image\" img={\"src\":\"a.png\",\"width\":\"50%\"} %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_image_string",
+  "template": "{% module \"m\" path=\"@hubspot/image\" img=\"https://x/a.png\" %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_hyphen_name",
+  "template": "{% module \"my-mod\" path=\"@hubspot/rich_text\" html=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_divider",
+  "template": "{% module \"m\" path=\"@hubspot/divider\" %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_cta",
+  "template": "{% module \"m\" path=\"@hubspot/cta\" %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_simple_menu",
+  "template": "{% module \"m\" path=\"@hubspot/simple_menu\" %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_video",
+  "template": "{% module \"m\" path=\"@hubspot/video\" %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_image_gallery_missing",
+  "template": "{% module \"m\" path=\"@hubspot/image_gallery\" %}",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_horizontal_spacer",
+  "template": "{% module \"m\" path=\"@hubspot/horizontal_spacer\" %}",
+  "context": {}
  }
 ]

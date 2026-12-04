@@ -61,3 +61,19 @@ test('@hubspot raw_html renders empty; server modules show a placeholder; unknow
   assert.match(nope.output, /custom widget definition not found/);
   assert.match(nope.warnings[0].message, /no default module @hubspot\/nope/);
 });
+test('@hubspot modules: export, img merging, inherited names, ids and tag names (review follow-ups)', () => {
+  const ex = render('{% module "e" path="@hubspot/rich_text" html="X" export_to_template_context=True %}[{{ widget_data.e.html }}|{{ widget_data.e.type }}]');
+  assert.equal(ex.output, '[X|module]');
+  assert.equal(render('{% module "e" path="@hubspot/image" img={"alt": "A"} export_to_template_context=True %}{{ widget_data.e.img.alt }}|{{ widget_data.e.img.width }}').output, 'A|200');
+  assert.match(render('{% module "i" path="@hubspot/image" img={"src": "a.png"} %}').output, /src="a\.png".*width="200" alt="placeholder_200x200"/);
+  assert.match(render('{% module "i" path="@hubspot/image" img={} %}').output, /placeholder_200x200\.png/);
+  assert.doesNotMatch(render('{% module "i" path="@hubspot/image" img={"src": "a.png", "width": "50%"} %}').output, /[" ]width[=:]/);
+  assert.doesNotMatch(render('{% module "i" path="@hubspot/image" img="https://x/a.png" %}').output, /<img/);
+  for (const id of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    assert.match(render(`{% module "r" path="@hubspot/${id}" %}`).output, /custom widget definition not found/);
+  }
+  assert.match(render('{% module "my-mod" path="@hubspot/rich_text" html="x" %}').output, /id="hs_cos_wrapper_my-mod_"/);
+  assert.match(render('{% module "d" path="@hubspot/divider" %}').output, /\n<hr><\/div>$/);
+  assert.deepEqual(render('{% module "d" path="@hubspot/divider" %}').warnings, []);
+  assert.match(render('{% module_block module "b" path="@hubspot/raw_html" %}{% end_module_block %}').warnings[0].message, /^module_block "b"/);
+});

@@ -80,6 +80,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [HubL language support](docs/templates.md) | Supported tags, expressions, scoping, inheritance and includes |
 | [Filters and tests](docs/filters-and-tests.md) | Every filter and test, with arguments |
 | [Modules](docs/modules.md) | `{% module %}`, field defaults and how the tag's arguments are read |
+| [Drag-and-drop areas](docs/drag-and-drop.md) | `{% dnd_area %}` and the `dnd_*` tags |
 | [HubDB](docs/hubdb.md) | The SQLite store, query language, column types, import and pull |
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
@@ -116,7 +117,8 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | `get_asset_url` (local paths) | ✅ |
 | HubL globals (`today`, `local_dt`, `menu`, `blog_*`, ...) | 🚧 next |
 | Custom modules (`{% module %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
-| `dnd_area`, dev server with live reload | 🗓 planned |
+| Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
+| Dev server with live reload | 🗓 planned |
 | CRM objects, blog posts, menus, forms (local stand-ins) | 🗓 planned |
 
 ## License

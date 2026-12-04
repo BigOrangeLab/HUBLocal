@@ -627,5 +627,190 @@
   "name": "au_bare",
   "template": "[{{ get_asset_url(\"{{FOLDER}}/_fx/hl.css\")|length > 0 }}][{{ get_asset_url(\"../cases/_fx/hl.css\")|length > 0 }}][{{ get_asset_url(\"./_fx/hl.css\")|length > 0 }}][{{ get_asset_url(\"./_fx/nope.css\")|length > 0 }}][{{ get_asset_url(\"https://e.com/x.css\")|length > 0 }}]",
   "context": {}
+ },
+ {
+  "name": "dnd_overlap_blanks_area",
+  "template": "{% dnd_area \"a\" %}{% dnd_section %}{% dnd_column %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% dnd_section %}{% dnd_column width=6 %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"3\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% dnd_column width=6 %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"4\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_unquoted_widths_overlap",
+  "template": "{% dnd_area \"b\" %}{% dnd_section %}{% dnd_column width=4 %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% dnd_column width=8 %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_section_padding",
+  "template": "{% dnd_area \"c\" %}{% dnd_section padding={\"top\": 40, \"bottom\": 20} %}{% dnd_column %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_section_background_color",
+  "template": "{% dnd_area \"d\" %}{% dnd_section background_color={\"r\": 255, \"g\": 0, \"b\": 0, \"a\": 1} %}{% dnd_column %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_section_module",
+  "template": "{% dnd_area \"e\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_unquoted_args_absorbed",
+  "template": "{% dnd_area \"f\" %}{% dnd_section %}{% dnd_column width=8 offset=4 %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_row_in_section_dropped",
+  "template": "{% dnd_area \"g\" %}{% dnd_section %}{% dnd_row %}{% dnd_column %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_column %}{% end_dnd_row %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_in_column_dropped",
+  "template": "{% dnd_area \"h\" %}{% dnd_section %}{% dnd_column %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_columns_side_by_side",
+  "template": "{% dnd_area \"q\" %}{% dnd_section %}{% dnd_column width=\"6\" offset=\"0\" %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% dnd_column width=\"6\" offset=\"6\" %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"3\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_nested_columns",
+  "template": "{% dnd_area \"r\" %}{% dnd_section %}{% dnd_column %}{% dnd_row %}{% dnd_column width=\"4\" offset=\"0\" %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% dnd_column width=\"8\" offset=\"4\" %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_row %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"3\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_row_modules",
+  "template": "{% dnd_area \"s\" %}{% dnd_section %}{% dnd_column %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" width=\"6\" offset=\"0\" %}{% end_dnd_module %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" width=\"6\" offset=\"6\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_section_modules",
+  "template": "{% dnd_area \"t\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" width=\"4\" offset=\"0\" %}{% end_dnd_module %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" width=\"8\" offset=\"4\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"3\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_column_gap",
+  "template": "{% dnd_area \"u\" %}{% dnd_section %}{% dnd_column width=\"4\" offset=\"0\" %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% dnd_column width=\"4\" offset=\"8\" %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_style_indexes",
+  "template": "{% dnd_area \"v\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section padding={\"top\": 10} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section %}{% dnd_column padding={\"top\": 5} %}{% dnd_row padding={\"top\": 10} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"3\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_section_styles",
+  "template": "{% dnd_area \"w\" %}{% dnd_section margin={\"top\": 10} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section vertical_alignment=\"MIDDLE\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section max_width=\"800\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"3\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section full_width=\"true\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"4\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section background_image={\"backgroundPosition\": \"MIDDLE_CENTER\", \"backgroundSize\": \"cover\", \"imageUrl\": \"https://e.com/i.png\"} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"5\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section class=\"my-sec\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"6\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section css_class=\"my-css\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"7\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_area_class_and_empty",
+  "template": "{% dnd_area \"x\" class=\"my-area\" label=\"X\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}|{% dnd_area \"x2\" %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_full_and_max_width",
+  "template": "{% dnd_area \"a\" %}{% dnd_section padding={\"top\": 1} margin={\"top\": 2} background_color={\"r\": 1, \"g\": 2, \"b\": 3, \"a\": 1} vertical_alignment=\"MIDDLE\" background_image={\"imageUrl\": \"https://e.com/i.png\", \"backgroundSize\": \"cover\", \"backgroundPosition\": \"MIDDLE_CENTER\"} max_width=\"800\" full_width=\"true\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_column_row_styles",
+  "template": "{% dnd_area \"b\" %}{% dnd_section vertical_alignment=\"TOP\" %}{% dnd_column background_color={\"r\": 1, \"g\": 2, \"b\": 3, \"a\": 1} margin={\"top\": 2} vertical_alignment=\"MIDDLE\" padding={\"top\": 1} %}{% dnd_row background_color={\"r\": 1, \"g\": 2, \"b\": 3, \"a\": 1} margin={\"top\": 2} vertical_alignment=\"MIDDLE\" padding={\"top\": 1} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_dropped_not_counted",
+  "template": "{% dnd_area \"c\" %}{% dnd_section %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_section %}{% dnd_section %}{% dnd_column %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_column %}{% end_dnd_section %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"3\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"4\" %}{% end_dnd_module %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_falsy_styles",
+  "template": "{% dnd_area \"d\" %}{% dnd_section full_width=\"false\" padding={} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% dnd_section vertical_alignment=\"\" max_width=\"\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_outside_area_and_overlap",
+  "template": "[{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"0\" %}{% end_dnd_module %}{% end_dnd_section %}][{% dnd_area \"e\" %}TEXT{% dnd_section %}T2{% dnd_module \"named\" path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% dnd_module path=\"./_fx/nope\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}]",
+  "context": {}
+ },
+ {
+  "name": "dnd_for_ignored",
+  "template": "{% dnd_area \"f\" %}{% for i in [1, 2] %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"{{ i }}\" %}{% end_dnd_module %}{% end_dnd_section %}{% endfor %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_past_12_and_offset_order",
+  "template": "{% dnd_area \"g\" %}{% dnd_section %}{% dnd_column width=\"8\" offset=\"6\" %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}|{% dnd_area \"h\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" width=\"4\" offset=\"4\" %}{% end_dnd_module %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"2\" width=\"4\" offset=\"0\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_text_ignored",
+  "template": "{% dnd_area \"a\" %}TEXT{{ 1 }}{% dnd_section  %}T2{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_name_ignored",
+  "template": "{% dnd_area \"b\" %}{% dnd_section  %}{% dnd_module \"named\" path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_missing_module",
+  "template": "{% dnd_area \"c\" %}{% dnd_section  %}{% dnd_module path=\"./_fx/nope\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_if_ignored",
+  "template": "{% dnd_area \"d\" %}{% if true %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% endif %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_padding_margin",
+  "template": "{% dnd_area \"e\" %}{% dnd_section padding={\"top\": 1} margin={\"top\": 2} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_background_padding",
+  "template": "{% dnd_area \"f\" %}{% dnd_section background_color={\"r\": 1, \"g\": 2, \"b\": 3, \"a\": 1} padding={\"top\": 1} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_background_image_max_width",
+  "template": "{% dnd_area \"g\" %}{% dnd_section background_image={\"imageUrl\": \"https://e.com/i.png\", \"backgroundSize\": \"cover\", \"backgroundPosition\": \"MIDDLE_CENTER\"} max_width=\"800\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_full_max_width_only",
+  "template": "{% dnd_area \"h\" %}{% dnd_section full_width=\"true\" max_width=\"800\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_align_padding",
+  "template": "{% dnd_area \"i\" %}{% dnd_section vertical_alignment=\"MIDDLE\" padding={\"top\": 1} %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_padding_align",
+  "template": "{% dnd_area \"j\" %}{% dnd_section padding={\"top\": 1} vertical_alignment=\"MIDDLE\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_six_styles",
+  "template": "{% dnd_area \"k\" %}{% dnd_section padding={\"top\": 1} margin={\"top\": 2} background_color={\"r\": 1, \"g\": 2, \"b\": 3, \"a\": 1} background_image={\"imageUrl\": \"https://e.com/i.png\", \"backgroundSize\": \"cover\", \"backgroundPosition\": \"MIDDLE_CENTER\"} max_width=\"800\" full_width=\"true\" %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_section_align_column",
+  "template": "{% dnd_area \"l\" %}{% dnd_section vertical_alignment=\"TOP\" %}{% dnd_column %}{% dnd_row %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" %}{% end_dnd_module %}{% end_dnd_row %}{% end_dnd_column %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_attribute",
+  "template": "{% dnd_area \"m\" %}{% dnd_section  %}{% dnd_module path=\"./_fx/hl_tiny\" %}{% module_attribute \"t\" %}BODY{% end_module_attribute %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_no_path",
+  "template": "{% dnd_area \"n\" %}{% dnd_section  %}{% dnd_module t=\"1\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
  }
 ]

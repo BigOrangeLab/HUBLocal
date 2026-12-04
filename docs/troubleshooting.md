@@ -9,7 +9,7 @@ meant." Each one includes the template and line number. Use `--strict` (CLI) or
 | Warning | Cause | Fix |
 |---|---|---|
 | `Unknown filter "x"` | The filter doesn't exist in HubL; the expression renders nothing. | Check the spelling, or see [filters-and-tests.md](filters-and-tests.md). There are no `min` or `max` filters, for example. |
-| `Unknown tag "x"` | The tag isn't HubL, or **HubL**ocal doesn't support it yet (`dnd_*` tags, for now). | `filter` and `with` aren't HubL. For HubSpot tags, check the [roadmap](../PLAN.md). |
+| `Unknown tag "x"` | The tag isn't HubL, or **HubL**ocal doesn't support it yet (`module_block`, for now). | `filter` and `with` aren't HubL. For HubSpot tags, check the [roadmap](../PLAN.md). |
 | `Unknown test "x"` | The test doesn't exist. | See [the list of tests](filters-and-tests.md#tests). |
 | `Chained comparisons (a < b < c) are not supported by HubL` | HubL allows one comparison per expression. | Write `a < b and b < c`. |
 | `HubL ignores the leading "-" in "{{ -x }}"` | Jinjava reads the `-` as whitespace control. | Write `{{ 0 - x }}` or `{{ (-x) }}`. |
@@ -90,8 +90,9 @@ Not yet. Node won't run TypeScript from inside `node_modules`. Use a clone with
 Custom modules, yes: `{% module %}` renders `module.html` with the defaults
 from `fields.json` and the tag's arguments ([Modules](modules.md)). Values
 entered in HubSpot's page editor live in the portal, so they aren't used.
-Drag-and-drop areas (`dnd_*`) and module CSS/JS aren't supported yet; those
-tags render nothing, with a warning.
+Drag-and-drop areas render from the template's layout
+([Drag-and-drop areas](drag-and-drop.md)); a layout edited in the page editor
+isn't available locally.
 
 **Is my HubSpot data sent anywhere?**
 No. Rendering never touches the network. Only `hublocal hubdb pull` contacts

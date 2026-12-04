@@ -161,7 +161,9 @@ env.addTag('callout', {
 // {% callout kind="warning" %}Careful!{% end_callout %}
 ```
 
-`body()` renders the tag's contents in the current scope. Register tags before
+`body()` renders the tag's contents in the current scope. A tag that reads its
+contents as structure instead (as `dnd_area` does) gets the parsed nodes as
+`nodes`, and can render any of them with `renderNodes(nodes)`. Register tags before
 loading templates; `addTag` clears the template cache.
 
 With `rawArgs: true`, the arguments aren't parsed as expressions: the tag gets

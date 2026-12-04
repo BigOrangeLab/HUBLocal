@@ -87,3 +87,25 @@ describe('site variables inside imports', () => {
     assert.equal(env.getTemplate('templates/about.html').render({ content: { slug: 'given' } }), '/given|/given|/given|https://localhost/given');
   });
 });
+
+describe('hublocal render with a symlinked --root', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync, symlinkSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const cli = new URL('../src/cli/index.ts', import.meta.url).pathname;
+  const real = mkdtempSync(join(tmpdir(), 'hublocal-real-'));
+  writeFileSync(join(real, 'p.html'), '{{ 2 * 3 }}');
+  const link = `${real}-link`;
+  symlinkSync(real, link);
+  test('a template given relative to the real directory is inside the linked root', () => {
+    const r = spawnSync(process.execPath, [cli, 'render', 'p.html', '--root', link], { cwd: real, encoding: 'utf8' });
+    assert.equal(r.stderr, '');
+    assert.equal(r.stdout, '6');
+  });
+  test('a missing --root fails with a message', () => {
+    const r = spawnSync(process.execPath, [cli, 'render', 'p.html', '--root', join(real, 'nope')], { cwd: real, encoding: 'utf8' });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /no such directory: --root/);
+  });
+});

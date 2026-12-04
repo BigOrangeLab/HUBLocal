@@ -10,6 +10,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createReadStream, existsSync, readdirSync, realpathSync, statSync, watch, type FSWatcher } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 import { createHublEnvironment, type HublEnvironmentOptions } from '../hubl/index.ts';
 import type { SiteConfig } from '../hubl/site.ts';
 import { TemplateError } from '../core/errors.ts';
@@ -167,7 +168,18 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     // IP addresses can't be rebound; names can.
     return allowedHosts.has(name) || name.endsWith('.localhost') || /^[\d.]+$/.test(name) || name.startsWith('[');
   };
-  const isPrivate = (file: string): boolean => privateFiles.has(file) || /\.sqlite(3)?(-\w+)?$|\.db$/i.test(file);
+  // Compared by device and inode, so another spelling (SITE.JSON on a
+  // case-insensitive disk) or a symlink to the file is private too.
+  const fileId = (f: string): string | null => { try { const st = statSync(f); return `${st.dev}:${st.ino}`; } catch { return null; } };
+  const isPrivate = (file: string): boolean => {
+    let real = file;
+    try { real = realpathSync.native(file); } catch { /* not there */ }
+    if (/\.sqlite(3)?(-\w+)?$|\.db$/i.test(file) || /\.sqlite(3)?(-\w+)?$|\.db$/i.test(real)) return true;
+    const id = fileId(file);
+    if (!id) return false;
+    for (const p of privateFiles) if (fileId(p) === id) return true;
+    return false;
+  };
   const reload = opts.reload !== false;
   const overlay = opts.overlay !== false;
   const clients = new Set<ServerResponse>();
@@ -187,19 +199,26 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     const type = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
     if (req.method === 'HEAD') { res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Cache-Control': 'no-store' }); res.end(); return; }
     const stream = createReadStream(file);
-    stream.once('open', () => { res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Cache-Control': 'no-store' }); stream.pipe(res); });
-    stream.once('error', (e) => {
-      process.stderr.write(`error: can't read ${file}: ${e.message}\n`);
-      if (!res.headersSent) send(res, 500, 'text/plain; charset=utf-8', `Can't read this file: ${(e as NodeJS.ErrnoException).code ?? e.message}`);
-      else res.destroy();
+    stream.once('open', () => {
+      res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Cache-Control': 'no-store' });
+      // pipeline closes the file when the browser gives up on the download.
+      pipeline(stream, res, () => {});
     });
+    stream.once('error', (e) => {
+      if (res.headersSent) { res.destroy(); return; }
+      process.stderr.write(`error: can't read ${file}: ${e.message}\n`);
+      send(res, 500, 'text/plain; charset=utf-8', `Can't read this file: ${(e as NodeJS.ErrnoException).code ?? e.message}`);
+    });
+    res.once('close', () => stream.destroy());
   };
 
   const templateList = (): string =>
     `<ul>${listTemplates(root).map((t) => `<li><a href="${INTERNAL}/render/${escapeHtml(t.split('/').map(encodeURIComponent).join('/'))}">${escapeHtml(t)}</a></li>`).join('')}</ul>`;
 
   const render = (res: ServerResponse, template: string, url: URL, routeContext: Record<string, unknown> = {}): void => {
-    if (hidden(template) || !isFile(inside(root, template))) {
+    const tf = inside(root, template);
+    // Only .html templates render, and never a private file (the database, --site, ...).
+    if (hidden(template) || extname(template).toLowerCase() !== '.html' || !isFile(tf) || isPrivate(tf)) {
       sendPage(res, 404, page('Not found', `<h1>No template ${escapeHtml(template)}</h1><p>Templates under ${escapeHtml(root)}:</p>${templateList()}`));
       return;
     }

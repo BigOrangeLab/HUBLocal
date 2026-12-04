@@ -49,11 +49,13 @@ const MID = ESC('fde[0-3]').replaceAll('XX', 'a[0-3]');
  * part of the opening character.
  */
 const HEAD_CUT = String.raw`(?:\\?u?f?d?e?[0-3]|%?b?7?%?a?[0-3])`;
-const HEAD_CUT_E = String.raw`(?:\\?u?f?d?e[0-3]|%?b?7?%?a[0-3])`;
+// Before a closing character alone, a front cut must still show "fde0".."fde3" (or "b7%a0".."b7%a3").
+const HEAD_CUT_E = String.raw`(?:\\?u?fde[0-3]|%?b7%a[0-3])`;
+const CLOSE = String.raw`(?:\\ufdd3|%5cufdd3|%ef%b7%93|%25ef%25b7%2593)`;
 const TAIL_CUT = String.raw`(?:\\(?:u(?:f(?:d(?:[de])?)?)?)?|%(?:5(?:c(?:u(?:f(?:d(?:[de])?)?)?)?)?|e(?:f(?:%(?:b(?:7(?:%[9a]?)?)?)?)?)?)?)?`;
 // What's left of an opening character cut from the front, kept only when a middle character follows.
 const OPEN_CUT = String.raw`(?:\\?u?f?d?d?0?|%?e?f?%?b?7?%?9?0?|%?5?c?u?f?d?d?0?)`;
-const LEFTOVER = new RegExp(String.raw`[﷐-﷯]|(?:${DELIM}|${OPEN_CUT})?(?:${MID}|${HEAD_CUT}(?=${MID})|${HEAD_CUT_E}(?=${DELIM}))${MID}*${DELIM}?${TAIL_CUT}|${DELIM}(?:\\ufde|%5cufde|%ef%b7%a)(?![0-9a-f])`, 'gi');
+const LEFTOVER = new RegExp(String.raw`[﷐-﷯]|(?:${DELIM}|${OPEN_CUT})?(?:${MID}|${HEAD_CUT}(?=${MID})|${HEAD_CUT_E}(?=${CLOSE}))${MID}*${DELIM}?${TAIL_CUT}|${DELIM}(?:\\ufde|%5cufde|%ef%b7%a)(?![0-9a-f])`, 'gi');
 
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;

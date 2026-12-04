@@ -16,8 +16,12 @@ import { rowView } from './hubdb.ts';
 /** Which dynamic page is rendering: the page's table, and the row path from the URL ("ada", or "parent/child"). */
 export interface DynamicPageConfig {
   table: string | number;
-  /** The URL path after the page's own path, without slashes at the ends. Empty or missing for the listing page. */
-  path?: string;
+  /**
+   * The row path: "ada", or "parent/child" for a child table's row; empty
+   * or missing for the listing page. A list is the URL's parts, already
+   * decoded (so a part may hold a "/").
+   */
+  path?: string | string[];
 }
 
 export interface DynamicPage {
@@ -35,23 +39,19 @@ export interface DynamicPage {
 export function resolveDynamicPage(provider: HubDbProvider, cfg: DynamicPageConfig): DynamicPage {
   const table = provider.getTable(cfg.table);
   if (!table) throw new Error(`HubDB table "${cfg.table}" does not exist`);
-  const parts = (cfg.path ?? '').split('/').filter(Boolean);
+  const parts = Array.isArray(cfg.path) ? cfg.path.filter(Boolean) : (cfg.path ?? '').split('/').filter(Boolean);
   if (parts.length === 0) return { table, row: null, rowTable: table, level: 0 };
   if (parts.length > 2) throw new Error(`"${parts.join('/')}" has more than two levels; dynamic pages go at most to a child table's row`);
-  const row = provider.getRowByPath(table.id, decodePart(parts[0]));
+  const row = provider.getRowByPath(table.id, parts[0]);
   if (!row) throw new Error(`no row in HubDB table "${table.name}" has the path "${parts[0]}"`);
   if (parts.length === 1) return { table, row, rowTable: table, level: 1 };
   const childId = row.hs_child_table_id;
   if (!childId) throw new Error(`row "${parts[0]}" of HubDB table "${table.name}" has no child table, so "${parts.join('/')}" isn't a page`);
   const child = provider.getTable(childId);
   if (!child) throw new Error(`row "${parts[0]}" names child table ${childId}, which does not exist`);
-  const childRow = provider.getRowByPath(child.id, decodePart(parts[1]));
+  const childRow = provider.getRowByPath(child.id, parts[1]);
   if (!childRow) throw new Error(`no row in child table "${child.name}" has the path "${parts[1]}"`);
   return { table, row: childRow, rowTable: child, level: 2 };
-}
-
-function decodePart(p: string): string {
-  try { return decodeURIComponent(p); } catch { return p; }
 }
 
 export function registerDynamicPage(env: Environment, provider: HubDbProvider | undefined, cfg: DynamicPageConfig | undefined): void {

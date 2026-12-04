@@ -20,6 +20,8 @@ function makeDb(file = ':memory:'): SqliteHubDb {
   db.insertRows('events', [
     { hs_id: 1, hs_path: 'boston', hs_name: 'Boston 2026', city: 'Boston', hs_child_table_id: 20 },
     { hs_id: 2, hs_path: 'paris', hs_name: 'Paris 2026', city: 'Paris' },
+    { hs_id: 3, hs_path: 'a b', hs_name: 'Space', city: 'S' },
+    { hs_id: 4, hs_path: 'a%20b', hs_name: 'Literal', city: 'L' },
   ]);
   return db;
 }
@@ -70,10 +72,15 @@ describe('serve: routes with hubdbTable', () => {
   before(async () => {
     mkdirSync(join(dir, 'templates'));
     writeFileSync(join(dir, 'templates/event.html'), `${TPL}|{{ request.path }}`);
+    writeFileSync(join(dir, 'templates/about.html'), `about {{ dynamic_page_route_level is defined }}`);
+    mkdirSync(join(dir, 'events'));
+    writeFileSync(join(dir, 'events/main.css'), 'css');
     dev = createDevServer({
       root: dir, reload: false,
-      routes: { '/events': { template: 'templates/event.html', hubdbTable: 'events' } },
+      routes: { '/events': { template: 'templates/event.html', hubdbTable: 'events' }, '/about': 'templates/about.html' },
       env: { providers: { hubdb: makeDb() } },
+      // A dynamicPage in the site file doesn't make every page dynamic.
+      site: () => ({ dynamicPage: { table: 'events', path: 'boston' } }),
     });
     await new Promise<void>((done) => dev.server.listen(0, '127.0.0.1', () => done()));
     base = `http://127.0.0.1:${(dev.server.address() as AddressInfo).port}`;
@@ -84,6 +91,15 @@ describe('serve: routes with hubdbTable', () => {
     assert.equal(await (await fetch(`${base}/events`)).text(), '0|10|||/events');
     assert.equal(await (await fetch(`${base}/events/boston/`)).text(), '1|10|Boston 2026|Boston|/events/boston/');
     assert.equal(await (await fetch(`${base}/events/boston/keynote`)).text(), '2|10|Keynote|Opening|/events/boston/keynote');
+  });
+  test('URL parts are decoded once, after splitting', async () => {
+    assert.match(await (await fetch(`${base}/events/a%20b`)).text(), /^1\|10\|Space/);
+    assert.match(await (await fetch(`${base}/events/a%2520b`)).text(), /^1\|10\|Literal/);
+    assert.equal((await fetch(`${base}/events/boston%2Fkeynote`)).status, 404);
+  });
+  test('a theme file below a dynamic route is still served; site dynamicPage is ignored', async () => {
+    assert.equal(await (await fetch(`${base}/events/main.css`)).text(), 'css');
+    assert.equal(await (await fetch(`${base}/about`)).text(), 'about false');
   });
   test('a path with no row is a 404, as on HubSpot', async () => {
     const r = await fetch(`${base}/events/nowhere`);
@@ -106,6 +122,9 @@ test('hublocal render --hubdb-table / --hubdb-path', async () => {
     assert.equal(bad.status, 1);
     assert.match(bad.stderr, /no row in HubDB table "events" has the path "nowhere"/);
     assert.match(run('--hubdb-path', 'x').stderr, /needs --hubdb-table/);
+    assert.match(run('--hubdb-table', 'events', '--hubdb-path', 'a%20b').stdout, /Literal/);
+    const serve = spawnSync(process.execPath, [cli, 'serve', '--root', dir, '--hubdb-table', 'events'], { encoding: 'utf8' });
+    assert.match(serve.stderr, /are for render/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

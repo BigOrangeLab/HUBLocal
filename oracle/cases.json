@@ -2389,5 +2389,15 @@
   "name": "f_striptags_blocks",
   "template": "[{{ 'a<br>b<p>c</p>d<b>e</b>f<div>g</div><span>h</span><li>i</li><td>j</td><h2>k</h2><br/>l<hr>m'|striptags }}]",
   "context": {}
+ },
+ {
+  "name": "f_striptags_stray_close",
+  "template": "[{{ 'a</li>b'|striptags }}|{{ 'a</td>b'|striptags }}|{{ '<span>a</span></div>b'|striptags }}|{{ '<ul><li>x</li>y</ul>z'|striptags }}]",
+  "context": {}
+ },
+ {
+  "name": "f_dict_method_vs_key",
+  "template": "{% set d = {\"items\":1,\"keys\":2,\"get\":3,\"update\":4} %}[{{ d.items() }}|{{ d.keys() }}|{{ d.get(\"items\") }}|{% do d.update({\"z\":1}) %}{{ d|length }}|{{ d.items }}]",
+  "context": {}
  }
 ]

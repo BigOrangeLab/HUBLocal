@@ -38,3 +38,11 @@ test('widgets and modules use div wrappers with inherited text styles; email tag
 test('content and body classes in an email', () => {
   assert.equal(render('{{ content.email_type }}|[{{ content.subject }}]|[{{ builtin_body_classes }}]').output, 'BATCH_EMAIL|[]|[  hs-content-id-1 hs-email ]');
 });
+
+test('review follow-ups: dict methods, site variables, menus and missing modules', () => {
+  assert.equal(render('[{{ contact.get("firstname") }}|{{ "x" in contact }}|{{ contact|list }}|{% if contact %}T{% else %}F{% endif %}|{% do contact.update({"firstname": "Z"}) %}{{ contact.firstname }}]').output,
+    '[CONTACT.FIRSTNAME|false|[{{contact}}]|F|CONTACT.FIRSTNAME]');
+  assert.equal(render('{{ contact.firstname }}|{{ subscription_name }}|{{ unsubscribe_link }}', { pageType: 'email', variables: { contact: { firstname: 'Var' }, subscription_name: 'X', unsubscribe_link: 'U' } }).output, 'Var|X|U');
+  assert.match(render('{% menu "m" %}').output, /^<div id="hs_cos_wrapper_m" class="[^"]*type_menu" style="color: inherit;[^"]*"[^>]*>.*<\/div>$/s);
+  assert.match(render('{% module "x" path="./nope" %}').output, /^<div id="hs_cos_wrapper_x" [^>]*style="color: inherit;[^"]*"[^>]*><!-- custom widget definition not found/);
+});

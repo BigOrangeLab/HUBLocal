@@ -3328,5 +3328,29 @@
  {
   "name": "hs_contact_tokens_in_page",
   "output": "[{{contact}}|CONTACT.FIRSTNAME|true|dict|dict|COMPANY.NAME|0|a b c d]"
+ },
+ {
+  "name": "hs_email_contact_dict_methods",
+  "output": "[CONTACT.FIRSTNAME|false|[{{contact}}]|F]"
+ },
+ {
+  "name": "hs_email_contact_update",
+  "output": "[CONTACT.FIRSTNAME]"
+ },
+ {
+  "name": "hs_email_contact_unknown_prop",
+  "output": "[{{contact.zz_custom_prop}}|{{company.zz_custom_prop}}]"
+ },
+ {
+  "name": "hs_email_menu",
+  "output": "[<div id=\"hs_cos_wrapper_m\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu\" style=\"color:]"
+ },
+ {
+  "name": "hs_email_module_missing",
+  "output": "<div id=\"hs_cos_wrapper_x\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><!-- custom widget definition not found (portalId: null, path: null, moduleId: null) --></div>"
+ },
+ {
+  "name": "hs_email_module_custom",
+  "output": "<div id=\"hs_cos_wrapper_m1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"color: inherit; font-size: inherit; line-height: inherit;\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">m1:dt</div>"
  }
 ]

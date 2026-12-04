@@ -2339,5 +2339,15 @@
   "name": "f_striptags_blocks",
   "output": "[a b c def gh i j k l m]",
   "errors": []
+ },
+ {
+  "name": "f_striptags_stray_close",
+  "output": "[ab|ab|ab|x y z]",
+  "errors": []
+ },
+ {
+  "name": "f_dict_method_vs_key",
+  "output": "[[items=1, keys=2, get=3, update=4]|[items, keys, get, update]|1|5|1]",
+  "errors": []
  }
 ]

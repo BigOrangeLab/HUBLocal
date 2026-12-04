@@ -10,7 +10,7 @@ import type { Environment, RenderContext, TagCall } from '../core/environment.ts
 import { isTruthy, toStr } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
 import { renderHubSpotModule, hubSpotModuleValues } from './widgets.ts';
-import { wrapperStyle } from './email.ts';
+import { wrapperStyle, isEmail } from './email.ts';
 import { TemplateNotFoundError } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
 
@@ -382,7 +382,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   };
   const flag = (k: string) => { const a = get(k); return a !== undefined && isTruthy(literalOrText(a)); };
   const noWrapper = flag('no_wrapper');
-  const wrap = (el: 'div' | 'span', body: string) => (noWrapper ? body : `<${el} id="hs_cos_wrapper_${name ?? ''}" ${wrapperAttrs(ctx)}>${body}</${el}>`);
+  const wrap = (tag: 'div' | 'span', body: string) => { const el = isEmail(ctx) ? 'div' : tag; return noWrapper ? body : `<${el} id="hs_cos_wrapper_${name ?? ''}" ${wrapperAttrs(ctx)}>${body}</${el}>`; };
 
   if (!name) {
     warn(`${tag}: the tag needs a name first, as in {% ${tag === 'module_block' ? 'module_block module' : 'module'} "hero" path="../modules/hero" %}; HubSpot renders an error comment instead`);

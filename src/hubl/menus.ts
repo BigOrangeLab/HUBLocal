@@ -20,6 +20,7 @@
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { escapeHtml, hashSetOrder, isTruthy, JAVA_TYPE, splitKwargs, TO_STRING, toStr } from '../core/runtime.ts';
 import { HUBL_OBJECT } from './functions.ts';
+import { isEmail, wrapperStyle } from './email.ts';
 
 type Values = Record<string, unknown>;
 
@@ -149,7 +150,9 @@ const emptyRoot = () => node({ label: null, url: null, level: null, children: []
 /** HubSpot's placeholder, shown by {% menu %} for a menu it can't find (copied from a portal's output). */
 const PLACEHOLDER = '<div class="hs-menu-wrapper active-branch hs-menu-flow-horizontal" role="navigation" data-sitemap-name="default_horizontal_menu_html">\n    <ul>\n        <li class="hs-menu-item hs-menu-depth-1 hs-item-has-children">\n            <a href="#" target="_self">Menu Item 1</a>\n            <ul class="hs-menu-children-wrapper">\n                <li class="hs-menu-item hs-menu-depth-2 hs-item-has-children">\n                    <a href="#" target="_self">Sub-menu Item 1</a>\n                    <ul class="hs-menu-children-wrapper">\n                        <li class="hs-menu-item hs-menu-depth-3">\n                            <a href="#" target="_self">Another Item</a>\n                        </li>\n                    </ul>\n                </li>\n                <li class="hs-menu-item hs-menu-depth-2">\n                    <a href="#" target="_self">Sub-menu Item 2</a>\n                </li>\n          </ul>\n        </li>\n        <li class="hs-menu-item hs-menu-depth-1 hs-item-has-children">\n            <a href="#" target="_self">Menu Item 2</a>\n            <ul class="hs-menu-children-wrapper">\n                <li class="hs-menu-item hs-menu-depth-2">\n                    <a href="#" target="_self">Yet Another Item</a>\n                </li>\n          </ul>\n        </li>\n        <li class="hs-menu-item hs-menu-depth-1">\n            <a href="#" target="_self">Menu Item 3</a>\n        </li>\n        <li class="hs-menu-item hs-menu-depth-1">\n            <a href="#" target="_self">Menu Item 4</a>\n        </li>\n    </ul>\n</div>\n';
 
-const wrapperStart = (id: string) => `<span id="hs_cos_wrapper_${id}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu" style="" data-hs-cos-general-type="widget" data-hs-cos-type="menu">`;
+/** The menu's wrapper: a span, or in an email a div with inherited text styles (hs_email_menu). */
+const wrapperTag = (ctx: RenderContext) => (isEmail(ctx) ? 'div' : 'span');
+const wrapperStart = (ctx: RenderContext, id: string) => `<${wrapperTag(ctx)} id="hs_cos_wrapper_${id}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_menu" style="${wrapperStyle(ctx)}" data-hs-cos-general-type="widget" data-hs-cos-type="menu">`;
 
 function renderItems(nodes: MenuNode[], depth: number, maxLevels: number): string {
   const pad = ' '.repeat(depth * 2);
@@ -229,7 +232,7 @@ export function registerMenus(env: Environment, menus: Record<string, MenuConfig
       const given = call.args.length ? toStr(call.args[0]) : '';
       if (!found) {
         ctx.warn(`{% menu %} found no menu ${byIdArg ? `with id ${toStr(kwargs.id)}` : `"${mapName}"`}, so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
-        return wrapperStart(escapeHtml(given || 'menu')) + PLACEHOLDER + '</span>';
+        return wrapperStart(ctx, escapeHtml(given || 'menu')) + PLACEHOLDER + `</${wrapperTag(ctx)}>`;
       }
       const id = escapeHtml(given || `menu_${found.id}`);
       // false, "false", 0, "" and none turn flyouts off (only false and "false" were checked on a portal).
@@ -238,7 +241,7 @@ export function registerMenus(env: Environment, menus: Record<string, MenuConfig
       const maxLevels = levels(ctx, kwargs.max_levels);
       const sitemap = hasName || !byIdArg ? mapName : found.name;
       const root = tree(ctx, found.config);
-      return `${wrapperStart(id)}<div id="hs_menu_wrapper_${id}" class="hs-menu-wrapper active-branch ${flyouts ? 'flyouts' : 'no-flyouts'} hs-menu-flow-${escapeHtml(flow)}" role="navigation" data-sitemap-name="${escapeHtml(sitemap)}" data-menu-id="${found.id}" aria-label="Navigation Menu">\n <ul role="menu">\n${renderItems(root.children, 1, maxLevels)} </ul>\n</div></span>`;
+      return `${wrapperStart(ctx, id)}<div id="hs_menu_wrapper_${id}" class="hs-menu-wrapper active-branch ${flyouts ? 'flyouts' : 'no-flyouts'} hs-menu-flow-${escapeHtml(flow)}" role="navigation" data-sitemap-name="${escapeHtml(sitemap)}" data-menu-id="${found.id}" aria-label="Navigation Menu">\n <ul role="menu">\n${renderItems(root.children, 1, maxLevels)} </ul>\n</div></${wrapperTag(ctx)}>`;
     },
   });
 }

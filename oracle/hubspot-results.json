@@ -2984,5 +2984,25 @@
  {
   "name": "widget_name_id",
   "output": "<span id=\"hs_cos_wrapper_t_1_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">v</span>"
+ },
+ {
+  "name": "hs_format_currency_root_dkk_nok",
+  "output": "[DKK 1,234.50|NOK 1,234.50|CHF 1,234.50|€ 1,234.50|£ 1,234.50]"
+ },
+ {
+  "name": "hs_to_local_time_min_date",
+  "output": "[+271822-04-19 19:03:58]"
+ },
+ {
+  "name": "hs_to_local_time_max_date",
+  "output": "[+275760-09-12 20:00:00]"
+ },
+ {
+  "name": "hs_to_local_time_early_years",
+  "output": "[0003-12-31 19:03:58|0001-12-31 19:03:57]"
+ },
+ {
+  "name": "hs_datetimeformat_long_year",
+  "output": "[+275760-09-13|]"
  }
 ]

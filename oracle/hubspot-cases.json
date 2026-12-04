@@ -1811,5 +1811,30 @@
   "name": "widget_name_id",
   "template": "{% text \"t{{ 1 }}\" value=\"v\" %}",
   "context": {}
+ },
+ {
+  "name": "hs_format_currency_root_dkk_nok",
+  "template": "[{{ 1234.5|format_currency('xx-bad','DKK') }}|{{ 1234.5|format_currency('xx-bad','NOK') }}|{{ 1234.5|format_currency('xx-bad','CHF') }}|{{ 1234.5|format_currency('xx-bad','EUR') }}|{{ 1234.5|format_currency('xx-bad','GBP') }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_to_local_time_min_date",
+  "template": "[{{ to_local_time(-8640000000000000) }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_to_local_time_max_date",
+  "template": "[{{ to_local_time(8640000000000000) }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_to_local_time_early_years",
+  "template": "[{{ to_local_time(-62198755200000) }}|{{ to_local_time(-62135596800001) }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_datetimeformat_long_year",
+  "template": "[{{ -8640000000000000|datetimeformat('%Y-%m-%d') }}|{{ -62198755200000|datetimeformat('%Y-%m-%d %G') }}]",
+  "context": {}
  }
 ]

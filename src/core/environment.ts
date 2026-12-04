@@ -877,8 +877,10 @@ export class Template {
       }
       return { output: '', warnings: ctx.warnings, extras: ctx.extras };
     }
+    let output = out.join('');
+    for (const finish of this.env.finishers) output = finish(output, ctx);
     // Java strings are UTF-16; half of a surrogate pair is written to the page as "?".
-    return { output: replaceLoneSurrogates(out.join('')), warnings: ctx.warnings, extras: ctx.extras };
+    return { output: replaceLoneSurrogates(output), warnings: ctx.warnings, extras: ctx.extras };
   }
 }
 
@@ -887,6 +889,8 @@ export class Environment {
   readonly filters = new Map<string, Filter>();
   readonly tests = new Map<string, Test>();
   readonly tags = new Map<string, ExtensionTag>();
+  /** Run on a page's finished output, in order (for content that depends on the whole page). */
+  readonly finishers: Array<(output: string, ctx: RenderContext) => string> = [];
   globals: Record<string, unknown> = {};
   loader?: Loader;
   private cache = new Map<string, TemplateAST>();
@@ -902,6 +906,7 @@ export class Environment {
   addFilter(name: string, f: Filter): this { this.filters.set(name, f); return this; }
   addTest(name: string, t: Test): this { this.tests.set(name, t); return this; }
   addGlobal(name: string, v: unknown): this { this.globals[name] = v; return this; }
+  addFinisher(fn: (output: string, ctx: RenderContext) => string): this { this.finishers.push(fn); return this; }
   addTag(name: string, tag: ExtensionTag): this { this.tags.set(name, tag); this.cache.clear(); return this; }
 
   private parseOpts() {

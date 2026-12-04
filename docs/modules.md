@@ -12,8 +12,10 @@ with the result in `module`. Everything on this page was checked on a real
 HubSpot portal (the `md_*`, `mp_*`, `mq_*` and `mr_*` cases in
 `oracle/hubspot-cases.json`).
 
-Not supported yet: `module.css` and `module.js`, `require_css`/`require_js`,
-`dnd_area` and the other `dnd_*` tags, `{% module_block %}`, HubSpot's own
+A module's `module.css` and `module.js` go into `standard_header_includes`
+and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
+
+Not supported yet: `dnd_area` and the other `dnd_*` tags, `{% module_block %}`, HubSpot's own
 modules (`@hubspot/...`), and per-page values entered in the page editor.
 `module.html` renders with the defaults and whatever the tag passes.
 

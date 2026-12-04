@@ -151,9 +151,10 @@ async function main(argv: string[]): Promise<void> {
     try { return checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { fail(`--site ${values.site}: ${(e as Error).message}`); }
   };
   /** Environment options from the flags and the site config (flags win). */
-  const envOptions = (site: Site) => {
+  const envOptions = () => {
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
+    const site = readSite();
     const timeZone = values.timezone ?? site.timeZone;
     if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
     let themeSettings: Record<string, unknown> | undefined = site.themeSettings;
@@ -165,16 +166,23 @@ async function main(argv: string[]): Promise<void> {
   };
 
   if (cmd === 'serve') {
+    if (sub) fail(`serve takes no folder; use --root ${sub}`);
     const root = resolve(values.root ?? '.');
     if (!existsSync(root)) fail(`no such folder: ${root}`);
     const port = values.port === undefined ? 3000 : Number(values.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`--port must be a whole number from 0 to 65535, got "${values.port}"`);
     const host = values.host ?? '127.0.0.1';
-    let routes: Record<string, Route> | undefined;
+    // Routes are read again on every request too; a broken file keeps the last good routes.
+    const readRoutes = (): Record<string, Route> => checkRoutes(JSON.parse(readFileSync(values.routes!, 'utf8')));
+    let lastRoutes: Record<string, Route> = {};
     if (values.routes) {
-      try { routes = checkRoutes(JSON.parse(readFileSync(values.routes, 'utf8'))); } catch (e) { fail(`--routes ${values.routes}: ${(e as Error).message}`); }
+      try { lastRoutes = readRoutes(); } catch (e) { fail(`--routes ${values.routes}: ${(e as Error).message}`); }
     }
-    const { site: _site, ...env } = envOptions(readSite());
+    const routes = values.routes ? (): Record<string, Route> => {
+      try { lastRoutes = readRoutes(); } catch (e) { process.stderr.write(`warning: --routes ${values.routes}: ${(e as Error).message}\n`); }
+      return lastRoutes;
+    } : undefined;
+    const { site: _site, ...env } = envOptions();
     // The site and context files are read again on every request, so edits apply without a restart.
     const readJson = (f: string, what: string): Record<string, unknown> => {
       try { return JSON.parse(readFileSync(f, 'utf8')); } catch (e) { process.stderr.write(`warning: ${what} ${f}: ${(e as Error).message}\n`); return {}; }
@@ -188,6 +196,8 @@ async function main(argv: string[]): Promise<void> {
       context: values.context ? () => readJson(values.context!, '--context') : undefined,
       reload: !values['no-reload'], overlay: !values['no-overlay'],
       watchFiles: [values.site, values.context, values.routes, values.db ?? (existsSync(dbPath) ? dbPath : undefined)].filter((f): f is string => !!f).map((f) => resolve(f)),
+      privateFiles: [dbPath, values.site, values.context, values.routes, values['theme-settings']].filter((f): f is string => !!f).map((f) => resolve(f)),
+      allowedHosts: values.host && !/^[\d.:]+$|^\[/.test(values.host) ? [values.host] : [],
     });
     dev.server.on('error', (e) => fail(`can't listen on ${host}:${port}: ${(e as Error).message}`));
     dev.server.listen(port, host, () => {
@@ -204,7 +214,7 @@ async function main(argv: string[]): Promise<void> {
     if (!existsSync(file) && values.root && existsSync(resolve(values.root, sub))) file = resolve(values.root, sub);
     if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
     const root = resolve(values.root ?? dirname(file));
-    const env = createHublEnvironment({ root, ...envOptions(readSite()) });
+    const env = createHublEnvironment({ root, ...envOptions() });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
     if (name.startsWith('..')) fail(`template must be inside --root (${root})`);

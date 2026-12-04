@@ -30,7 +30,7 @@ hublocal serve --root . --routes routes.json     # {"/": "templates/home.html", 
 ```
 
 `/about` renders `templates/about.html` (or `about.html`, `about/index.html`);
-other files under `--root` are served as they are. Warnings show in a box in
+other files under `--root` are served as they are (not dotfiles, SQLite files or the `--db`/`--site`/`--context` files). Warnings show in a box in
 the page and on the terminal. `/__hublocal` lists the templates. See
 docs/cli.md.
 

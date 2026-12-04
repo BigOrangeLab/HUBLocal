@@ -8,8 +8,8 @@
 // environment, so edits show up on the next load without caching rules.
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { existsSync, readFileSync, readdirSync, statSync, watch, type FSWatcher } from 'node:fs';
-import { extname, join, relative, resolve, sep } from 'node:path';
+import { createReadStream, existsSync, readdirSync, realpathSync, statSync, watch, type FSWatcher } from 'node:fs';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { createHublEnvironment, type HublEnvironmentOptions } from '../hubl/index.ts';
 import type { SiteConfig } from '../hubl/site.ts';
 import { TemplateError } from '../core/errors.ts';
@@ -22,8 +22,8 @@ export type Route = string | { template: string; context?: Record<string, unknow
 export interface DevServerOptions {
   /** The theme / design-manager root: templates, modules and assets. */
   root: string;
-  /** URL paths to templates, such as {"/": "templates/home.html"}. Without a match, see resolveRoute. */
-  routes?: Record<string, Route>;
+  /** URL paths to templates, such as {"/": "templates/home.html"}. Without a match, see resolveRoute. Read again on every request when it's a function. */
+  routes?: Record<string, Route> | (() => Record<string, Route>);
   /** Options for createHublEnvironment (locale, providers, site, ...); `root` and `loader` are set by the server. */
   env?: Omit<HublEnvironmentOptions, 'root' | 'loader'>;
   /** Template variables for every page (route context is laid over them). Read again on every request when it's a function. */
@@ -36,6 +36,14 @@ export interface DevServerOptions {
   overlay?: boolean;
   /** Other files to watch, such as the --site, --context and --db files. */
   watchFiles?: string[];
+  /** Files under root never to serve, such as the database. Dotfiles and *.sqlite files are never served either. */
+  privateFiles?: string[];
+  /**
+   * Host names the server answers to, besides localhost, loopback and IP
+   * addresses (so a web page can't reach it through DNS rebinding). Add a
+   * name here to reach the server by it, such as "mymac.local".
+   */
+  allowedHosts?: string[];
 }
 
 /** Check a routes file: an object of URL paths ("/about") to template paths or {template, context}. Problems are thrown as messages. */
@@ -45,11 +53,12 @@ export function checkRoutes(v: unknown): Record<string, Route> {
   for (const [path, r] of Object.entries(v)) {
     if (path === '__proto__') continue;
     if (!path.startsWith('/')) throw new Error(`"${path}" should be a URL path starting with "/"`);
-    if (typeof r === 'string') { out[path] = r; continue; }
+    const key = path.replace(/\/+$/, '') || '/';
+    if (typeof r === 'string') { out[key] = r; continue; }
     if (typeof r !== 'object' || r === null || Array.isArray(r) || typeof (r as { template?: unknown }).template !== 'string') throw new Error(`"${path}" should name a template, as "templates/page.html" or {"template": "templates/page.html", "context": {...}}`);
     const ctx = (r as { context?: unknown }).context;
     if (ctx !== undefined && (typeof ctx !== 'object' || ctx === null || Array.isArray(ctx))) throw new Error(`"${path}": "context" should be an object`);
-    out[path] = r as Route;
+    out[key] = r as Route;
   }
   return out;
 }
@@ -65,11 +74,23 @@ const MIME: Record<string, string> = {
 /** The URL prefix for the server's own pages and events. */
 export const INTERNAL = '/__hublocal';
 
-/** A path inside root, or null for one that would leave it ("/../x", absolute paths, ...). */
+const within = (root: string, file: string): boolean => file === root || file.startsWith(root + sep);
+
+/**
+ * A path inside root, or null for one that would leave it ("/../x",
+ * absolute paths, a symlink to a folder outside root, ...). A path that
+ * doesn't exist yet is checked as written.
+ */
 function inside(root: string, rel: string): string | null {
   const file = resolve(root, '.' + sep + rel);
-  return file === root || file.startsWith(root + sep) ? file : null;
+  if (!within(root, file)) return null;
+  try {
+    return within(realpathSync(root), realpathSync(file)) ? file : null;
+  } catch { return file; }
 }
+
+/** A dotfile or dot-folder anywhere in the path (".env", ".git/config"). */
+const hidden = (rel: string): boolean => rel.split(/[\\/]/).some((p) => p.startsWith('.') && p !== '.');
 
 const isFile = (f: string | null): f is string => { try { return !!f && statSync(f).isFile(); } catch { return false; } };
 
@@ -137,6 +158,16 @@ export interface DevServer {
 
 export function createDevServer(opts: DevServerOptions): DevServer {
   const root = resolve(opts.root);
+  const privateFiles = new Set((opts.privateFiles ?? []).map((f) => resolve(f)));
+  const allowedHosts = new Set(['localhost', ...(opts.allowedHosts ?? []).map((h) => h.toLowerCase())]);
+  const hostAllowed = (host: string | undefined): boolean => {
+    if (!host) return true;
+    let name: string;
+    try { name = new URL(`http://${host}`).hostname.toLowerCase(); } catch { return false; }
+    // IP addresses can't be rebound; names can.
+    return allowedHosts.has(name) || name.endsWith('.localhost') || /^[\d.]+$/.test(name) || name.startsWith('[');
+  };
+  const isPrivate = (file: string): boolean => privateFiles.has(file) || /\.sqlite(3)?(-\w+)?$|\.db$/i.test(file);
   const reload = opts.reload !== false;
   const overlay = opts.overlay !== false;
   const clients = new Set<ServerResponse>();
@@ -151,27 +182,41 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     send(res, status, 'text/html; charset=utf-8', inject(html, (overlay ? overlayHtml(warnings) : '') + (reload ? RELOAD_SCRIPT : '')));
   };
 
+  const local = (res: ServerResponse): boolean => /^(127\.|::1$|::ffff:127\.)/.test(res.req?.socket.remoteAddress ?? '');
+  const sendFile = (req: IncomingMessage, res: ServerResponse, file: string, size: number): void => {
+    const type = MIME[extname(file).toLowerCase()] ?? 'application/octet-stream';
+    if (req.method === 'HEAD') { res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Cache-Control': 'no-store' }); res.end(); return; }
+    const stream = createReadStream(file);
+    stream.once('open', () => { res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Cache-Control': 'no-store' }); stream.pipe(res); });
+    stream.once('error', (e) => {
+      process.stderr.write(`error: can't read ${file}: ${e.message}\n`);
+      if (!res.headersSent) send(res, 500, 'text/plain; charset=utf-8', `Can't read this file: ${(e as NodeJS.ErrnoException).code ?? e.message}`);
+      else res.destroy();
+    });
+  };
+
   const templateList = (): string =>
     `<ul>${listTemplates(root).map((t) => `<li><a href="${INTERNAL}/render/${escapeHtml(t.split('/').map(encodeURIComponent).join('/'))}">${escapeHtml(t)}</a></li>`).join('')}</ul>`;
 
   const render = (res: ServerResponse, template: string, url: URL, routeContext: Record<string, unknown> = {}): void => {
-    if (!isFile(inside(root, template))) {
+    if (hidden(template) || !isFile(inside(root, template))) {
       sendPage(res, 404, page('Not found', `<h1>No template ${escapeHtml(template)}</h1><p>Templates under ${escapeHtml(root)}:</p>${templateList()}`));
       return;
     }
-    const base = opts.site ? opts.site() : opts.env?.site ?? {};
-    // request follows the URL being viewed.
-    const site: SiteConfig = { ...base, request: { ...(base.request ?? {}), path: url.pathname, query: url.search.replace(/^\?/, '') } };
-    const env = createHublEnvironment({ ...opts.env, root, site });
-    const given = typeof opts.context === 'function' ? opts.context() : opts.context ?? {};
     try {
+      const base = opts.site ? opts.site() : opts.env?.site ?? {};
+      // request follows the URL being viewed.
+      const site: SiteConfig = { ...base, request: { ...(base.request ?? {}), path: url.pathname, query: url.search.replace(/^\?/, '') } };
+      const env = createHublEnvironment({ ...opts.env, root, site });
+      const given = typeof opts.context === 'function' ? opts.context() : opts.context ?? {};
       const out = env.getTemplate(template).renderWithDetails({ ...given, ...routeContext });
       for (const w of out.warnings) process.stderr.write(`warning: ${url.pathname} ${w.template ?? ''}${w.line ? `:${w.line}` : ''} ${w.message}\n`);
       sendPage(res, 200, out.output, out.warnings);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       process.stderr.write(`error: ${url.pathname} ${message}\n`);
-      const detail = e instanceof TemplateError ? '' : `<pre>${escapeHtml((e as Error)?.stack ?? '')}</pre>`;
+      // Stack traces only on this computer, not to others when listening with --host 0.0.0.0.
+      const detail = e instanceof TemplateError || !local(res) ? '' : `<pre>${escapeHtml((e as Error)?.stack ?? '')}</pre>`;
       sendPage(res, 500, page('Template error', `<h1 style="color:#b71c1c">Template error</h1><pre style="white-space:pre-wrap;background:#fdecea;padding:1em;border-radius:6px">${escapeHtml(message)}</pre>${detail}<p>Fix the template and save; this page reloads.</p>`));
     }
   };
@@ -182,8 +227,13 @@ export function createDevServer(opts: DevServerOptions): DevServer {
     let path: string;
     try { path = decodeURIComponent(url.pathname); } catch { send(res, 400, 'text/plain', 'Bad request'); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, 'text/plain', 'Only GET and HEAD'); return; }
+    if (!hostAllowed(req.headers.host)) {
+      send(res, 403, 'text/plain; charset=utf-8', `HubLocal doesn't answer to the host "${req.headers.host}". Use localhost or an IP address, or allow the name (allowedHosts).`);
+      return;
+    }
 
     if (path === `${INTERNAL}/events`) {
+      if (req.method === 'HEAD') { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); res.end(); return; }
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write(': connected\n\n');
       clients.add(res);
@@ -199,23 +249,31 @@ export function createDevServer(opts: DevServerOptions): DevServer {
       return;
     }
 
-    const route = opts.routes?.[path] ?? opts.routes?.[path.replace(/\/+$/, '') || '/'];
+    let routes: Record<string, Route> | undefined;
+    try { routes = typeof opts.routes === 'function' ? opts.routes() : opts.routes; } catch (e) { process.stderr.write(`warning: routes: ${(e as Error).message}\n`); }
+    const key = path.replace(/\/+$/, '') || '/';
+    // "/about", "/about/" and a route written either way all match.
+    const found = routes ? [path, key, `${key}/`].find((k) => Object.hasOwn(routes, k)) : undefined;
+    const route = found === undefined ? undefined : routes![found];
     if (route !== undefined) {
       const r = typeof route === 'string' ? { template: route } : route;
       render(res, r.template, url, r.context);
       return;
     }
-    // A file under root that isn't a template: serve it as it is.
+    const notFound = (): void => sendPage(res, 404, page('Not found', `<h1>Nothing at ${escapeHtml(path)}</h1><p>No route or template matches. Templates under ${escapeHtml(root)}:</p>${templateList()}`));
+    if (hidden(path)) { notFound(); return; }
     const file = inside(root, path.slice(1));
-    if (file && extname(file) !== '.html' && isFile(file)) {
-      send(res, 200, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream', readFileSync(file));
-      return;
-    }
     // A template's own path ("/templates/about.html") renders it.
     if (file && extname(file) === '.html' && isFile(file)) { render(res, path.slice(1), url); return; }
     const template = resolveRoute(root, path);
     if (template) { render(res, template, url); return; }
-    sendPage(res, 404, page('Not found', `<h1>Nothing at ${escapeHtml(path)}</h1><p>No route or template matches. Templates under ${escapeHtml(root)}:</p>${templateList()}`));
+    // A file under root that isn't a template: serve it as it is.
+    if (file && !isPrivate(file)) {
+      let size = -1;
+      try { const st = statSync(file); if (st.isFile()) size = st.size; } catch { /* not there */ }
+      if (size >= 0) { sendFile(req, res, file, size); return; }
+    }
+    notFound();
   };
 
   const server = createServer(handle);
@@ -224,9 +282,23 @@ export function createDevServer(opts: DevServerOptions): DevServer {
   const watchers: FSWatcher[] = [];
   let timer: NodeJS.Timeout | undefined;
   const changed = (): void => { clearTimeout(timer); timer = setTimeout(notify, 50); };
+  const add = (w: FSWatcher): void => { w.on('error', (e) => process.stderr.write(`warning: stopped watching for changes: ${e.message}\n`)); watchers.push(w); };
   if (reload) {
-    try { watchers.push(watch(root, { recursive: true }, changed)); } catch { /* recursive watching isn't supported here */ }
-    for (const f of opts.watchFiles ?? []) if (existsSync(f)) { try { watchers.push(watch(f, changed)); } catch { /* ignore */ } }
+    try { add(watch(root, { recursive: true }, changed)); } catch { /* recursive watching isn't supported here */ }
+    // Watch each other file's folder, not the file: editors that save by
+    // renaming a new file over the old one would leave a file watcher behind.
+    const byDir = new Map<string, Set<string>>();
+    for (const f of opts.watchFiles ?? []) {
+      const full = resolve(f);
+      if (within(root, full)) continue;
+      const names = byDir.get(dirname(full)) ?? new Set<string>();
+      names.add(basename(full));
+      byDir.set(dirname(full), names);
+    }
+    for (const [dir, names] of byDir) {
+      if (!existsSync(dir)) continue;
+      try { add(watch(dir, (_e, name) => { if (!name || names.has(String(name))) changed(); })); } catch { /* ignore */ }
+    }
   }
 
   return {

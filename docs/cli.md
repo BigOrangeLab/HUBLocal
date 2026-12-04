@@ -63,7 +63,7 @@ It takes the same options as `render` (`--db`, `--context`, `--locale`,
 | Option | Meaning |
 |---|---|
 | `--port N` | Port to listen on (default 3000; 0 picks a free one). |
-| `--host HOST` | Address to listen on. The default, `127.0.0.1`, serves this computer only. |
+| `--host HOST` | Address to listen on. The default, `127.0.0.1`, serves this computer only. `0.0.0.0` serves your network too. |
 | `--routes FILE` | JSON of URL paths to templates (see below). |
 | `--no-reload` | Don't reload the browser when files change. |
 | `--no-overlay` | Don't show render warnings in the page. |
@@ -73,14 +73,22 @@ It takes the same options as `render` (`--db`, `--context`, `--locale`,
 1. A route from `--routes`: `{"/": "templates/home.html", "/team": {"template": "templates/team.html", "context": {"department": "Engineering"}}}`. A route's `context` is laid over `--context`.
 2. A template's own path, such as `/templates/about.html`.
 3. `/about` is `templates/about.html`, `about.html`, `about/index.html` or `templates/about/index.html`, whichever exists first. `/` is `templates/home.html`, `templates/index.html`, `home.html` or `index.html`.
+4. Otherwise, a file under `--root` (CSS, JavaScript, images, fonts) is served as it is, so the paths `get_asset_url` gives load.
 
-Other files under `--root` (CSS, JavaScript, images, fonts) are served as
-they are, so the paths `get_asset_url` gives load. HubL source files (`.html`)
+A route matches with or without a trailing slash. HubL source files (`.html`)
 are never served raw. `/__hublocal` lists the templates, with a link that
-renders each one. Paths can't reach outside `--root`.
+renders each one.
 
-**Each request** renders with a fresh environment, and reads `--site` and
-`--context` again, so edits show up on the next load. `request.path` and
+**What it won't serve.** Paths can't reach outside `--root`, through `..` or
+through a symlink. Dotfiles and dot-folders (`.env`, `.git/`), SQLite files,
+and the `--db`, `--site`, `--context`, `--routes` and `--theme-settings` files
+are never served. The server only answers requests addressed to `localhost`
+or an IP address (or the name given to `--host`), so a web page can't reach it
+through DNS rebinding.
+
+**Each request** renders with a fresh environment, and reads `--site`,
+`--context` and `--routes` again, so edits show up on the next load. (A
+`--routes` file that doesn't parse keeps the last good routes, with a warning.) `request.path` and
 `request.query` follow the URL. `--locale`, `--currency`, `--timezone`,
 `--theme-settings` and the locale and theme settings in `--site` are read once
 at start.
@@ -91,7 +99,9 @@ small script added before `</body>`.
 
 **Warnings and errors.** Render warnings are printed to the terminal and
 listed in a box at the bottom of the page, which you can close. A syntax error
-shows an error page, which reloads once you fix the template.
+shows an error page, which reloads once you fix the template. With
+`--strict`, the first warning is an error page too. Stack traces for internal
+errors show only in browsers on this computer.
 
 Not yet: HubDB dynamic pages (#36) and blog listing and post pages (#34).
 

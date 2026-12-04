@@ -77,3 +77,9 @@ test('@hubspot modules: export, img merging, inherited names, ids and tag names 
   assert.deepEqual(render('{% module "d" path="@hubspot/divider" %}').warnings, []);
   assert.match(render('{% module_block module "b" path="@hubspot/raw_html" %}{% end_module_block %}').warnings[0].message, /^module_block "b"/);
 });
+test('@hubspot modules warn about arguments HubLocal ignores', () => {
+  assert.match(render('{% module "c" path="@hubspot/cta" guid="abc" %}').warnings[0].message, /default markup only, so guid is ignored/);
+  assert.match(render('{% module "i" path="@hubspot/image" src="x.png" target="_blank" %}').warnings[0].message, /ignores src, target.*target="_parent"/);
+  assert.deepEqual(render('{% module "i" path="@hubspot/image" img={"src": "a.png"} no_wrapper=True %}').warnings, []);
+  assert.equal(render('{% module "e" path="@hubspot/text" value="V" export_to_template_context=True %}{{ widget_data.e.export_to_template_context is defined }}').output, 'false');
+});

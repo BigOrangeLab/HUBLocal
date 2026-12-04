@@ -178,7 +178,7 @@ export function hubSpotModuleValues(path: string, get: Get, keys: Iterable<strin
   if (!HUBSPOT_MODULES.has(id) && !STATIC_MODULES.has(id) && !HUBSPOT_OTHER_MODULES.has(id) && id !== 'raw_html') return null;
   const out: Record<string, unknown> = { ...(HUBSPOT_DEFAULTS[id] ?? {}) };
   for (const k of keys) {
-    if (k === '__proto__' || k === 'path' || k === 'no_wrapper' || k === 'label') continue;
+    if (k === '__proto__' || k === 'path' || k === 'no_wrapper' || k === 'label' || k === 'export_to_template_context') continue;
     const a = get(k);
     if (a === undefined) continue;
     const v = literalOrText(a);
@@ -196,17 +196,23 @@ const moduleDiv = (name: string, type: string | null, body: string) =>
  * One of HubSpot's default modules, or null for a path it doesn't have.
  * noWrapper drops the module's div but keeps the widget's span, as on a portal.
  */
-export function renderHubSpotModule(ctx: RenderContext, path: string, name: string, get: Get, noWrapper: boolean, line?: number, tag = 'module'): string | null {
+export function renderHubSpotModule(ctx: RenderContext, path: string, name: string, get: Get, noWrapper: boolean, line?: number, tag = 'module', keys: Iterable<string> = []): string | null {
   const id = path.replace(/^@hubspot\//, '').replace(/\/+$/, '');
   const inner = `${name}_`;
   const m = HUBSPOT_MODULES.get(id);
   const st = STATIC_MODULES.get(id);
   let type: string | null;
   let html: string;
+  const given = [...new Set(keys)].filter((k) => !['path', 'no_wrapper', 'label', 'export_to_template_context'].includes(k));
   if (m) {
+    if (m.type === 'linked_image') {
+      const direct = given.filter((k) => ['src', 'alt', 'width', 'height', 'target'].includes(k));
+      if (direct.length) ctx.warn(`${tag} "${name}": @hubspot/${id} ignores ${direct.join(', ')}; HubSpot reads the image from img={"src": ..., "alt": ..., "width": ...}${direct.includes('target') ? ' and always opens links with target="_parent"' : ''}`, line);
+    }
     type = m.type;
     html = (m.lead ?? '') + moduleSpan(inner, m.type, m.body(get, inner));
   } else if (st) {
+    if (given.length) ctx.warn(`${tag} "${name}": HubLocal renders @hubspot/${id} with its default markup only, so ${given.join(', ')} ${given.length === 1 ? 'is' : 'are'} ignored; check this module on HubSpot`, line);
     type = st.type;
     html = st.html(inner);
   } else if (id === 'raw_html') {

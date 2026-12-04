@@ -34,14 +34,14 @@ ends in `_` (`hs_cos_wrapper_x_`). `no_wrapper=True` drops only the `div`.
 | `@hubspot/section_header` | `header`, `subheader`, `heading_level` | "A clear and bold heading" / "A more subdued subheading" |
 | `@hubspot/image`, `@hubspot/linked_image` | `img` (a dict: `src`, `alt`, `width`), `link` | HubSpot's 200x200 placeholder image |
 
-The image modules ignore `src`, `alt` and `width` given directly (use `img`).
+The image modules ignore `src`, `alt` and `width` given directly (use `img`), with a warning.
 `img` is laid over the placeholder image, so `img={"src": "a.png"}` keeps the
 placeholder's alt text and width 200; a width that isn't a number is left
 out, and an `img` that isn't a dict renders no image. Links open with
 `target="_parent"` whatever `target` says.
 
 `@hubspot/divider`, `horizontal_spacer`, `cta`, `simple_menu` and `video`
-render their markup without arguments as a portal does. `@hubspot/raw_html`
+render their markup without arguments as a portal does; HubLocal ignores arguments to them, with a warning. `@hubspot/raw_html`
 renders empty from a template, with a warning. The other default modules a
 portal has (`form`, `menu`, `button`, `icon`, `logo`, `social_sharing`,
 `google_search`, `post_listing`, ...) show a marked placeholder inside the

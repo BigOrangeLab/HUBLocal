@@ -126,10 +126,11 @@ query and applies it in memory, since local CRM data is small and HubSpot's CRM
 search rules (word matching, ignored filters) are easier to follow in code than
 in SQL. SQL is used only to store and load records, with bound parameters.
 
-## Planned pieces
+## Server and planned pieces
 
-- `src/server`: a dev server that maps URLs to templates, serves theme assets,
-  reloads on changes, routes HubDB dynamic pages and shows an error overlay.
+- `src/server` (`hublocal serve`, see [CLI](cli.md#hublocal-serve)) maps URLs
+  to templates, serves theme assets, reloads on changes and shows warnings in
+  the page. Still to come: routing HubDB dynamic pages and blog pages.
 - More providers: blog posts and forms.
 
 See [PLAN.md](../PLAN.md).

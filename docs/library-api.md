@@ -204,6 +204,24 @@ HubSpot doesn't evaluate its arguments).
 output. `standard_header_includes` uses it to fill in assets that modules
 further down the page added.
 
+## Dev server from code
+
+`hublocal serve` is `createDevServer` (see [CLI](cli.md#hublocal-serve) for
+how URLs map to templates):
+
+```ts
+import { createDevServer, SqliteHubDb } from 'hublocal';
+
+const dev = createDevServer({
+  root: './my-theme',
+  routes: { '/': 'templates/home.html' },
+  env: { locale: 'en-US', providers: { hubdb: new SqliteHubDb('hublocal.sqlite', { readOnly: true }) } },
+  context: { site_name: 'Acme' },
+});
+dev.server.listen(3000, '127.0.0.1');
+// dev.notify() reloads open pages; await dev.close() stops watching and closes the server.
+```
+
 ## HubDB from code
 
 ```ts

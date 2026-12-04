@@ -22,6 +22,18 @@ hublocal --help
 
 Without linking: `node /path/to/HubLocal/src/cli/index.ts <command>`.
 
+## Serve
+
+```console
+hublocal serve --root . --site site.json         # http://127.0.0.1:3000/, live reload
+hublocal serve --root . --routes routes.json     # {"/": "templates/home.html", ...}
+```
+
+`/about` renders `templates/about.html` (or `about.html`, `about/index.html`);
+other files under `--root` are served as they are. Warnings show in a box in
+the page and on the terminal. `/__hublocal` lists the templates. See
+docs/cli.md.
+
 ## Render
 
 ```console
@@ -168,7 +180,7 @@ page.
 ## Not supported yet
 
 HubSpot's `@hubspot/...` modules, page-editor values (a
-`dnd_area` renders the template's layout), most HubL globals (`blog_*`, ...), blog data, and a dev server.
+`dnd_area` renders the template's layout), most HubL globals (`blog_*`, ...), blog data, and HubDB dynamic pages in `serve`.
 docs/hubl-coverage.md lists every HubL filter, function and test and which exist.
 Unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.

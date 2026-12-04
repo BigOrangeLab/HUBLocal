@@ -4,6 +4,7 @@
 // hublocal command-line interface.
 //
 //   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+//   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
 //   hublocal hubdb query <table> [query] [--db FILE]
@@ -25,11 +26,13 @@ import { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from '../providers/crm-imp
 import { applyCrmQuery, parseCrmQuery } from '../providers/crm-query.ts';
 import { TemplateError } from '../core/errors.ts';
 import { checkSiteConfig, type SiteConfig } from '../hubl/site.ts';
+import { createDevServer, checkRoutes, type Route } from '../server/index.ts';
 
 const HELP = `hublocal — render HubL templates locally
 
 Usage:
   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+  hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
   hublocal hubdb list [--db FILE]
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE]...
   hublocal hubdb query <table> [query] [--db FILE]
@@ -52,12 +55,22 @@ Options:
   --theme-settings FILE  JSON file of theme settings, laid over the defaults in fields.json
                   for the theme variable (a theme is a folder with theme.json, inside --root)
   --strict        Fail on the first warning
+  --port N        serve: port to listen on (default: 3000)
+  --host HOST     serve: address to listen on (default: 127.0.0.1, this computer only)
+  --routes FILE   serve: JSON of URL paths to templates, such as {"/": "templates/home.html"}
+  --no-reload     serve: don't reload the browser when files change
+  --no-overlay    serve: don't show render warnings in the page
   --replace       Replace tables that already exist when importing
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
   --id ID         Table id to use when the file has none (hs hubdb fetch files don't)
   --all           hubdb pull: every table in the account
   --account NAME  hubdb pull, crm pull: use this HubSpot CLI account ("hs api"), not a token
   --out FILE      crm pull: write a snapshot file (for crm import) instead of the database
+
+serve renders a template for each URL: a route from --routes, else
+templates/<path>.html, <path>.html or <path>/index.html ("/" is home.html or
+index.html). Other files under --root are served as they are, so
+get_asset_url paths load. /__hublocal lists the templates.
 
 hubdb import reads HubSpot API responses, the JSON written by "hs hubdb fetch"
 (which has no table or row ids), or CSV.
@@ -115,6 +128,11 @@ async function main(argv: string[]): Promise<void> {
       type: { type: 'string', multiple: true },
       draft: { type: 'boolean', default: false },
       out: { type: 'string' },
+      port: { type: 'string' },
+      host: { type: 'string' },
+      routes: { type: 'string' },
+      'no-reload': { type: 'boolean', default: false },
+      'no-overlay': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
@@ -127,18 +145,15 @@ async function main(argv: string[]): Promise<void> {
     return new SqliteHubDb(dbPath, { readOnly: true });
   };
 
-  if (cmd === 'render') {
-    if (!sub) fail('render needs a template path');
-    let file = resolve(sub);
-    if (!existsSync(file) && values.root && existsSync(resolve(values.root, sub))) file = resolve(values.root, sub);
-    if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
-    const root = resolve(values.root ?? dirname(file));
+  type Site = SiteConfig & { locale?: string; currency?: string; timeZone?: string; themeSettings?: Record<string, unknown> };
+  const readSite = (): Site => {
+    if (!values.site) return {};
+    try { return checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { fail(`--site ${values.site}: ${(e as Error).message}`); }
+  };
+  /** Environment options from the flags and the site config (flags win). */
+  const envOptions = (site: Site) => {
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
-    let site: SiteConfig & { locale?: string; currency?: string; timeZone?: string; themeSettings?: Record<string, unknown> } = {};
-    if (values.site) {
-      try { site = checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { fail(`--site ${values.site}: ${(e as Error).message}`); }
-    }
     const timeZone = values.timezone ?? site.timeZone;
     if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
     let themeSettings: Record<string, unknown> | undefined = site.themeSettings;
@@ -146,7 +161,50 @@ async function main(argv: string[]): Promise<void> {
       try { themeSettings = JSON.parse(readFileSync(values['theme-settings'], 'utf8')); } catch (e) { fail(`--theme-settings ${values['theme-settings']}: ${(e as Error).message}`); }
       if (typeof themeSettings !== 'object' || themeSettings === null || Array.isArray(themeSettings)) fail(`--theme-settings ${values['theme-settings']} should hold a JSON object, such as {"colors": {"primary": {"color": "#336699"}}}`);
     }
-    const env = createHublEnvironment({ root, strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm } });
+    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm } };
+  };
+
+  if (cmd === 'serve') {
+    const root = resolve(values.root ?? '.');
+    if (!existsSync(root)) fail(`no such folder: ${root}`);
+    const port = values.port === undefined ? 3000 : Number(values.port);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`--port must be a whole number from 0 to 65535, got "${values.port}"`);
+    const host = values.host ?? '127.0.0.1';
+    let routes: Record<string, Route> | undefined;
+    if (values.routes) {
+      try { routes = checkRoutes(JSON.parse(readFileSync(values.routes, 'utf8'))); } catch (e) { fail(`--routes ${values.routes}: ${(e as Error).message}`); }
+    }
+    const { site: _site, ...env } = envOptions(readSite());
+    // The site and context files are read again on every request, so edits apply without a restart.
+    const readJson = (f: string, what: string): Record<string, unknown> => {
+      try { return JSON.parse(readFileSync(f, 'utf8')); } catch (e) { process.stderr.write(`warning: ${what} ${f}: ${(e as Error).message}\n`); return {}; }
+    };
+    const siteNow = (): SiteConfig => {
+      if (!values.site) return {};
+      try { return checkSiteConfig(JSON.parse(readFileSync(values.site, 'utf8'))); } catch (e) { process.stderr.write(`warning: --site ${values.site}: ${(e as Error).message}\n`); return {}; }
+    };
+    const dev = createDevServer({
+      root, routes, env, site: siteNow,
+      context: values.context ? () => readJson(values.context!, '--context') : undefined,
+      reload: !values['no-reload'], overlay: !values['no-overlay'],
+      watchFiles: [values.site, values.context, values.routes, values.db ?? (existsSync(dbPath) ? dbPath : undefined)].filter((f): f is string => !!f).map((f) => resolve(f)),
+    });
+    dev.server.on('error', (e) => fail(`can't listen on ${host}:${port}: ${(e as Error).message}`));
+    dev.server.listen(port, host, () => {
+      const a = dev.server.address();
+      const shown = typeof a === 'object' && a ? `http://${host.includes(':') ? `[${host}]` : host}:${a.port}/` : String(a);
+      process.stdout.write(`hublocal serving ${root} at ${shown} (templates: ${shown}__hublocal)\n`);
+    });
+    return;
+  }
+
+  if (cmd === 'render') {
+    if (!sub) fail('render needs a template path');
+    let file = resolve(sub);
+    if (!existsSync(file) && values.root && existsSync(resolve(values.root, sub))) file = resolve(values.root, sub);
+    if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
+    const root = resolve(values.root ?? dirname(file));
+    const env = createHublEnvironment({ root, ...envOptions(readSite()) });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
     if (name.startsWith('..')) fail(`template must be inside --root (${root})`);

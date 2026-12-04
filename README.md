@@ -56,6 +56,9 @@ hublocal hubdb pull --all --account my-portal
 
 # 2. Render a template from your theme
 hublocal render my-theme/templates/team.html --root my-theme --context vars.json
+
+# 3. Or browse the theme, with live reload
+hublocal serve --root my-theme
 ```
 
 Or use it as a library:
@@ -122,7 +125,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | HubL globals (`today`, `local_dt`, `blog_*`, ...) | 🚧 next |
 | Custom modules (`{% module %}`, `{% module_block %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
-| Dev server with live reload | 🗓 planned |
+| Dev server with live reload (`hublocal serve`) | ✅ |
 | Menus (`menu()`, `{% menu %}`, from `--site`) | ✅ |
 | Blog posts, forms (local stand-ins) | 🗓 planned |
 

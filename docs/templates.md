@@ -239,9 +239,37 @@ contents as ordinary content.
 `fields.json`: see [Modules](modules.md). Its arguments aren't HubL
 expressions, so quote every value.
 
-The other theme tags (`dnd_area`, `require_css`, `require_js` and so on) are on
-the [roadmap](../PLAN.md). Until they land, an unknown tag produces a warning
-and renders nothing, and the rest of the template still renders.
+`dnd_area` and the other `dnd_*` tags are on the [roadmap](../PLAN.md). Until
+they land, an unknown tag produces a warning and renders nothing, and the rest
+of the template still renders.
+
+### Page assets
+
+`require_css`, `require_js` and modules collect CSS and JavaScript for the
+page, and `{{ standard_header_includes }}` and `{{ standard_footer_includes }}`
+print them. The includes are filled in after the whole page has rendered, so
+modules further down the page still reach the head.
+
+| Call | Where it goes |
+|---|---|
+| `require_css(url)` | The head: `<link rel="stylesheet" href="url">`. |
+| `require_css(url, {"async": true})` | The head, as HubSpot's preload link with a `<noscript>` fallback. |
+| `require_js(url)` | The footer: `<script src="url"></script>`. |
+| `require_js(url, "head")`, `require_js(url, {"position": "head", "defer": true, "async": true})` | The head, or the footer, with `defer`/`async` attributes. |
+| `{% require_css %}<style>...</style>{% end_require_css %}` | The head, as written. |
+| `{% require_js position="head" %}<script>...</script>{% end_require_js %}` | The footer (or the head), as written. |
+| a module's `module.css` | The head, in a `<style>` block, once per module. |
+| a module's `module.js` | The footer, wrapped in its own function (`var module_N = (function() { ... })();`), once per module. |
+
+The functions print nothing where they're called. Each URL is added once; a
+second call with the same URL is ignored, options included. The head lists all
+the CSS first, in the order it was added, then the head scripts. A module's
+own CSS and JS come before anything its `module.html` requires.
+
+On HubSpot the includes also hold meta tags, HubSpot's own CSS and tracking
+scripts, which belong to the portal. **HubL**ocal prints only the page's
+assets. HubSpot also serves `module.css` and `module.js` from its CDN on a live
+page; this is how a template preview shows them.
 
 ## Global functions
 
@@ -254,6 +282,7 @@ and renders nothing, and the rest of the template still renders.
 | `cycler(a, b, ...)` | `.next()`, `.current`, `.reset()`. |
 | `joiner(sep=", ")` | Returns a callable that outputs `""` the first time and `sep` after that. |
 | `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column` | See [HubDB](hubdb.md#hubl-functions). |
+| `require_css`, `require_js` | See [Page assets](#page-assets). |
 
 ## Undefined values and errors
 

@@ -10,6 +10,7 @@ import type { Environment, RenderContext, TagCall } from '../core/environment.ts
 import { isTruthy } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
 import { TemplateNotFoundError } from '../core/errors.ts';
+import { addAsset, moduleCss, moduleJs } from './assets.ts';
 
 type Field = {
   name: string;
@@ -372,6 +373,14 @@ function renderModule(call: TagCall): string {
     widgetData[name] = values;
     root.set('widget_data', widgetData);
     return '';
+  }
+  // The module's own CSS and JS go on the page once per module, before
+  // anything module.html requires.
+  const moduleDirName = ast.name.replace(/\/module\.html$/, '');
+  for (const [file, slot] of [['module.css', 'css'], ['module.js', 'footer']] as const) {
+    const r = ctx.env.loader?.resolve(`${moduleDirName}/${file}`);
+    const text = r?.load();
+    if (text?.trim()) addAsset(ctx, slot, slot === 'css' ? moduleCss(text) : moduleJs(text, moduleDirName), `${file}:${moduleDirName}`);
   }
   // HubSpot trims the whitespace around a module's output.
   return wrap('div', ctx.renderAST(ast, ast.name, { module: values, name }).trim());

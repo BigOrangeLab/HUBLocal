@@ -2000,5 +2000,9 @@
  {
   "name": "mq_22",
   "output": "<div id=\"hs_cos_wrapper_q22\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">{\"b\":true,\"c\":\"2\",\"g\":{\"x\":\"gx\",\"y\":5},\"n\":1,\"r\":[],\"r2\":[\"a\",\"b\"],\"r3\":[\"a\"],\"r4\":\"plain\",\"t\":\"dt\",\"type\":\"module\"}|O|2|true</div>"
+ },
+ {
+  "name": "ma_inline",
+  "output": "[][][]<div id=\"hs_cos_wrapper_a1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">[][][]dt</div>"
  }
 ]

@@ -137,9 +137,9 @@ page.
 
 ## Not supported yet
 
-Module CSS/JS, HubSpot's `@hubspot/...` modules, page-editor values, `dnd_area`
-and the other `dnd_*` tags, most HubL globals (`menu`, `blog_*`, `request`,
-`site_settings`, `require_css`), CRM and blog data, and a dev server. Those
+HubSpot's `@hubspot/...` modules, page-editor values, `dnd_area` and the other
+`dnd_*` tags, most HubL globals (`menu`, `blog_*`, `request`, `site_settings`,
+`get_asset_url`), CRM and blog data, and a dev server. Those
 tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.
 

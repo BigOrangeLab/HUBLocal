@@ -164,6 +164,14 @@ env.addTag('callout', {
 `body()` renders the tag's contents in the current scope. Register tags before
 loading templates; `addTag` clears the template cache.
 
+With `rawArgs: true`, the arguments aren't parsed as expressions: the tag gets
+the text after its name as `raw` (`{% module %}` works this way, because
+HubSpot doesn't evaluate its arguments).
+
+`env.addFinisher((output, ctx) => output)` post-processes each page's finished
+output. `standard_header_includes` uses it to fill in assets that modules
+further down the page added.
+
 ## HubDB from code
 
 ```ts

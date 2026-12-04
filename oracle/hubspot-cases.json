@@ -617,5 +617,10 @@
   "name": "mq_22",
   "template": "{% set outer = \"O\" %}{% module \"q22\" path=\"./_fx/hl_mini\" c=\"2\" %}",
   "context": {}
+ },
+ {
+  "name": "ma_inline",
+  "template": "[{{ require_css(\"https://e.com/t.css\") }}][{{ require_js(\"https://e.com/a.js\", \"head\") }}][{% require_js %}<script>var y;</script>{% end_require_js %}]{% module \"a1\" path=\"./_fx/hl_assets\" %}",
+  "context": {}
  }
 ]

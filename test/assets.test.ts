@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// require_css / require_js, module.css / module.js and the include variables.
+// The markup and order follow two HubSpot template previews (recorded while
+// building this; not kept as oracle cases, because the includes also hold
+// HubSpot's portal-specific meta tags and tracking scripts).
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHublEnvironment, MemoryLoader } from '../src/index.ts';
+import { moduleJs } from '../src/hubl/assets.ts';
+
+const files = {
+  'theme/modules/a.module/module.html': '[{{ require_css("https://e.com/m.css") }}][{{ require_js("https://e.com/m.js") }}][{{ require_js("https://e.com/h.js", "head") }}]{{ module.t }}\n',
+  'theme/modules/a.module/fields.json': '[{ "name": "t", "type": "text", "default": "dt" }]',
+  'theme/modules/a.module/module.css': '.a { color: red; }\n',
+  'theme/modules/a.module/module.js': 'console.log("a");\n',
+};
+const env = createHublEnvironment({ loader: new MemoryLoader(files) });
+const out = (tpl: string) => env.fromString(tpl, 'theme/templates/page.html').render({});
+const H = '{{ standard_header_includes }}';
+const F = '{{ standard_footer_includes }}';
+
+describe('require_css and require_js', () => {
+  test('they print nothing where they are called', () => {
+    assert.equal(out('[{{ require_css("https://e.com/t.css") }}][{{ require_js("https://e.com/a.js") }}][{% require_js %}<script></script>{% end_require_js %}]'), '[][][]');
+  });
+  test('the header lists CSS, then head scripts; each URL once, first options winning', () => {
+    const page = out(`<h>${H}</h>{{ require_js("https://e.com/a.js", {"position": "head", "defer": true}) }}{{ require_css("https://e.com/t.css") }}{{ require_css("https://e.com/t.css") }}{% require_css %}<style>.x{}</style>{% end_require_css %}{{ require_css("https://e.com/q.css", {"async": true}) }}{% require_js position="head" %}<script>var h;</script>{% end_require_js %}`);
+    assert.equal(page, '<h><link rel="stylesheet" href="https://e.com/t.css">\n<style>.x{}</style>\n'
+      + '<link class="hs-async-css" rel="preload" href="https://e.com/q.css" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">\n<noscript><link rel="stylesheet" href="https://e.com/q.css"></noscript>\n'
+      + '<script defer src="https://e.com/a.js"></script>\n<script>var h;</script></h>');
+  });
+  test('the footer gets scripts by default', () => {
+    assert.equal(out(`{{ require_js("https://e.com/b.js", {"async": true}) }}{{ require_js("https://e.com/b.js") }}{% require_js %}<script>var y;</script>{% end_require_js %}<f>${F}</f>`),
+      '<f><script async src="https://e.com/b.js"></script>\n<script>var y;</script></f>');
+  });
+  test('with nothing required, the includes are empty', () => {
+    assert.equal(out(`[${H}][${F}]`), '[][]');
+  });
+});
+
+describe('module.css and module.js', () => {
+  test('inlined once per module, before what module.html requires', () => {
+    const page = out(`<h>${H}</h>{{ require_css("https://e.com/t.css") }}{% module "a1" path="../modules/a" %}{% module "a2" path="../modules/a" %}<f>${F}</f>`);
+    const head = page.slice(0, page.indexOf('</h>'));
+    assert.equal(head, '<h><link rel="stylesheet" href="https://e.com/t.css">\n<style>\n.a { color: red; }\n</style>\n<link rel="stylesheet" href="https://e.com/m.css">\n<script src="https://e.com/h.js"></script>');
+    const foot = page.slice(page.indexOf('<f>'));
+    assert.equal(foot, `<f>${moduleJs('console.log("a");\n', 'theme/modules/a.module')}\n<script src="https://e.com/m.js"></script></f>`);
+  });
+  test('module.js is wrapped in a function, as on HubSpot', () => {
+    assert.match(moduleJs('console.log("a");\n', 'x.module'), /^<script>\n {2}var module_\d+ = \(function\(\) \{\n {4}console\.log\("a"\);\n\n {2}\}\)\(\);\n<\/script>$/);
+  });
+});

@@ -3004,5 +3004,129 @@
  {
   "name": "hs_datetimeformat_long_year",
   "output": "[+275760-09-13|]"
+ },
+ {
+  "name": "hs_load_translations_not_locales_folder",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_not_locales_folder_default",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_not_locales_folder_fallback",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_not_locales_no_language",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_missing_folder",
+  "output": "[|false]"
+ },
+ {
+  "name": "hs_load_translations_json_file",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_root_path_not_locales",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_not_locales_attrs",
+  "output": "[|||null]"
+ },
+ {
+  "name": "hs_load_translations_no_default",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_root_path_no_default",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_no_language",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_message",
+  "output": "[Message{message='Bonjour (theme dir)', description='null', placeholders=null}|Message{message='Bonjour (theme dir)', description='null', placeholders=null}|Bonjour (theme dir)|dict]"
+ },
+ {
+  "name": "hs_load_translations_length",
+  "output": "[3|true|Message{message='Bye', description='null', placeholders=null}|]"
+ },
+ {
+  "name": "hs_load_translations_fallback_language",
+  "output": "[Message{message='Hello (theme dir)', description='A greeting', placeholders={name=Placeholder{content='$1', example='null'}}}|Hello (theme dir)]"
+ },
+ {
+  "name": "hs_load_translations_same_default",
+  "output": "[Message{message='Hello (theme dir)', description='A greeting', placeholders={name=Placeholder{content='$1', example='null'}}}|Hello (theme dir)]"
+ },
+ {
+  "name": "hs_load_translations_region_fallback",
+  "output": "[Message{message='Bonjour (theme dir)', description='null', placeholders=null}|Bonjour (theme dir)]"
+ },
+ {
+  "name": "hs_load_translations_upper_case",
+  "output": "[Message{message='Bonjour (theme dir)', description='null', placeholders=null}]"
+ },
+ {
+  "name": "hs_load_translations_missing_path",
+  "output": "[|null]"
+ },
+ {
+  "name": "hs_load_translations_merge",
+  "output": "[Message{message='null', description='no message', placeholders=null};Message{message='Bonjour (theme dir)', description='null', placeholders=null};Message{message='Bye', description='null', placeholders=null};|3]"
+ },
+ {
+  "name": "hs_load_translations_placeholders",
+  "output": "[Message{message='Hello (theme dir)', description='A greeting', placeholders={name=Placeholder{content='$1', example='null'}}}|A greeting|{name=Placeholder{content='$1', example='null'}}|3]"
+ },
+ {
+  "name": "hs_load_translations_no_message",
+  "output": "[Message{message='null', description='no message', placeholders=null}|Bye|unknown]"
+ },
+ {
+  "name": "hs_load_translations_merge_missing_key",
+  "output": "[Message{message='Bye', description='null', placeholders=null}|3]"
+ },
+ {
+  "name": "hs_load_translations_absolute_path",
+  "output": "[Bonjour (theme dir)]"
+ },
+ {
+  "name": "hs_load_translations_bare_path_not_locales",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_parent_path_not_locales",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_absolute_not_locales",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_dot_path_not_locales",
+  "output": "[|null]"
+ },
+ {
+  "name": "hs_load_translations_outside_theme",
+  "output": "[Hello (fx _locales)|]"
+ },
+ {
+  "name": "hs_load_translations_other_folder_name",
+  "output": "[]"
+ },
+ {
+  "name": "hs_load_translations_up_two",
+  "output": "[Hello (fx _locales)]"
+ },
+ {
+  "name": "hs_load_translations_default_missing",
+  "output": "[Hello (theme dir)|]"
  }
 ]

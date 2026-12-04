@@ -13,6 +13,7 @@ const files = {
   'theme/langs/en/messages.json': JSON.stringify({ greeting: { message: 'Nope' } }),
   'theme/_locales/de/messages.json': '{broken',
   'theme/_locales/pt-BR/messages.json': JSON.stringify({ greeting: { message: 'Ola' } }),
+  'theme/_locales/ko/messages.json': JSON.stringify({ g: { message: { a: 1 }, description: ['x'] } }),
   'theme/_locales/zh_TW/messages.json': JSON.stringify({ greeting: { message: 'TW' }, n: { message: 5, placeholders: { a: 'x' } } }),
 };
 const render = (t: string) => {
@@ -60,4 +61,13 @@ test('Java String fields: numbers become text; placeholders must be objects', ()
 });
 test('paths resolve like includes', () => {
   assert.equal(render('{{ load_translations("/theme/_locales", "fr", "en").greeting.message }}|{{ load_translations("theme/_locales", "fr", "en").greeting.message }}').out, 'Bonjour|Bonjour');
+});
+test('a broken default file warns once; non-text fields warn', () => {
+  const r = render(`${L('fr', 'de')}[{{ t }}]`);
+  assert.equal(r.out, '[]');
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /isn't valid JSON/);
+  const k = render(`${L('ko')}{{ t.g }}`);
+  assert.equal(k.out, "Message{message='null', description='null', placeholders=null}");
+  assert.match(k.warnings[0], /message and description that isn't text/);
 });

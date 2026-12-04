@@ -395,9 +395,10 @@ export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format
   if (f === 'short' || f === 'medium') return fixAmPm(text(styleParts(d, loc, { timeZone, dateStyle: f as Style, timeStyle: f as Style })));
   const date = text(styleParts(d, loc, { timeZone, dateStyle: f as Style }));
   let lang = 'en';
-  try { lang = new Intl.Locale(loc).language; } catch { /* keep en */ }
+  let region = '';
+  try { const l = new Intl.Locale(loc); lang = l.language; region = l.region ?? ''; } catch { /* keep en */ }
   if (lang === 'vi') return `${time} ${date}`;
-  return `${date}${LONG_JOINERS.get(lang) ?? mediumGlue(d, loc)}${time}`;
+  return `${date}${LONG_JOINERS.get(`${lang}-${region}`) ?? LONG_JOINERS.get(lang) ?? mediumGlue(d, loc)}${time}`;
 }
 
 // Java 21's separator between the date and the time in its long and full styles, by
@@ -408,6 +409,8 @@ const LONG_JOINERS = new Map<string, string>([
   ...'ar'.split(' ').map((l) => [l, '، '] as const),
   ...'el'.split(' ').map((l) => [l, ' - '] as const),
   ...'fa'.split(' ').map((l) => [l, '، ساعت '] as const),
+  // Regional overrides, looked up before the language.
+  ['pt-PT', ', '],
 ]);
 
 /** The text between the date and the time in the locale's medium date-time format (", " in en-US). */

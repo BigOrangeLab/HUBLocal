@@ -327,6 +327,9 @@ describe('datetimeformat locales (dl_* cases)', () => {
     assert.equal(res.output, '[Thu|Dec|2026-12-03|17:05:09|5][2026 Dec 3 17:05:09]');
     assert.equal(res.warnings.length, 0);
   });
+  test('regional long-style separators (pt-PT differs from pt-BR)', () => {
+    assert.equal(out("{{ t|datetimeformat('long', 'UTC', 'pt-PT') }}", { t }), '3 de dezembro de 2026, 17:05:09 UTC');
+  });
   test('a bare language has Sunday-first weeks, as in Java', () => {
     assert.equal(out("{{ t|datetimeformat('%w %U', 'UTC', 'fr') }}|{{ t|datetimeformat('%w %U', 'UTC', 'fr-FR') }}", { t }), '5 49|4 49');
   });

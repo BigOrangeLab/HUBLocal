@@ -21,7 +21,9 @@ hublocal render templates/about.html --root . --site site.json
   "pageType": "site",
   "content": { "id": 42, "name": "About us", "html_title": "About | Example", "meta_description": "Who we are" },
   "request": { "query": "utm_source=newsletter" },
-  "variables": { "site_settings": { "company_name": "Example Inc." } },
+  "siteSettings": { "companyName": "Example Inc.", "primaryAccentColor": "#0055aa" },
+  "brandSettings": { "primaryColor": { "color": "#0055aa", "opacity": 100 } },
+  "variables": { "my_flag": true },
   "menus": {
     "main": [
       { "label": "Home", "url": "/" },
@@ -49,7 +51,9 @@ the rest as `site` to `createHublEnvironment()`.
 | `content` | Fields laid over `content`. |
 | `request` | Fields laid over `request`. `path` and `query` drive `full_url`, `path_and_query` and `query_dict`. |
 | `pageMeta` | Fields laid over `page_meta`. |
-| `variables` | Any other global variables, such as `site_settings` or `brand_settings`. They replace built-in globals of the same name, functions included. |
+| `siteSettings` | Fields laid over `site_settings` (see [site_settings and brand_settings](#site_settings-and-brand_settings)). |
+| `brandSettings` | Fields laid over `brand_settings`. |
+| `variables` | Any other global variables. They replace built-in globals of the same name, functions included, so `variables.site_settings` replaces the whole `site_settings` object. |
 | `menus` | Navigation menus by name, for `menu()` and `{% menu %}` (see [Menus](#menus)). |
 
 ## What the variables hold
@@ -79,6 +83,47 @@ there are portal data, so only the shapes are checked.
 Not modelled: `content.keys()` lists the fields locally, but on HubSpot it
 prints nothing, because `content` is a Java object there. `type(hub_id)` is
 `long` locally and `int` on HubSpot.
+
+## site_settings and brand_settings
+
+These match a template preview on a new HubSpot portal (cases
+`site_settings_defaults` and `brand_settings_empty`). On HubSpot they are Java
+objects, so:
+
+- `type()` gives `unknown`.
+- A name with an underscore is read in camelCase, as Jinjava does for every
+  Java object: `site_settings.company_name` is `site_settings.companyName`.
+- They have no dict methods: `.keys()` gives nothing, with a warning.
+
+**`site_settings`** (a DomainSettings object):
+
+- It has the 177 fields a new portal's `site_settings|tojson` shows, with that
+  portal's values. For example, `backgroundColor` is `#f2f2f2`, `primaryFont`
+  is `sans-serif`, `custom404` is HubSpot's system 404 template, and
+  `companyName` is `""`.
+- `domain`, `portalId` and `contentLanguage` come from the site's `domain`,
+  `portalId` and `language`.
+- `siteSettings` holds the same fields without `domain`.
+- `siteSettings` in the site config is laid over all of this. Use either
+  spelling for a name; HubSpot also lists some fields under both, such as
+  `custom404` and `custom_404`, and both get the value.
+- It prints as `SiteSettings[id=null, portalId=null]`, as on HubSpot.
+- `jqueryVersion` is `1.7.x` in HubSpot's `|tojson`, but reading
+  `site_settings.jqueryVersion` gives none there. Locally it is none in both.
+
+**`brand_settings`** (the portal's brand kit):
+
+- With no brand kit, as on a new portal, every field is none or an empty list:
+  `primaryColor`, `secondaryColor`, `accentColor1` to `3`, `primaryFont`,
+  `bodyFont`, `fallbackFont`, `primaryLogo`, `logo`, `primaryFavicon`,
+  `favicon`, and the lists `colors`, `fonts`, `logos` and `favicons`.
+- It prints as `BrandSettings{logos=[], ..., primaryColor=Optional.empty, ...}`.
+- `brandSettings` in the site config is laid over it.
+
+What a set brand kit value looks like on HubSpot (a colour, font or logo) and
+how it prints hasn't been checked, because the test portal has no brand kit.
+Give the shape your templates expect, such as
+`{"color": "#0055aa", "opacity": 100}`.
 
 ## Menus
 

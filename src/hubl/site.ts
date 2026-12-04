@@ -16,6 +16,8 @@ import { posix } from 'node:path';
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
+import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
+import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_STRING } from '../core/runtime.ts';
 
 type Values = Record<string, unknown>;
 
@@ -41,6 +43,10 @@ export interface SiteConfig {
   pageMeta?: Values;
   /** Other global variables, such as site_settings or brand_settings. */
   variables?: Values;
+  /** Fields laid over site_settings (a DomainSettings object), such as companyName or primaryAccentColor. */
+  siteSettings?: Values;
+  /** Fields laid over brand_settings (the portal's brand kit), such as primaryColor or logos. */
+  brandSettings?: Values;
   /** Navigation menus by name, for menu() and {% menu %}: a list of items ({label, url, children, ...}), or {id, items}. */
   menus?: Record<string, MenuConfig>;
 }
@@ -51,6 +57,60 @@ const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null &
 function hublObject<T extends Values>(o: T): T {
   Object.defineProperty(o, HUBL_OBJECT, { value: true, enumerable: false });
   return o;
+}
+
+/** Mark an object as a Java bean as well: snake_case names read the camelCase fields, and it has no dict methods. */
+function javaBean<T extends Values>(o: T, type: string, toString: () => string): T {
+  hublObject(o);
+  Object.defineProperty(o, JAVA_BEAN, { value: true, enumerable: false });
+  Object.defineProperty(o, JAVA_TYPE, { value: type, enumerable: false });
+  Object.defineProperty(o, TO_STRING, { value: toString, enumerable: false });
+  return o;
+}
+
+/**
+ * Lay `given` over `base`. Names are read in camelCase (company_name is
+ * companyName), so a given snake_case name sets the camelCase field, and any
+ * snake_case twin HubSpot also lists (custom_404 beside custom404).
+ */
+function layBean(base: Values, given: unknown): Values {
+  const out: Values = { ...base };
+  if (!isObj(given)) return out;
+  for (const [k, v] of Object.entries(given)) {
+    if (k === '__proto__') continue;
+    const camel = beanPropertyName(k);
+    out[camel] = v;
+    for (const twin of Object.keys(base)) if (twin !== camel && beanPropertyName(twin) === camel) out[twin] = v;
+  }
+  return out;
+}
+
+/** site_settings: HubSpot's defaults for a new portal, the site's domain, portal id and language, then the given fields. */
+export function siteSettingsFor(site: SiteConfig, language: string): Values {
+  const domain = site.domain ?? 'localhost';
+  const base: Values = { ...SITE_SETTINGS_DEFAULTS, domain, portalId: site.portalId ?? 0, contentLanguage: language, bodyOverrideByDomain: {} };
+  const out = layBean(base, site.siteSettings);
+  // siteSettings is the portal-wide part: the same fields without the domain.
+  const { domain: _d, siteSettings: _s, ...portalWide } = out;
+  out.siteSettings = javaBean(portalWide, 'SiteSettings', () => 'SiteSettings[id=null, portalId=null]');
+  // It prints like this on HubSpot, whatever its fields hold.
+  return javaBean(out, 'DomainSettings', () => 'SiteSettings[id=null, portalId=null]');
+}
+
+const BRAND_DEFAULTS: Values = {
+  accentColor1: null, accentColor2: null, accentColor3: null, bodyFont: null, colors: [], fallbackFont: null,
+  favicon: null, favicons: [], fonts: [], logo: null, logos: [], primaryColor: null, primaryFavicon: null,
+  primaryFont: null, primaryLogo: null, secondaryColor: null,
+};
+
+/** brand_settings: an empty brand kit (as on a new portal), with the given fields laid over it. */
+export function brandSettingsFor(site: SiteConfig): Values {
+  const out = layBean(BRAND_DEFAULTS, site.brandSettings);
+  // Checked only for an empty brand kit; a set value is shown as Optional[value] here, which is a guess.
+  const opt = (v: unknown) => (v === null || v === undefined ? 'Optional.empty' : `Optional[${repr(v)}]`);
+  const list = (v: unknown) => (Array.isArray(v) ? repr(v) : '[]');
+  return javaBean(out, 'BrandSettings', () =>
+    `BrandSettings{logos=${list(out.logos)}, favicons=${list(out.favicons)}, colors=${list(out.colors)}, fonts=${list(out.fonts)}, primaryColor=${opt(out.primaryColor)}, secondaryColor=${opt(out.secondaryColor)}, accentColor1=${opt(out.accentColor1)}, accentColor2=${opt(out.accentColor2)}, primaryLogo=${opt(out.primaryLogo)}, primaryFavicon=${opt(out.primaryFavicon)}}`);
 }
 
 /** The slug for a page template: its file name without the extension ("templates/about.html" is "about"). */
@@ -176,7 +236,10 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
   env.addGlobal('hub_id', portal);
   env.addGlobal('portal_id', portal);
   // The domain's content language, lowercased ("sr-me"), else the locale's.
-  env.addGlobal('html_lang', (site.language ?? opts.locale ?? 'en-US').replace(/_/g, '-').toLowerCase());
+  const lang = (site.language ?? opts.locale ?? 'en-US').replace(/_/g, '-').toLowerCase();
+  env.addGlobal('html_lang', lang);
+  env.addGlobal('site_settings', siteSettingsFor(site, lang));
+  env.addGlobal('brand_settings', brandSettingsFor(site));
   env.addGlobal('html_lang_dir', site.languageDirection ?? null);
   // Locally, a page is never being edited or previewed in HubSpot.
   for (const name of ['is_listing_view', 'is_in_editor', 'is_in_previewer', 'is_in_template_previewer', 'is_in_module_previewer', 'is_in_global_content_editor', 'is_in_theme_editor']) {
@@ -190,13 +253,13 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
 /** Read a site config: an object, with the documented field types. Problems are thrown as messages. */
 export function checkSiteConfig(v: unknown): SiteConfig {
   if (!isObj(v)) throw new Error('should hold a JSON object, such as {"portalId": 123, "domain": "www.example.com"}');
-  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus'];
+  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings'];
   for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
   if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
   for (const k of ['domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
     if (v[k] !== undefined && typeof v[k] !== 'string') throw new Error(`"${k}" should be text`);
   }
-  for (const k of ['content', 'request', 'pageMeta', 'variables', 'themeSettings']) {
+  for (const k of ['content', 'request', 'pageMeta', 'variables', 'themeSettings', 'siteSettings', 'brandSettings']) {
     if (v[k] !== undefined && !isObj(v[k])) throw new Error(`"${k}" should be an object`);
   }
   if (v.menus !== undefined) checkMenus(v.menus);

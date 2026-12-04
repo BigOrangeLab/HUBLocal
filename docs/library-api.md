@@ -168,6 +168,10 @@ Object.defineProperty(node, TO_STRING, { value: () => `PageTreeNode{label=${node
 Object.defineProperty(node, JAVA_TYPE, { value: 'PageTreeNode' });   // |pprint: (PageTreeNode: PageTreeNode{label=Home})
 ```
 
+Mark it with `JAVA_BEAN` (`value: true`) to read it as Jinjava reads a Java
+bean: `node.page_title` reads `pageTitle`, and dict methods such as `keys()`
+don't exist.
+
 ### Tags
 
 HubL-style tags (`{% name arg1 key=value %}`, optionally with a body closed by

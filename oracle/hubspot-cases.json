@@ -1271,5 +1271,15 @@
   "name": "menus",
   "template": "{% set m = menu('default') %}[{{ m }}]\n[{{ m.children }}]\n[{{ m.children[0].children }}]\n[{{ m|pprint }}]\n[{{ m.label }}|{{ m.url }}|{{ m.level }}|{{ type(m) }}|{{ type(m.children) }}|{{ m.isPublished }}|{{ m.children[0].contentType is none }}|{{ m.children[0].url is none }}]\n[{{ menu('Default').children|length }}|{{ menu(0).children|length }}|{{ menu('').children|length }}]\n[{{ menu('nosuch') }}]\n[{{ m.children[0]|tojson }}]\n[{{ m.children|map(attribute='label')|join(',') }}]\n{% set a %}{% menu \"a1\" %}{% endset %}{{ a|regex_replace('data-menu-id=\"[0-9]+\"','data-menu-id=\"N\"')|regex_replace('_menu_[0-9]+\"','_menu_N\"') }}\n{% set b %}{% menu \"b1\" site_map_name='nosuch' %}{% endset %}{{ b }}\n{% set c %}{% menu \"c1\" site_map_name='default', max_levels=1, flyouts=false, flow='vertical' %}{% endset %}{{ c|regex_replace('data-menu-id=\"[0-9]+\"','data-menu-id=\"N\"')|regex_replace('_menu_[0-9]+\"','_menu_N\"') }}\n{% set d %}{% menu site_map_name='default' %}{% endset %}{{ d|regex_replace('data-menu-id=\"[0-9]+\"','data-menu-id=\"N\"')|regex_replace('_menu_[0-9]+\"','_menu_N\"') }}\n{% set e %}{% menu \"e1\" site_map_name='default', flow='weird', flyouts='true' %}{% endset %}{{ e|regex_replace('data-menu-id=\"[0-9]+\"','data-menu-id=\"N\"')|regex_replace('_menu_[0-9]+\"','_menu_N\"') }}\n{% set f %}{% menu \"f1\" site_map_name='default', flyouts='false' %}{% endset %}{{ f|regex_replace('data-menu-id=\"[0-9]+\"','data-menu-id=\"N\"')|regex_replace('_menu_[0-9]+\"','_menu_N\"') }}",
   "context": {}
+ },
+ {
+  "name": "brand_settings_empty",
+  "template": "[{{ type(brand_settings) }}]\n[{{ brand_settings }}]\n[{{ brand_settings|tojson }}]\n[{{ brand_settings.primaryColor }}|{{ brand_settings.primary_color }}|{{ type(brand_settings.colors) }}|{{ brand_settings.colors|length }}|{{ type(brand_settings.logo) }}|{{ type(brand_settings.primaryLogo) }}|{{ type(brand_settings.fonts) }}]",
+  "context": {}
+ },
+ {
+  "name": "site_settings_defaults",
+  "template": "[{{ type(site_settings) }}|{{ site_settings|string }}|[{{ site_settings.company_name }}]|[{{ site_settings.companyName }}]|{{ site_settings.background_color }}|{{ site_settings.backgroundColor }}|{{ site_settings.custom_404 }}|{{ site_settings.custom404 }}|{{ site_settings.primaryFont }}|{{ site_settings.primary_font_size }}|{{ site_settings.jqueryVersion }}|{{ site_settings.emailBodyWidth }}|{{ site_settings.contentLanguage }}|{{ type(site_settings.siteSettings) }}|[{{ site_settings.siteSettings.domain }}]|{{ site_settings.siteSettings.primaryFont }}|{{ site_settings['company_zip'] is string }}|{{ site_settings.robotsTxt|replace('\\n','/') }}]",
+  "context": {}
  }
 ]

@@ -53,6 +53,7 @@ behave differently there.
 | `{{ 'x' and 'y' }}` | `y` | `true`: `and` returns a boolean |
 | `{{ none or 'fb' }}` | `fb` | `fb`: `or` returns an operand |
 | `{% set x = none %}{{ x is defined }}` | `True` | `false`: a null value counts as undefined |
+| `{{ missing is none }}` | `False` | `true`: a missing variable or key is null |
 | `{{ '1' + 1 }}` | error | `11` |
 | `{{ 'ab' * 3 }}` | `ababab` | error (renders nothing) |
 | `{{ 1 < 2 < 3 }}` | `True` | syntax error (renders nothing) |
@@ -224,7 +225,14 @@ This applies to any template involved, including one pulled in with
 | `escapejs` | `"` and `\` get backslashes. Control characters, non-ASCII, and `< > & '` become `\uXXXX`. |
 | `escape_js` | Not the same as `escapejs`. `' " &` and control characters become `\xNN`; `\` `/` `-` get backslashes (so `</script>` and `<!--` can't close a script); `\n \r \t \b \f` are named; U+2028 and U+2029 become `\uXXXX`. Everything else, `< >` and non-ASCII included, is left alone. |
 | `escapejson` | JSON escaping, plus `\/` and `\uXXXX` for non-ASCII. `< > & '` are left alone. |
+| `tojson` | Dict keys come out in alphabetical order, at every level. That's HubSpot; open-source Jinjava keeps insertion order. |
 | `xmlattr` | Attributes are joined with newlines. Inside a complete element such as `<div{{ attrs\|xmlattr }}></div>`, HubSpot rewrites the page's HTML and shows spaces instead. **HubL**ocal doesn't rewrite the page. |
+
+### Modules
+
+`{% module %}` arguments aren't expressions: `heading=title` is the text
+`title`, `heading="{{ title }}"` is the variable, and an unquoted value runs on
+into the next argument. See [modules.md](modules.md#tag-arguments).
 
 ### HubDB values
 

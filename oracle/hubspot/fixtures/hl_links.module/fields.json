@@ -1,0 +1,14 @@
+[
+ { "name": "l1", "label": "L1", "type": "link", "default": { "url": { "type": "EXTERNAL", "href": "example.com" }, "open_in_new_tab": false, "no_follow": false } },
+ { "name": "l2", "label": "L2", "type": "link", "default": { "url": { "type": "EXTERNAL", "href": "https://x.org" }, "open_in_new_tab": true, "no_follow": true } },
+ { "name": "l3", "label": "L3", "type": "link", "default": { "url": { "type": "EXTERNAL", "href": "/p" }, "no_follow": true, "sponsored": true, "user_generated_content": true } },
+ { "name": "u1", "label": "U1", "type": "url", "default": { "type": "EXTERNAL", "href": "www.example.com" } },
+ { "name": "c1", "label": "C1", "type": "color", "default": { "color": "#00f" } },
+ { "name": "c2", "label": "C2", "type": "color", "default": { "color": "#ABCDEF", "opacity": 0 } },
+ { "name": "g1", "label": "G1", "type": "group", "children": [
+   { "name": "a", "label": "A", "type": "text", "default": "ga" },
+   { "name": "b", "label": "B", "type": "boolean", "default": false }
+ ] },
+ { "name": "img", "label": "Img", "type": "image", "default": { "src": "x.png" } },
+ { "name": "nn", "label": "NN", "type": "number" }
+]

@@ -7,6 +7,7 @@ import { Environment, type EnvironmentOptions } from '../core/environment.ts';
 import { FileSystemLoader } from '../core/loader.ts';
 import type { Providers } from '../providers/types.ts';
 import { registerHubDb } from './hubdb.ts';
+import { registerModules } from './modules.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -28,6 +29,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
     },
   });
   registerHubDb(env, opts.providers?.hubdb);
+  registerModules(env);
   return env;
 }
 
@@ -41,4 +43,4 @@ function javaLocale(tag: string): string {
   }
 }
 
-export { registerHubDb };
+export { registerHubDb, registerModules };

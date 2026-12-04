@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Custom modules: {% module "name" path="../modules/hero" heading="Hi" %}.
+// The module's folder (hero.module/) holds module.html, rendered with `module`
+// set to the field values: the defaults from fields.json, with the tag's
+// arguments laid over them. The behaviour here was worked out against a real
+// portal (the md_*, mp_* and mq_* cases in oracle/hubspot-cases.json).
+
+import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
+import { isTruthy } from '../core/runtime.ts';
+import { joinTemplatePath } from '../core/loader.ts';
+
+type Field = {
+  name: string;
+  type: string;
+  default?: unknown;
+  children?: Field[];
+  occurrence?: { default?: number | null } | null;
+};
+type Values = Record<string, unknown>;
+
+const WRAPPER_ATTRS = 'class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module"';
+const NOT_FOUND = '<!-- custom widget definition not found (portalId: null, path: null, moduleId: null) -->';
+
+const isPlainObject = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+
+/** The tag's arguments: the module's name, then key/value pairs. */
+export interface ModuleArgs {
+  name: string | null;
+  params: Array<[string, string]>;
+}
+
+/**
+ * Split a module tag's arguments the way HubSpot does. They aren't HubL
+ * expressions. The text is cut into pieces that each end with a closing quote
+ * or bracket (or the end of the tag); in each piece, the key is everything
+ * before the last "=" and the value everything after it. So an unquoted value
+ * runs on into the next argument: in `count=7 show=False title="x"` the key is
+ * "count=7 show=False title" and none of the three is set.
+ */
+export function splitModuleArgs(raw: string): ModuleArgs {
+  let i = 0;
+  while (i < raw.length && /\s/.test(raw[i])) i++;
+  let name: string | null = null;
+  if (raw[i] === '"' || raw[i] === "'") {
+    const end = closeQuote(raw, i);
+    name = unescape(raw.slice(i + 1, end));
+    i = end + 1;
+  }
+  const params: Array<[string, string]> = [];
+  while (i < raw.length) {
+    let depth = 0;
+    let lastEq = -1;
+    let j = i;
+    for (; j < raw.length; j++) {
+      const c = raw[j];
+      if (c === '"' || c === "'") {
+        j = closeQuote(raw, j);
+        if (depth === 0) { j++; break; }
+      } else if (c === '[' || c === '{') depth++;
+      else if ((c === ']' || c === '}') && depth > 0) {
+        if (--depth === 0) { j++; break; }
+      } else if (c === '=' && depth === 0) lastEq = j;
+    }
+    if (lastEq !== -1) params.push([raw.slice(i, lastEq).trim(), raw.slice(lastEq + 1, j).trim()]);
+    i = j;
+  }
+  return { name, params };
+}
+
+/** The index of the quote that closes the string opening at `start` (or the end of the text). */
+function closeQuote(s: string, start: number): number {
+  const q = s[start];
+  for (let k = start + 1; k < s.length; k++) {
+    if (s[k] === '\\') k++;
+    else if (s[k] === q) return k;
+  }
+  return s.length;
+}
+
+const unescape = (s: string) => s.replace(/\\(.)/g, '$1');
+
+/**
+ * Parse a literal leniently, as HubSpot reads argument values: JSON with
+ * single-quoted strings and bare keys allowed, and True/False. Returns
+ * undefined if `s` isn't a literal.
+ */
+export function parseLiteral(s: string): unknown {
+  let i = 0;
+  const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+  const fail = (): never => { throw new SyntaxError('not a literal'); };
+  const value = (): unknown => {
+    ws();
+    const c = s[i];
+    if (c === '{') {
+      i++;
+      const o: Values = {};
+      ws();
+      if (s[i] === '}') { i++; return o; }
+      for (;;) {
+        ws();
+        let key: string;
+        if (s[i] === '"' || s[i] === "'") key = String(value());
+        else {
+          const m = /^[A-Za-z_$][\w$]*/.exec(s.slice(i)) ?? fail();
+          key = m[0];
+          i += key.length;
+        }
+        ws();
+        if (s[i++] !== ':') fail();
+        o[key] = value();
+        ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i++] === '}') return o;
+        fail();
+      }
+    }
+    if (c === '[') {
+      i++;
+      const a: unknown[] = [];
+      ws();
+      if (s[i] === ']') { i++; return a; }
+      for (;;) {
+        a.push(value());
+        ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i++] === ']') return a;
+        fail();
+      }
+    }
+    if (c === '"' || c === "'") {
+      const end = closeQuote(s, i);
+      if (end >= s.length) fail();
+      const str = unescape(s.slice(i + 1, end));
+      i = end + 1;
+      return str;
+    }
+    const m = /^(?:-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|true|false|True|False|null|none|None)(?![\w$])/.exec(s.slice(i)) ?? fail();
+    i += m[0].length;
+    const w = m[0].toLowerCase();
+    if (w === 'true') return true;
+    if (w === 'false') return false;
+    if (w === 'null' || w === 'none') return null;
+    return Number(m[0]);
+  };
+  try {
+    const v = value();
+    ws();
+    return i === s.length ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Render any HubL in a value's strings ("{{ var }}"), then read it as a literal if it is one. */
+function argValue(raw: string, ctx: RenderContext): unknown {
+  const render = (s: string) => (/\{[{%]/.test(s) ? ctx.renderString(s, ctx.template) : s);
+  const deep = (v: unknown): unknown => {
+    if (typeof v === 'string') return render(v);
+    if (Array.isArray(v)) return v.map(deep);
+    if (isPlainObject(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)]));
+    return v;
+  };
+  if (raw.startsWith('{') || raw.startsWith('[')) {
+    const lit = parseLiteral(raw);
+    if (lit !== undefined) return deep(lit);
+  }
+  // Quotes are dropped wherever they appear: heading ~ "!" is the text `heading ~ !`.
+  let text = '';
+  for (let k = 0; k < raw.length; k++) {
+    if (raw[k] === '"' || raw[k] === "'") {
+      const end = closeQuote(raw, k);
+      text += unescape(raw.slice(k + 1, end));
+      k = end;
+    } else text += raw[k];
+  }
+  text = render(text);
+  const lit = parseLiteral(text);
+  return lit === undefined ? text : lit;
+}
+
+// ---------------------------------------------------------------------------
+// Field values
+
+/** "#f00" or "#ff0000" as [r, g, b], or null. */
+function rgb(hex: string): [number, number, number] | null {
+  let h = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
+  if (!h) return null;
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  return [0, 2, 4].map((k) => parseInt(h!.slice(k, k + 2), 16)) as [number, number, number];
+}
+
+/** HubSpot adds css, hex, rgb and rgba to a color value. */
+function colorValue(v: Values): Values {
+  const color = typeof v.color === 'string' ? v.color : '';
+  // With no opacity, HubSpot shows null and treats the color as opaque.
+  const opacity = typeof v.opacity === 'number' ? v.opacity : 100;
+  const c = rgb(color);
+  if (!c) return v;
+  const [r, g, b] = c;
+  return {
+    opacity: null,
+    ...v,
+    css: opacity === 100 ? color : `rgba(${r}, ${g}, ${b}, ${opacity}%)`,
+    hex: color,
+    rgb: `rgb(${r}, ${g}, ${b})`,
+    rgba: `rgba(${r}, ${g}, ${b}, ${opacity / 100})`,
+  };
+}
+
+function urlValue(v: Values): Values {
+  return { content_id: null, type: 'EXTERNAL', ...v, href_with_scheme: v.href ?? '' };
+}
+
+/** HubSpot adds rel, sponsored and user_generated_content to a link value. */
+function linkValue(v: Values): Values {
+  const out: Values = { no_follow: false, open_in_new_tab: false, sponsored: false, user_generated_content: false, ...v };
+  out.url = urlValue(isPlainObject(v.url) ? v.url : {});
+  const rel = [out.no_follow && 'nofollow', out.open_in_new_tab && 'noopener', out.sponsored && 'sponsored', out.user_generated_content && 'ugc'].filter(Boolean);
+  out.rel = rel.join(' ');
+  return out;
+}
+
+function normalize(f: Field, v: unknown): unknown {
+  if (!isPlainObject(v)) return v;
+  switch (f.type) {
+    case 'color': return colorValue(v);
+    case 'link': return linkValue(v);
+    case 'url': return urlValue(v);
+    default: return v;
+  }
+}
+
+function merge(base: unknown, over: unknown): unknown {
+  if (!isPlainObject(base) || !isPlainObject(over)) return structuredClone(over);
+  const out: Values = { ...base };
+  for (const [k, v] of Object.entries(over)) out[k] = merge(base[k], v);
+  return out;
+}
+
+/** One value of a field (one item, for a repeater). */
+function itemDefault(f: Field, dflt: unknown): unknown {
+  if (f.type === 'group') {
+    const base = defaults(f.children ?? []);
+    return isPlainObject(dflt) ? merge(base, dflt) : base;
+  }
+  return normalize(f, dflt === undefined ? undefined : structuredClone(dflt));
+}
+
+function fieldDefault(f: Field): unknown {
+  if (f.occurrence) {
+    // A repeater with no default count starts empty, whatever its default says.
+    if (f.occurrence.default == null || !Array.isArray(f.default)) return [];
+    return f.default.map((d) => itemDefault(f, d));
+  }
+  return itemDefault(f, f.default);
+}
+
+/** The default values of a list of fields. A field with no default is left out. */
+export function defaults(fields: Field[]): Values {
+  const out: Values = {};
+  for (const f of fields) {
+    if (!f || typeof f.name !== 'string') continue;
+    const v = fieldDefault(f);
+    if (v !== undefined) out[f.name] = v;
+  }
+  return out;
+}
+
+/** Lay a tag argument over a field's value. */
+function override(f: Field, current: unknown, v: unknown): unknown {
+  if (f.occurrence) return Array.isArray(v) ? v.map((x) => (f.type === 'group' ? itemDefault(f, x) : normalize(f, x))) : v;
+  if (f.type === 'boolean') return isTruthy(v);
+  // A text field keeps a dict or list as compact JSON text.
+  if ((f.type === 'text' || f.type === 'richtext') && typeof v === 'object' && v !== null) return JSON.stringify(v);
+  if (isPlainObject(current) && isPlainObject(v)) return normalize(f, merge(current, v));
+  return normalize(f, v);
+}
+
+// ---------------------------------------------------------------------------
+// The tag
+
+/** The folder of a module path, as a path the loader understands. */
+function moduleDir(path: string): string {
+  let p = path.replace(/\/+$/, '');
+  if (!p.endsWith('.module')) p += '.module';
+  // A bare path is relative to the template, unlike an include's.
+  return p.startsWith('/') || p.startsWith('./') || p.startsWith('../') ? p : './' + p;
+}
+
+function readJson(ctx: RenderContext, name: string): unknown {
+  const r = ctx.env.loader?.resolve(name, ctx.template);
+  if (!r) return undefined;
+  try {
+    return JSON.parse(r.load());
+  } catch (e) {
+    ctx.warn(`${r.name} isn't valid JSON: ${(e as Error).message}`);
+    return undefined;
+  }
+}
+
+function renderModule(call: TagCall): string {
+  const { ctx } = call;
+  const { name, params } = splitModuleArgs(call.raw ?? '');
+  const args = new Map<string, string>();
+  for (const [k, v] of params) {
+    if (/[\s=]/.test(k)) {
+      ctx.warn(`module${name ? ` "${name}"` : ''}: "${k}" isn't one argument. On HubSpot an unquoted value runs on into the next argument, so none of these are set; quote each value (count="7" show="false")`);
+      continue;
+    }
+    args.set(k, v);
+  }
+  const flag = (k: string) => args.has(k) && isTruthy(argValue(args.get(k)!, ctx));
+  const noWrapper = flag('no_wrapper');
+  const wrap = (tag: 'div' | 'span', body: string) => (noWrapper ? body : `<${tag} id="hs_cos_wrapper_${name ?? ''}" ${WRAPPER_ATTRS}>${body}</${tag}>`);
+
+  if (!name) {
+    ctx.warn('module: the tag needs a name first, as in {% module "hero" path="../modules/hero" %}; HubSpot renders an error comment instead');
+    return wrap('span', '<!-- error rendering module tag: no name provided -->');
+  }
+  const path = args.has('path') ? String(argValue(args.get('path')!, ctx)) : '';
+  if (path.startsWith('@hubspot/')) {
+    ctx.warn(`module "${name}": HubSpot's default modules (${path}) aren't available locally, so it renders as a missing module`);
+    return wrap('span', NOT_FOUND);
+  }
+  const dir = moduleDir(path);
+  let ast;
+  try {
+    ast = path ? ctx.env.loadAST(`${dir}/module.html`, ctx.template) : null;
+  } catch {
+    ast = null;
+  }
+  if (!ast) {
+    const where = joinTemplatePath(`${dir}/module.html`, ctx.template)[0];
+    ctx.warn(`module "${name}": no module at "${path}" (looked for ${where}). Absolute paths start with "/"; others are relative to this template`);
+    return wrap('span', NOT_FOUND);
+  }
+
+  const fieldsJson = readJson(ctx, `${dir}/fields.json`);
+  const fields: Field[] = Array.isArray(fieldsJson) ? fieldsJson : [];
+  const values = defaults(fields);
+  for (const f of fields) {
+    if (f && args.has(f.name)) values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
+  }
+  values.type = 'module';
+
+  if (flag('export_to_template_context')) {
+    // Not rendered: its values go to widget_data.<name> for the template to use.
+    let root = ctx.scope;
+    while (root.parent) root = root.parent;
+    const found = root.lookup('widget_data');
+    const widgetData = isPlainObject(found.value) ? found.value : {};
+    widgetData[name] = values;
+    root.set('widget_data', widgetData);
+    return '';
+  }
+  // HubSpot trims the whitespace around a module's output.
+  return wrap('div', ctx.renderAST(ast, ast.name, { module: values, name }).trim());
+}
+
+export function registerModules(env: Environment): void {
+  env.addTag('module', { hasBody: false, rawArgs: true, render: renderModule });
+}

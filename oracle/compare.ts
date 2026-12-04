@@ -43,7 +43,7 @@ if (against === 'hubspot') {
   const files: Record<string, string> = {};
   const fx = join(hs, 'fixtures');
   for (const f of readdirSync(fx, { recursive: true, encoding: 'utf8' })) {
-    if (f.endsWith('.html')) files[`${folder}/_fx/${relative(fx, join(fx, f))}`] = readFileSync(join(fx, f), 'utf8');
+    if (/\.(html|json)$/.test(f)) files[`${folder}/_fx/${relative(fx, join(fx, f))}`] = readFileSync(join(fx, f), 'utf8');
   }
   const hubdb = new SqliteHubDb(':memory:');
   const hubdbDir = join(hs, 'hubdb');

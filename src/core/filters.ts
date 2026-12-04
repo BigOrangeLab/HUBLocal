@@ -572,12 +572,20 @@ function setOp(a: unknown, b: unknown, op: 'union' | 'intersect' | 'difference' 
   }
 }
 
+/** A copy of a dict with its keys in alphabetical order. */
+const sortedDict = (o: Record<string, unknown>) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+
 function toJson(v: unknown): string {
   return JSON.stringify(v, (_k, x) => {
     if (x instanceof Undefined) return null;
     if (x instanceof SafeString) return x.value;
-    if (x instanceof Map) return Object.fromEntries(x);
+    // HubSpot writes dict keys in alphabetical order (open-source Jinjava keeps insertion order).
+    if (x instanceof Map) return sortedDict(Object.fromEntries(x));
     if (typeof x === 'function') return undefined;
+    if (typeof x === 'object' && x !== null && !Array.isArray(x)) {
+      const proto = Object.getPrototypeOf(x);
+      if (proto === Object.prototype || proto === null) return sortedDict(x);
+    }
     return x;
   }) ?? 'null';
 }

@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// {% module %}: field defaults, tag arguments, wrappers and paths. The
+// expected outputs follow the md_*, mp_*, mq_* and mr_* HubSpot cases.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHublEnvironment, MemoryLoader } from '../src/index.ts';
+import { splitModuleArgs, parseLiteral } from '../src/hubl/modules.ts';
+
+const fields = [
+  { name: 't', label: 'T', type: 'text', default: 'dt' },
+  { name: 'n', label: 'N', type: 'number', default: 1 },
+  { name: 'b', label: 'B', type: 'boolean', default: true },
+  { name: 'r', label: 'R', type: 'text', occurrence: { min: 0, max: 5 }, default: ['r1'] },
+  { name: 'r2', label: 'R2', type: 'text', occurrence: { min: 0, max: 5, default: 1 }, default: ['a', 'b'] },
+  { name: 'g', label: 'G', type: 'group', children: [
+    { name: 'x', label: 'X', type: 'text', default: 'gx' },
+    { name: 'y', label: 'Y', type: 'number', default: 5 },
+  ] },
+  { name: 'tint', label: 'Tint', type: 'color', default: { color: '#ff0000', opacity: 50 } },
+  { name: 'cta', label: 'CTA', type: 'link', default: { url: { type: 'EXTERNAL', href: '/a' }, open_in_new_tab: true, no_follow: false } },
+  { name: 'empty', label: 'Empty', type: 'text' },
+];
+
+const files = {
+  'theme/modules/card.module/module.html': '  {{ module|tojson }}\n\n',
+  'theme/modules/card.module/fields.json': JSON.stringify(fields),
+  'theme/modules/name.module/module.html': '{{ name }}|{{ outer }}|{{ module.empty is none }}',
+  'theme/modules/name.module/fields.json': JSON.stringify(fields),
+};
+const env = createHublEnvironment({ loader: new MemoryLoader(files) });
+const r = (tpl: string, ctx: Record<string, unknown> = {}) => env.fromString(tpl, 'theme/templates/page.html').renderWithDetails(ctx);
+const out = (tpl: string, ctx: Record<string, unknown> = {}) => r(tpl, ctx).output;
+// no_wrapper is quoted and comes first, so an unquoted value after it can't swallow it.
+const values = (args = '') => JSON.parse(out(`{% module "m" path="../modules/card" no_wrapper="true" ${args} %}`)) as Record<string, any>;
+
+describe('module defaults from fields.json', () => {
+  test('field values, with the extra keys HubSpot adds', () => {
+    const v = values();
+    assert.equal(v.t, 'dt');
+    assert.equal(v.type, 'module');
+    assert.deepEqual(v.g, { x: 'gx', y: 5 });
+    assert.deepEqual(v.r, []); // a repeater with no default count starts empty
+    assert.deepEqual(v.r2, ['a', 'b']);
+    assert.deepEqual(v.tint, { color: '#ff0000', css: 'rgba(255, 0, 0, 50%)', hex: '#ff0000', opacity: 50, rgb: 'rgb(255, 0, 0)', rgba: 'rgba(255, 0, 0, 0.5)' });
+    assert.equal(v.cta.rel, 'noopener');
+    assert.deepEqual(v.cta.url, { content_id: null, href: '/a', href_with_scheme: '/a', type: 'EXTERNAL' });
+    assert.equal('empty' in v, false);
+  });
+  test('the output is trimmed and keys are sorted', () => {
+    assert.match(out('{% module "m" path="../modules/card" no_wrapper=True %}'), /^\{"b":true,"cta":/);
+  });
+  test('module.html sees name, the template\'s variables, and missing fields as none', () => {
+    assert.equal(out('{% set outer = "O" %}{% module "hero" path="../modules/name" no_wrapper=True %}'), 'hero|O|true');
+  });
+});
+
+describe('module tag arguments', () => {
+  test('values are text, read as literals by field type', () => {
+    const v = values('n="7"');
+    assert.equal(v.n, 7);
+    assert.equal(values('b=0').b, false);
+    assert.equal(values('b="false"').b, false);
+    assert.equal(values('t=h').t, 'h'); // not a variable
+    assert.equal(values('t=\'{"a": 1}\'').t, '{"a":1}');
+    assert.deepEqual(values('r=[\'p\', "q"]').r, ['p', 'q']);
+  });
+  test('HubL inside a value is rendered', () => {
+    assert.equal(JSON.parse(out('{% set h = "V" %}{% module "m" path="../modules/card" no_wrapper="true" t="{{ h }}" %}')).t, 'V');
+  });
+  test('dicts are merged into groups, links and colors', () => {
+    assert.deepEqual(values('g={y: 9}').g, { x: 'gx', y: 9 });
+    assert.equal(values('tint={"opacity": 100}').tint.css, '#ff0000');
+    assert.equal(values('cta={"no_follow": true}').cta.rel, 'nofollow noopener');
+  });
+  test('an unquoted value runs on into the next argument, with a warning', () => {
+    const res = r('{% module "m" path="../modules/card" n=7 t="x" no_wrapper=True %}');
+    const v = JSON.parse(res.output);
+    assert.equal(v.n, 1);
+    assert.equal(v.t, 'dt');
+    assert.match(res.warnings[0].message, /"n=7 t" isn't one argument/);
+  });
+  test('splitModuleArgs and parseLiteral', () => {
+    assert.deepEqual(splitModuleArgs(' "a" path="p" t="x"n=7 heading=heading ~ "!"'), { name: 'a', params: [['path', '"p"'], ['t', '"x"'], ['n=7 heading', 'heading ~ "!"']] });
+    assert.deepEqual(parseLiteral("{a: [1, 'b', True, none]}"), { a: [1, 'b', true, null] });
+    assert.equal(parseLiteral('h'), undefined);
+  });
+});
+
+describe('module wrappers and paths', () => {
+  const WRAP = 'class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module"';
+  test('a module is wrapped in a div', () => {
+    assert.equal(out('{% module "hero" path="../modules/name" %}'), `<div id="hs_cos_wrapper_hero" ${WRAP}>hero||true</div>`);
+  });
+  test('absolute, relative and .module paths', () => {
+    for (const p of ['/theme/modules/name', '../modules/name.module', '/theme/modules/name.module/']) {
+      assert.equal(out(`{% module "a" path="${p}" no_wrapper=True %}`), 'a||true', p);
+    }
+  });
+  test('a missing module leaves a comment in a span, and warns', () => {
+    const res = r('{% module "x" path="theme/modules/name" %}'); // bare paths are relative to the template
+    assert.equal(res.output, `<span id="hs_cos_wrapper_x" ${WRAP}><!-- custom widget definition not found (portalId: null, path: null, moduleId: null) --></span>`);
+    assert.match(res.warnings[0].message, /no module at "theme\/modules\/name"/);
+  });
+  test('a module with no name', () => {
+    const res = r('{% module path="../modules/name" %}');
+    assert.equal(res.output, `<span id="hs_cos_wrapper_" ${WRAP}><!-- error rendering module tag: no name provided --></span>`);
+    assert.equal(res.warnings.length, 1);
+  });
+  test('export_to_template_context fills widget_data instead of rendering', () => {
+    assert.equal(out('{% module "e" path="../modules/card" t="E" export_to_template_context=True %}[{{ widget_data.e.t }}]'), '[E]');
+  });
+});

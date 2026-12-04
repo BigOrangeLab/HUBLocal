@@ -1,0 +1,89 @@
+# Modules
+
+**HubL**ocal renders custom modules placed with the `{% module %}` tag:
+
+```hubl
+{% module "hero" path="../modules/hero" heading="Welcome" %}
+```
+
+It finds the `hero.module/` folder, reads the field defaults from its
+`fields.json`, lays the tag's arguments over them, and renders `module.html`
+with the result in `module`. Everything on this page was checked on a real
+HubSpot portal (the `md_*`, `mp_*`, `mq_*` and `mr_*` cases in
+`oracle/hubspot-cases.json`).
+
+Not supported yet: `module.css` and `module.js`, `require_css`/`require_js`,
+`dnd_area` and the other `dnd_*` tags, `{% module_block %}`, HubSpot's own
+modules (`@hubspot/...`), and per-page values entered in the page editor.
+`module.html` renders with the defaults and whatever the tag passes.
+
+## Paths
+
+| `path=` | Resolves to |
+|---|---|
+| `"/theme/modules/hero"` | `theme/modules/hero.module/` under `--root` |
+| `"../modules/hero"`, `"./hero"` | relative to the template that has the tag |
+| `"modules/hero"` | also relative to the template. This differs from `include`, where a bare path starts at the root |
+
+The `.module` suffix is optional. A module that isn't found renders as a
+`<span>` wrapper holding `<!-- custom widget definition not found ... -->`,
+as on HubSpot, with a warning.
+
+## Inside module.html
+
+| Variable | Value |
+|---|---|
+| `module` | The field values, plus `type: "module"`. A field with no default is missing, so `module.x is none` is true. |
+| `name` | The module's name (`"hero"`). |
+| everything else | The template's variables at the tag. |
+
+HubSpot trims the whitespace around a module's output, and so does **HubL**ocal.
+
+Field values are the `default` from `fields.json`, with these extras:
+
+| Field type | Value |
+|---|---|
+| `group` | A dict built from the children's defaults, with the group's own `default` merged in. |
+| a repeater (`occurrence`) | The `default` list, or `[]` if `occurrence` has no `default` count. |
+| `color` | Also `css`, `hex`, `rgb` and `rgba`. `css` is the hex color at opacity 100, otherwise `rgba(r, g, b, N%)`. With no opacity, `opacity` is `none` and the color counts as opaque. |
+| `link` | Also `rel` (`nofollow`, `noopener`, `sponsored` and `ugc`, from the flags), and `sponsored` and `user_generated_content` default to `false`. Its `url` is filled in as for a `url` field. |
+| `url` | Also `href_with_scheme`, the same as `href`, and `content_id: none`. |
+
+## Tag arguments
+
+The first argument is the module's name, in quotes. Then come `key=value`
+pairs. Each key is a field's `name`, or one of these:
+
+| Argument | Effect |
+|---|---|
+| `path` | Where the module is (see [Paths](#paths)). |
+| `no_wrapper=True` | Leave out the `<div id="hs_cos_wrapper_NAME" ...>` wrapper. |
+| `export_to_template_context=True` | Render nothing, and put the values in `widget_data.NAME` for the template to use. |
+| `label` | Accepted and ignored. |
+
+HubSpot doesn't read these arguments as HubL expressions, and **HubL**ocal
+follows it:
+
+- **Values are text.** `heading=title` sets the text `title`, not the
+  variable. Use `heading="{{ title }}"`: HubL inside a value is rendered.
+- **The text is then read as a literal if it is one**, so `count="7"` is the
+  number 7 and `show="false"` is false. Dicts and lists work
+  (`meta={"kicker": "New"}`, `items=["a", "b"]`). A dict is merged into a
+  group, link or color value rather than replacing it. A text field given a
+  dict keeps it as JSON text.
+- **Quote every value.** An unquoted value runs on until the next closing
+  quote or bracket. In `count=7 show=False heading="Hi"`, none of the three is
+  set, because HubSpot reads one argument named `count=7 show=False heading`.
+  **HubL**ocal warns when it sees this. Writing `count="7" show="false"
+  heading="Hi"` avoids it.
+- Quotes inside a value are dropped: `heading=heading ~ "!"` is the text
+  `heading ~ !`.
+
+## The wrapper
+
+```html
+<div id="hs_cos_wrapper_hero" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module">...</div>
+```
+
+A missing module, or a tag with no name, gets a `<span>` with the same
+attributes and an HTML comment instead.

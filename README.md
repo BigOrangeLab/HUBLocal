@@ -79,6 +79,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Library API](docs/library-api.md) | Environments, loaders, render results, custom filters, tags and functions |
 | [HubL language support](docs/templates.md) | Supported tags, expressions, scoping, inheritance and includes |
 | [Filters and tests](docs/filters-and-tests.md) | Every filter and test, with arguments |
+| [Modules](docs/modules.md) | `{% module %}`, field defaults and how the tag's arguments are read |
 | [HubDB](docs/hubdb.md) | The SQLite store, query language, column types, import and pull |
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
@@ -112,7 +113,8 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |
 | HubL globals (`today`, `local_dt`, `require_css`, `menu`, `blog_*`, ...) | 🚧 next |
-| Theme modules, `dnd_area`, dev server with live reload | 🗓 planned |
+| Custom modules (`{% module %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
+| Module CSS/JS, `dnd_area`, dev server with live reload | 🗓 planned |
 | CRM objects, blog posts, menus, forms (local stand-ins) | 🗓 planned |
 
 ## License

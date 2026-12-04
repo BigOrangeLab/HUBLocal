@@ -2339,5 +2339,35 @@
   "name": "hs_cta_no_args",
   "template": "[{{ cta() }}]",
   "context": {}
+ },
+ {
+  "name": "widget_block_no_wrapper",
+  "template": "{% widget_block rich_text \"x\" no_wrapper=True %}{% widget_attribute \"html\" %}a{% end_widget_attribute %}{% end_widget_block %}",
+  "context": {}
+ },
+ {
+  "name": "widget_block_export",
+  "template": "{% widget_block rich_text \"x\" export_to_template_context=True %}{% widget_attribute \"html\" %}a{% end_widget_attribute %}{% end_widget_block %}[{{ widget_data.x.html }}]",
+  "context": {}
+ },
+ {
+  "name": "widget_block_tag_wins",
+  "template": "{% widget_block rich_text \"x\" html=\"tag\" %}{% widget_attribute \"html\" %}attr{% end_widget_attribute %}{% end_widget_block %}",
+  "context": {}
+ },
+ {
+  "name": "widget_block_module_attribute",
+  "template": "{% widget_block rich_text \"x\" %}{% module_attribute \"html\" %}MA{% end_module_attribute %}{% end_widget_block %}",
+  "context": {}
+ },
+ {
+  "name": "module_block_widget_attribute",
+  "template": "{% module_block module \"mb\" path=\"./_fx/hl_card\" %}{% widget_attribute \"heading\" %}WA{% end_widget_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "widget_block_form",
+  "template": "{% widget_block form \"f\" %}{% end_widget_block %}",
+  "context": {}
  }
 ]

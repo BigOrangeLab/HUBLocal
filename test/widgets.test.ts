@@ -95,3 +95,16 @@ test('widget_block renders the widget with widget_attribute values; cta() render
   assert.equal(c.output, '[]');
   assert.match(c.warnings[0].message, /CTAs/);
 });
+
+test('widget_block: no_wrapper, export, tag-vs-attribute, attribute aliases, server types (review follow-ups)', () => {
+  const WA = (f: string, v: string) => `{% widget_attribute "${f}" %}${v}{% end_widget_attribute %}`;
+  assert.equal(render(`{% widget_block rich_text "x" no_wrapper=True %}${WA('html', 'a')}{% end_widget_block %}`).output, 'a');
+  assert.equal(render(`{% widget_block rich_text "x" export_to_template_context=True %}${WA('html', 'a')}{% end_widget_block %}[{{ widget_data.x.html }}]`).output, '[a]');
+  const prec = render(`{% widget_block rich_text "x" html="tag" %}${WA('html', 'attr')}{% end_widget_block %}`);
+  assert.match(prec.output, />tag<\/span>$/);
+  assert.match(prec.warnings[0].message, /the tag sets html/);
+  assert.match(render('{% widget_block rich_text "x" %}{% module_attribute "html" %}MA{% end_module_attribute %}{% end_widget_block %}').output, />MA<\/span>$/);
+  const form = render('{% widget_block form "f" %}{% end_widget_block %}');
+  assert.match(form.output, /type_form.*hublocal-placeholder/);
+  assert.match(render('[{{ cta(guid="a") }}]').warnings[0].message, /^cta\("a"\)/);
+});

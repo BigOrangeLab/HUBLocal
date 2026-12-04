@@ -369,7 +369,7 @@ export function registerWidgets(env: Environment): void {
     render(call) {
       const field = toStr(call.args[0] ?? '');
       if (!field) call.ctx.warn('widget_attribute needs a field name, as in {% widget_attribute "html" %}', call.line);
-      else if (!setAttribute(call.ctx, field, call.body())) call.ctx.warn('widget_attribute only works inside a widget_block, module_block or dnd_module; HubSpot renders nothing for it here', call.line);
+      else if (!setAttribute(call.ctx, field, call.body())) call.ctx.warn('widget_attribute only works inside a widget_block or module_block; HubSpot renders nothing for it here', call.line);
       return '';
     },
   });

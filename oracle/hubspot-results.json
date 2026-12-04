@@ -2460,5 +2460,29 @@
  {
   "name": "date_attributes_ms",
   "output": "[123|30||7]"
+ },
+ {
+  "name": "hf_color_variant",
+  "output": "[#ff5050|#0b3e71|#ff1414|#ff1414|#000000|#abcdef|#accef0|#1c3e60|#133557|#113355]"
+ },
+ {
+  "name": "hf_color_variant_bad",
+  "output": "[||| #123456 |#12345678|rgb(1,2,3)|#12345||||]"
+ },
+ {
+  "name": "hf_resize_image_url",
+  "output": "[https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&height=50&name=a.png|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?height=50&name=a.png|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?length=300&name=a.png||https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?x=1&width=100&name=a.png|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png|https://cdn2.hubspot.net/hub/1/hubfs/b/c d.jpg?width=100&name=c d.jpg|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png]"
+ },
+ {
+  "name": "hf_resize_image_url_other",
+  "output": "[https://e.com/a.png||https://e.com/hubfs/1/a.png|/hubfs/1/a.png|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&height=50&upscale=true&name=a.png|https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&height=50&upsize=true&name=a.png||https://f.hubspotusercontent-na2.net/hub/1/hubfs/dir/a.png?width=100&name=a.png|https://f.hubspotusercontent40.net/hub/1/hubfs/a.png?width=100&name=a.png]"
+ },
+ {
+  "name": "hf_type",
+  "output": "[str|long|float|list|dict|null|bool|null|null|str|float|long|list|datetime|datetime|list||]"
+ },
+ {
+  "name": "hf_unixtimestamp",
+  "output": "[1772706030000|1772706030000||0|true|true]"
  }
 ]

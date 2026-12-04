@@ -1152,5 +1152,35 @@
   "name": "date_attributes_ms",
   "template": "[{% set d = \"2026-03-05T10:20:30.123Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ss.SSSX\") %}{{ d.microsecond }}|{{ d.second }}|{{ d.date() }}|{{ d|plus_time(2, \"days\")|attr(\"day\") }}]",
   "context": {}
+ },
+ {
+  "name": "hf_color_variant",
+  "template": "[{{ color_variant(\"#ff0000\", 80) }}|{{ color_variant(\"#336699\", -40) }}|{{ color_variant(\"#f00\", 20) }}|{{ color_variant(\"ff0000\", 20) }}|{{ color_variant(\"#FFAA00\", -300) }}|{{ color_variant(\"#abcdef\", 0) }}|{{ color_variant(\"#ABCDEF\", 1) }}|{{ color_variant(\"#123456\", \"10\") }}|{{ color_variant(\"#123456\", 1.7) }}|{{ color_variant(\"#123456\", -1.7) }}]",
+  "context": {}
+ },
+ {
+  "name": "hf_color_variant_bad",
+  "template": "[{{ color_variant(\"red\", 20) }}|{{ color_variant(\"#123456\") }}|{{ color_variant(\"#123456\", \"abc\") }}|{{ color_variant(\" #123456 \", 1) }}|{{ color_variant(\"#12345678\", 1) }}|{{ color_variant(\"rgb(1,2,3)\", 1) }}|{{ color_variant(\"#12345\", 1) }}|{{ color_variant(\"\", 1) }}|{{ color_variant(\"#123456\", true) }}|{{ color_variant(none, 1) }}|{{ color_variant(\"#GGGGGG\", 1) }}]",
+  "context": {}
+ },
+ {
+  "name": "hf_resize_image_url",
+  "template": "[{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", 100) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", 100, 50) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", 0, 50) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", 0, 0, 300) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\") }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png?x=1\", 100) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png\", 100) }}|{{ resize_image_url(\"https://cdn2.hubspot.net/hubfs/1/b/c d.jpg\", 100) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", \"100\") }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", 100.5) }}]",
+  "context": {}
+ },
+ {
+  "name": "hf_resize_image_url_other",
+  "template": "[{{ resize_image_url(\"https://e.com/a.png\", 100) }}|{{ resize_image_url(\"\", 100) }}|{{ resize_image_url(\"https://e.com/hubfs/1/a.png\", 100) }}|{{ resize_image_url(\"/hubfs/1/a.png\", 100) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", 100, 50, 0, true) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", 100, 50, 0, false, true) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/a.png\", width=100) }}|{{ resize_image_url(\"https://f.hubspotusercontent-na2.net/hubfs/1/dir/a.png\", 100) }}|{{ resize_image_url(\"https://f.hubspotusercontent40.net/hubfs/1/a.png\", 100) }}]",
+  "context": {}
+ },
+ {
+  "name": "hf_type",
+  "template": "[{% macro m() %}{% endmacro %}{{ type(\"x\") }}|{{ type(1) }}|{{ type(1.5) }}|{{ type([]) }}|{{ type({}) }}|{{ type(none) }}|{{ type(true) }}|{{ type(nothing) }}|{{ type(m) }}|{{ type(\"x\"|safe) }}|{{ type(1.0) }}|{{ type(10000000000) }}|{{ type(range(2)) }}|{{ type(\"2026-03-05T10:20:30Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\")) }}|{{ type(today()) }}|{{ type((1,2)) }}|{{ type() }}|{{ type(1, 2) }}]",
+  "context": {}
+ },
+ {
+  "name": "hf_unixtimestamp",
+  "template": "[{{ unixtimestamp(\"2026-03-05T10:20:30Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\")) }}|{{ unixtimestamp(1772706030000) }}|{{ unixtimestamp(\"x\") }}|{{ unixtimestamp(today()) % 86400000 }}|{{ unixtimestamp() is number }}|{{ unixtimestamp() > 1700000000000 }}]",
+  "context": {}
  }
 ]

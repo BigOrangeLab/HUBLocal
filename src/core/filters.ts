@@ -14,7 +14,7 @@ import {
 import { ExpressionAbort } from './errors.ts';
 import { re2Regex, javaReplacement } from './java.ts';
 import { ipaddr } from './ipaddr.ts';
-import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId } from './dates.ts';
+import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart } from './dates.ts';
 
 type Args = unknown[];
 type Kw = Record<string, unknown>;
@@ -63,6 +63,10 @@ export function getPath(obj: unknown, path: unknown): unknown {
     const v = dictGet(cur, part);
     if (v !== undefined) { cur = v; continue; }
     if (cur instanceof MapEntry && (part === 'key' || part === 'value')) { cur = cur[part]; continue; }
+    if (cur instanceof Date) {
+      const p = datePart(cur, part);
+      if (p !== undefined) { cur = p; continue; }
+    }
     return undef(part);
   }
   return cur === undefined ? undef(toStr(path)) : cur;

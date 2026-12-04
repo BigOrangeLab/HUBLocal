@@ -1147,5 +1147,10 @@
   "name": "date_attributes",
   "template": "[{% set d = \"2026-03-05T10:20:30Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\") %}{{ d.year }}|{{ d.month }}|{{ d.monthValue }}|{{ d.day }}|{{ d.hour }}|{{ d.minute }}|{{ d.second }}|{{ d.microsecond }}|{{ d.year is number }}|{{ d.strftime(\"%Y/%m/%d %H\") }}|{{ d.weekday() }}|{{ d.isoweekday() }}]",
   "context": {}
+ },
+ {
+  "name": "date_attributes_ms",
+  "template": "[{% set d = \"2026-03-05T10:20:30.123Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ss.SSSX\") %}{{ d.microsecond }}|{{ d.second }}|{{ d.date() }}|{{ d|plus_time(2, \"days\")|attr(\"day\") }}]",
+  "context": {}
  }
 ]

@@ -632,3 +632,26 @@ function monthsBetween(a: Date, b: Date): number {
   else if (m < 0 && bRest > aRest) m++;
   return m;
 }
+
+/**
+ * A PyishDate's parts (d.year, d.month, ...), in UTC, or undefined for any
+ * other name. Checked on a portal (date_attributes, date_attributes_ms):
+ * weekday(), isoweekday() and date() don't exist there, and microsecond is
+ * really the milliseconds (Jinjava's getMicrosecond() reads MILLI_OF_SECOND).
+ * HubSpot gives the parts in the date's own zone (today("Asia/Tokyo"), a
+ * strtotime offset); HubLocal's dates carry no zone yet, so they're UTC (#28).
+ */
+export function datePart(d: Date, name: string): number | undefined {
+  if (Number.isNaN(d.getTime())) return undefined;
+  const p = dateParts(d, 'UTC');
+  switch (name) {
+    case 'year': return p.year;
+    case 'month': case 'monthValue': return p.month;
+    case 'day': return p.day;
+    case 'hour': return p.hour;
+    case 'minute': return p.minute;
+    case 'second': return p.second;
+    case 'microsecond': return p.ms;
+  }
+  return undefined;
+}

@@ -112,11 +112,19 @@ take the first: `{{ (items|sort)|first }}`.
 
 ## Dates
 
-A date (from `today()`, `strtotime` or `strtodate`) has the parts `year`, `month`
-(also `monthValue`), `day`, `hour`, `minute`, `second` and `microsecond`, all
-numbers in UTC, and a `strftime(format)` method: `{{ d.year }}`,
-`{{ d.strftime("%Y/%m/%d") }}`. As on HubSpot, there's no `weekday()`,
-`isoweekday()` or `date()`; use `|datetimeformat("%a")` or `"%A"` for the name of the day.
+A date value (from `today()`, `strtotime`, `strtodate`, `plus_time`, ...) has
+the parts `year`, `month` (also `monthValue`), `day`, `hour`, `minute`,
+`second` and `microsecond`, all numbers, and a `strftime(format)` method:
+`{{ d.year }}`, `{{ d.strftime("%Y/%m/%d") }}`. As on HubSpot, `microsecond` is
+really the milliseconds (0 to 999), and there's no `weekday()`, `isoweekday()`
+or `date()`; use `|datetimeformat("%a")` or `"%A"` for the name of the day. A
+number of milliseconds isn't a date and has no parts; turn it into one with
+`|strtotime` or use the date filters on it.
+
+**HubL**ocal gives the parts in UTC. HubSpot gives them in the date's own zone,
+so for `today("Asia/Tokyo")` or a `strtotime` result with an offset such as
+`+05:00`, `day`, `hour` and `strftime()` can differ
+([#28](https://github.com/BigOrangeLab/HubLocal/issues/28)).
 
 Date values can be epoch milliseconds (HubSpot's usual format), JS `Date`
 objects or ISO 8601 strings (`2026-01-02`, `2026-01-02T10:30:00Z`, `2026-01-02 10:30:00+01:00`). Other strings, such as `Dec 3 2026`, warn and render nothing; parse them with `strtodate` or `strtotime`. An ISO string with no zone (`2026-01-02T10:30`) is read

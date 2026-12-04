@@ -14,7 +14,7 @@ import { defaultFilters, POSITIONAL_KWARG_FILTERS } from './filters.ts';
 import { defaultTests } from './tests.ts';
 import { defaultGlobals, isNamespace } from './globals.ts';
 import { joinTemplatePath, type Loader } from './loader.ts';
-import { dateParts, strftime } from './dates.ts';
+import { datePart, strftime } from './dates.ts';
 
 export type Filter = (value: unknown, args: unknown[], kwargs: Record<string, unknown>, ctx: RenderContext) => unknown;
 export type Test = (value: unknown, args: unknown[], ctx: RenderContext) => boolean;
@@ -959,24 +959,9 @@ export class Environment {
 
 export { markSafe, length };
 
-/**
- * A PyishDate's parts (d.year, d.month, ...) and its strftime(), in UTC.
- * Checked on a portal (date_attributes): weekday(), isoweekday() and date()
- * don't exist there.
- */
+/** A date's strftime() method, and its parts (see datePart). */
 function dateAttr(d: Date, name: string, forCall: boolean): unknown {
-  const zone = 'UTC';
-  if (name === 'strftime' && forCall) return (fmt: unknown) => strftime(d, toStr(fmt), zone);
-  const p = dateParts(d, zone);
-  switch (name) {
-    case 'year': return p.year;
-    case 'month': case 'monthValue': return p.month;
-    case 'day': return p.day;
-    case 'hour': return p.hour;
-    case 'minute': return p.minute;
-    case 'second': return p.second;
-    case 'microsecond': return p.ms * 1000;
-  }
-  return undefined;
+  if (Number.isNaN(d.getTime())) return undefined;
+  if (name === 'strftime' && forCall) return (fmt: unknown) => strftime(d, toStr(fmt ?? ''), 'UTC');
+  return datePart(d, name);
 }
-

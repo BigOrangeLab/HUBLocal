@@ -47,7 +47,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerFunctions(env, { timeZone: opts.timeZone });
   registerTheme(env, { themeSettings: opts.themeSettings });
   registerSite(env, opts.site, { locale: opts.locale });
-  registerMenus(env, opts.site?.menus);
+  registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });
   registerAssets(env);
   registerDnd(env);
   return env;
@@ -65,3 +65,4 @@ function javaLocale(tag: string): string {
 
 export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme, registerSite, registerMenus };
 export type { SiteConfig };
+export type { MenuConfig, MenuItemConfig } from './menus.ts';

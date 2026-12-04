@@ -38,8 +38,25 @@ describe('menu()', () => {
     assert.match(render('{{ menu() }}').warnings[0].message, /needs a menu name/);
   });
   test('active items follow request.path', () => {
-    const r = render("{% for c in menu('main').children %}{{ c.label }}:{{ c.activeNode }}/{{ c.activeBranch }}{% for g in c.children %} {{ g.label }}:{{ g.activeNode }}/{{ g.activeBranch }}{% endfor %};{% endfor %}", { request: { path: '/products/a/' } });
+    const r = render("{% for c in menu('main').children %}{{ c.label }}:{{ c.activeNode }}/{{ c.activeBranch }}{% for g in c.children %} {{ g.label }}:{{ g.activeNode }}/{{ g.activeBranch }}{% endfor %};{% endfor %}", { domain: 'www.example.com', request: { path: '/products/a/' } });
     assert.equal(r.output, 'Home:false/false;Products:false/true A & B:true/true C:false/false;');
+  });
+  test('links to other hosts, queries, anchors and relative paths are never active', () => {
+    const menus = { m: [{ label: 'Ext', url: 'https://docs.example.com/' }, { label: 'Q', url: '?a=1' }, { label: 'H', url: '#top' }, { label: 'R', url: 'about' }, { label: 'P', url: '//www.example.com/' }] };
+    const r = render("{% for c in menu('m').children %}{{ c.label }}:{{ c.activeNode }};{% endfor %}", { menus, domain: 'www.example.com', request: { path: '/' } });
+    assert.equal(r.output, 'Ext:false;Q:false;H:false;R:false;P:true;');
+    const ctx = createHublEnvironment({ loader: new MemoryLoader({ 'p.html': "{{ menu('m').children[0].activeNode }}" }), site: { menus: { m: [{ label: 'X', url: '/x' }] } } }).getTemplate('p.html').renderWithDetails({ request: { path: '/x' } });
+    assert.equal(ctx.output, 'true');
+  });
+  test('stand-in ids skip given ones, and a name wins over an id', () => {
+    const menus = { b: [{ label: 'B' }], a: { id: 1, items: [{ label: 'A' }] }, main: [{ label: 'Main' }], '2': [{ label: 'Two' }] };
+    const r = render("{{ menu(1).children[0].label }}|{{ menu('2').children[0].label }}|{{ menu('b').children[0].label }}|{% menu 'x' site_map_name='b' %}", { menus });
+    assert.match(r.output, /^A\|Two\|B\|/);
+    assert.doesNotMatch(r.output, /data-menu-id="1"/);
+  });
+  test('menus: null in the library API is no menus', () => {
+    const r = render("{{ menu('x').level }}", { menus: null });
+    assert.equal(r.output, '');
   });
   test('pprint and tojson', () => {
     const r = render("{{ menu('default').children[0]|pprint }}\n{{ menu('default').children[0]|tojson }}");
@@ -72,6 +89,28 @@ describe('{% menu %}', () => {
     assert.match(r.output, /hs-menu-depth-2 active-branch active" role="none"><a href="\/products\/c"/);
     const one = render("{% menu \"m\" site_map_name='main', max_levels=1 %}");
     assert.doesNotMatch(one.output, /depth-2|has-children/);
+  });
+  test('max_levels defaults to 2; bad values warn and use 2', () => {
+    const deep = { d: [{ label: 'L1', children: [{ label: 'L2', children: [{ label: 'L3' }] }] }] };
+    assert.doesNotMatch(render("{% menu 'x' site_map_name='d' %}", { menus: deep }).output, /L3/);
+    assert.match(render("{% menu 'x' site_map_name='d', max_levels=3 %}", { menus: deep }).output, /depth-3[^>]*><a[^>]*>L3/);
+    for (const bad of ['0', '-1', "'2abc'", '1.9']) {
+      const r = render(`{% menu 'x' site_map_name='d', max_levels=${bad} %}`, { menus: deep });
+      assert.doesNotMatch(r.output, /L3/);
+      assert.match(r.warnings[0].message, /max_levels/);
+    }
+  });
+  test('id= picks by id only, and names the sitemap after the menu', () => {
+    const r = render("{% menu 'x' id=77 %}|{% menu 'y' id='main' %}");
+    assert.match(r.output, /data-sitemap-name="main" data-menu-id="77"/);
+    assert.match(r.output, /Menu Item 1/);
+    assert.match(r.warnings[0].message, /with id main/);
+  });
+  test('the tag escapes its name, flow and site_map_name', () => {
+    const r = render(`{% menu 'a"b<x>' site_map_name='main', flow='h"><s>' %}`);
+    assert.match(r.output, /id="hs_cos_wrapper_a&quot;b&lt;x&gt;"/);
+    assert.match(r.output, /hs-menu-flow-h&quot;&gt;&lt;s&gt;"/);
+    assert.equal(render("{{ menu('__proto__').level }}|{{ menu('constructor').level }}").output, '|');
   });
   test('an unknown menu shows the placeholder, with a warning', () => {
     const r = render("{% menu \"b1\" site_map_name='nosuch' %}");

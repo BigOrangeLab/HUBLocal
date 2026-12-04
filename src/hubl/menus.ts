@@ -92,11 +92,21 @@ function node(o: { label: string | null; url: string | null; level: number | nul
   return n;
 }
 
-/** The path a URL points at, for comparing with request.path ("/about/" and "https://x/about?a" are "/about"). */
-function pathOf(url: string): string | null {
-  if (!url || url.startsWith('javascript:') || url.startsWith('#')) return null;
-  let p: string;
-  try { p = new URL(url, 'http://localhost').pathname; } catch { return null; }
+/**
+ * The path a menu item's URL points at on this site, for comparing with
+ * request.path: "/about/" and "https://<domain>/about?a=1" are "/about". A
+ * link to another host, a query or anchor alone, or a relative path is never
+ * the current page (null).
+ */
+function pathOf(url: string, domain: string | null): string | null {
+  let u: URL;
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    try { u = new URL(url, 'http://localhost'); } catch { return null; }
+  } else {
+    try { u = new URL(url.startsWith('//') ? `http:${url}` : url); } catch { return null; }
+    if (!/^https?:$/.test(u.protocol) || domain === null || u.hostname.toLowerCase() !== domain.toLowerCase()) return null;
+  }
+  const p = u.pathname;
   return p.length > 1 ? p.replace(/\/+$/, '') : p;
 }
 
@@ -105,7 +115,7 @@ function items(m: MenuConfig): MenuItemConfig[] {
   return Array.isArray(list) ? list.filter(isObj) : [];
 }
 
-function buildTree(list: MenuItemConfig[], level: number, active: string | null): MenuNode[] {
+function buildTree(list: MenuItemConfig[], level: number, active: { path: string; domain: string | null } | null): MenuNode[] {
   return list.filter(isObj).map((c) => {
     const url = typeof c.url === 'string' ? c.url : '';
     return node({
@@ -113,13 +123,25 @@ function buildTree(list: MenuItemConfig[], level: number, active: string | null)
       url,
       level,
       children: buildTree(Array.isArray(c.children) ? c.children : [], level + 1, active),
-      activeNode: active !== null && pathOf(url) === active,
+      activeNode: active !== null && pathOf(url, active.domain) === active.path,
       linkTarget: typeof c.linkTarget === 'string' && c.linkTarget ? c.linkTarget : null,
       pageId: typeof c.pageId === 'number' ? c.pageId : null,
       pageTitle: typeof c.pageTitle === 'string' ? c.pageTitle : null,
       slug: typeof c.slug === 'string' ? c.slug : null,
     });
   });
+}
+
+/** HubSpot's documented default for max_levels. */
+const DEFAULT_LEVELS = 2;
+
+/** max_levels: a whole number from 1 up; anything else is the default, with a warning. */
+function levels(ctx: RenderContext, v: unknown): number {
+  if (v === undefined || v === null) return DEFAULT_LEVELS;
+  const s = toStr(v).trim();
+  if (/^\d+$/.test(s) && Number(s) >= 1) return Number(s);
+  ctx.warn(`{% menu %} max_levels should be a whole number from 1 up, not "${s}"; using ${DEFAULT_LEVELS}`);
+  return DEFAULT_LEVELS;
 }
 
 const emptyRoot = () => node({ label: null, url: null, level: null, children: [] });
@@ -146,29 +168,41 @@ function renderItems(nodes: MenuNode[], depth: number, maxLevels: number): strin
   }).join('');
 }
 
-export function registerMenus(env: Environment, menus: Record<string, MenuConfig> = {}): void {
-  const entries = Object.entries(menus).filter(([k, m]) => k !== '__proto__' && (Array.isArray(m) || isObj(m)));
-  // A menu's id: the given one, else a stand-in by position.
-  const idOf = (i: number, m: MenuConfig) => (!Array.isArray(m) && typeof m.id === 'number' ? m.id : i + 1);
+export function registerMenus(env: Environment, menus: Record<string, MenuConfig> | null = {}, opts: { domain?: string } = {}): void {
+  const entries = (isObj(menus) ? Object.entries(menus) : []).filter(([k, m]) => k !== '__proto__' && (Array.isArray(m) || isObj(m))) as Array<[string, MenuConfig]>;
+  // Ids: the given ones, then stand-ins (1, 2, ...) for the others, skipping ids already taken.
+  const given = (m: MenuConfig) => (!Array.isArray(m) && typeof m.id === 'number' ? m.id : null);
+  const taken = new Set(entries.map(([, m]) => given(m)).filter((id) => id !== null));
+  let next = 1;
+  const list = entries.map(([name, config]) => {
+    let id = given(config);
+    if (id === null) { while (taken.has(next)) next++; id = next; taken.add(id); }
+    return { name, id, config };
+  });
+  type Found = (typeof list)[number];
 
-  const find = (key: unknown): { name: string; id: number; config: MenuConfig } | null => {
+  const byId = (key: unknown): Found | null => {
+    const k = toStr(key).trim();
+    return k ? list.find((m) => String(m.id) === k) ?? null : null;
+  };
+  // A name wins over an id that happens to look the same.
+  const find = (key: unknown): Found | null => {
     if (key === null || key === undefined) return null;
     const k = toStr(key);
     if (!k) return null;
-    for (const [i, [name, m]] of entries.entries()) {
-      if (name.toLowerCase() === k.toLowerCase() || String(idOf(i, m)) === k) return { name, id: idOf(i, m), config: m };
-    }
-    return null;
+    return list.find((m) => m.name.toLowerCase() === k.toLowerCase()) ?? byId(k);
   };
 
-  const activePath = (ctx: RenderContext): string | null => {
+  const active = (ctx: RenderContext): { path: string; domain: string | null } | null => {
     const req = ctx.resolve('request');
-    const path = isObj(req) && typeof req.path === 'string' ? req.path : null;
-    return path === null ? null : pathOf(path);
+    if (!isObj(req) || typeof req.path !== 'string') return null;
+    const path = pathOf(req.path.startsWith('/') ? req.path : `/${req.path}`, null);
+    const domain = typeof req.domain === 'string' ? req.domain : opts.domain ?? null;
+    return path === null ? null : { path, domain };
   };
 
   const tree = (ctx: RenderContext, config: MenuConfig): MenuNode =>
-    node({ label: null, url: null, level: 0, children: buildTree(items(config), 1, activePath(ctx)) });
+    node({ label: null, url: null, level: 0, children: buildTree(items(config), 1, active(ctx)) });
 
   env.addGlobal('menu', function (this: RenderContext, ...all: unknown[]) {
     const { args } = splitKwargs(all);
@@ -188,20 +222,23 @@ export function registerMenus(env: Environment, menus: Record<string, MenuConfig
     hasBody: false,
     render(call) {
       const { ctx, kwargs } = call;
-      const mapName = kwargs.site_map_name === undefined || kwargs.site_map_name === null ? 'default' : toStr(kwargs.site_map_name);
-      const found = kwargs.id !== undefined && kwargs.id !== null ? find(kwargs.id) : find(mapName);
+      const hasName = kwargs.site_map_name !== undefined && kwargs.site_map_name !== null;
+      const byIdArg = kwargs.id !== undefined && kwargs.id !== null;
+      const mapName = hasName ? toStr(kwargs.site_map_name) : 'default';
+      const found = byIdArg ? byId(kwargs.id) : find(mapName);
       const given = call.args.length ? toStr(call.args[0]) : '';
       if (!found) {
-        ctx.warn(`{% menu %} found no menu "${kwargs.id ?? mapName}", so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
+        ctx.warn(`{% menu %} found no menu ${byIdArg ? `with id ${toStr(kwargs.id)}` : `"${mapName}"`}, so it shows HubSpot's placeholder menu. Add the menu to "menus" in the site config (--site)`);
         return wrapperStart(escapeHtml(given || 'menu')) + PLACEHOLDER + '</span>';
       }
       const id = escapeHtml(given || `menu_${found.id}`);
+      // false, "false", 0, "" and none turn flyouts off (only false and "false" were checked on a portal).
       const flyouts = kwargs.flyouts === undefined || isTruthy(kwargs.flyouts) && toStr(kwargs.flyouts).toLowerCase() !== 'false';
       const flow = kwargs.flow === undefined || kwargs.flow === null ? 'horizontal' : toStr(kwargs.flow);
-      const max = Number.parseInt(toStr(kwargs.max_levels ?? ''), 10);
-      const maxLevels = Number.isFinite(max) && max > 0 ? max : Infinity;
+      const maxLevels = levels(ctx, kwargs.max_levels);
+      const sitemap = hasName || !byIdArg ? mapName : found.name;
       const root = tree(ctx, found.config);
-      return `${wrapperStart(id)}<div id="hs_menu_wrapper_${id}" class="hs-menu-wrapper active-branch ${flyouts ? 'flyouts' : 'no-flyouts'} hs-menu-flow-${escapeHtml(flow)}" role="navigation" data-sitemap-name="${escapeHtml(mapName)}" data-menu-id="${found.id}" aria-label="Navigation Menu">\n <ul role="menu">\n${renderItems(root.children, 1, maxLevels)} </ul>\n</div></span>`;
+      return `${wrapperStart(id)}<div id="hs_menu_wrapper_${id}" class="hs-menu-wrapper active-branch ${flyouts ? 'flyouts' : 'no-flyouts'} hs-menu-flow-${escapeHtml(flow)}" role="navigation" data-sitemap-name="${escapeHtml(sitemap)}" data-menu-id="${found.id}" aria-label="Navigation Menu">\n <ul role="menu">\n${renderItems(root.children, 1, maxLevels)} </ul>\n</div></span>`;
     },
   });
 }

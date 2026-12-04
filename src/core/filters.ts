@@ -77,7 +77,8 @@ const MAX_SIZE = 100_000;
 
 /** Apache NumberUtils.toInt: a whole number in int range, or the default (none, 2.5, 'x', 9999999999). */
 function javaInt(v: unknown, dflt: number): number {
-  const s = typeof v === 'string' ? v : isNum(v) ? toStr(v) : '';
+  // Java turns the argument into text first, so "2"|safe counts (fn_precision_safe).
+  const s = typeof v === 'string' ? v : v instanceof SafeString ? v.value : isNum(v) ? toStr(v) : '';
   if (!/^[-+]?\d+$/.test(s)) return dflt;
   const n = Number(s);
   return n >= -(2 ** 31) && n < 2 ** 31 ? n : dflt;
@@ -824,13 +825,17 @@ export const defaultFilters: Record<string, Filter> = {
     // The output keeps as many decimals as the input has (BigDecimal scale),
     // capped by max_decimal_precision, rounding half to even as NumberFormat does.
     const scale = Math.min(100, Math.max(0, frac.length - exp));
-    // Jinjava reads the precision with Integer.parseInt, so anything but a
-    // whole number ("x", 1.0, none, out of int range) makes the filter fail.
+    // Jinjava reads the precision with Integer.parseInt, so anything but an
+    // int ("x", 1.0, none, an undefined variable, out of int range) makes the
+    // filter fail (fn_bad_precision_*).
     let cap = scale;
-    if (has(a, kw, 1, 'max_decimal_precision')) {
+    if (a.length > 1 || Object.prototype.hasOwnProperty.call(kw, 'max_decimal_precision')) {
       const p = arg(a, kw, 1, 'max_decimal_precision', null);
       cap = javaInt(p, NaN);
-      if (Number.isNaN(cap)) throw new ExpressionAbort(`format_number: max_decimal_precision must be a whole number, got ${isNone(p) ? 'none' : `"${toStr(p)}"`}; HubSpot renders nothing for this`);
+      if (Number.isNaN(cap)) {
+        const got = isNone(p) || isUndefined(p) ? 'none (or an undefined variable)' : typeof p === 'string' || p instanceof SafeString ? `the text "${toStr(p)}"` : toStr(p);
+        throw new ExpressionAbort(`format_number: max_decimal_precision must be an integer such as 2 (not 1.0, text or none, and within ±2147483647), got ${got}; HubSpot renders nothing for this`);
+      }
     }
     const zero = !/[1-9]/.test(int + frac);
     const decimal = `${zero ? '' : m[1]}${int || '0'}.${frac || '0'}e${exp}`;

@@ -2316,5 +2316,13 @@
  {
   "name": "fn_bad_precision_bad_value",
   "output": "[abc]"
+ },
+ {
+  "name": "fn_precision_safe",
+  "output": "[1.2]"
+ },
+ {
+  "name": "fn_bad_precision_undefined",
+  "output": "[]"
  }
 ]

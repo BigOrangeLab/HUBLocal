@@ -2369,5 +2369,15 @@
   "name": "fn_bad_precision_bad_value",
   "template": "[{{ \"abc\"|format_number(\"en-US\", \"x\") }}]",
   "context": {}
+ },
+ {
+  "name": "fn_precision_safe",
+  "template": "[{{ \"1.25\"|format_number(\"en-US\", \"1\"|safe) }}]",
+  "context": {}
+ },
+ {
+  "name": "fn_bad_precision_undefined",
+  "template": "[{{ \"1.25\"|format_number(\"en-US\", nosuch) }}]",
+  "context": {}
  }
 ]

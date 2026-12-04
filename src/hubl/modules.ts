@@ -10,6 +10,7 @@ import type { Environment, RenderContext, TagCall } from '../core/environment.ts
 import { isTruthy, toStr } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
 import { renderHubSpotModule, hubSpotModuleValues } from './widgets.ts';
+import { wrapperStyle } from './email.ts';
 import { TemplateNotFoundError } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
 
@@ -22,7 +23,7 @@ type Field = {
 };
 type Values = Record<string, unknown>;
 
-const WRAPPER_ATTRS = 'class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module"';
+const wrapperAttrs = (ctx: RenderContext) => `class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="${wrapperStyle(ctx)}" data-hs-cos-general-type="widget" data-hs-cos-type="module"`;
 const NOT_FOUND = '<!-- custom widget definition not found (portalId: null, path: null, moduleId: null) -->';
 
 const isPlainObject = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
@@ -381,7 +382,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   };
   const flag = (k: string) => { const a = get(k); return a !== undefined && isTruthy(literalOrText(a)); };
   const noWrapper = flag('no_wrapper');
-  const wrap = (el: 'div' | 'span', body: string) => (noWrapper ? body : `<${el} id="hs_cos_wrapper_${name ?? ''}" ${WRAPPER_ATTRS}>${body}</${el}>`);
+  const wrap = (el: 'div' | 'span', body: string) => (noWrapper ? body : `<${el} id="hs_cos_wrapper_${name ?? ''}" ${wrapperAttrs(ctx)}>${body}</${el}>`);
 
   if (!name) {
     warn(`${tag}: the tag needs a name first, as in {% ${tag === 'module_block' ? 'module_block module' : 'module'} "hero" path="../modules/hero" %}; HubSpot renders an error comment instead`);

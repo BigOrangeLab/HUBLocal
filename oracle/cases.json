@@ -2384,5 +2384,10 @@
   "name": "round_none_and_non_numbers",
   "template": "[{{ none|round(6) }}|{{ nothing|round(2) }}|{{ none|round }}|{{ true|round }}|{{ 'abc'|round(2) }}|{{ '12.345'|round(2) }}]",
   "context": {}
+ },
+ {
+  "name": "f_striptags_blocks",
+  "template": "[{{ 'a<br>b<p>c</p>d<b>e</b>f<div>g</div><span>h</span><li>i</li><td>j</td><h2>k</h2><br/>l<hr>m'|striptags }}]",
+  "context": {}
  }
 ]

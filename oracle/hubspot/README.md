@@ -11,7 +11,7 @@ renders the same cases on a real portal and records what it produced.
 | `../hubspot-results.json` | What the portal rendered. Committed, so anyone can compare without a portal. |
 | `run.ts` | Uploads the cases and renders them on a portal. |
 | `portal.json` | The portal's locale and currency, and the folder the cases go in. |
-| `fixtures/` | Partials the include cases use, test modules (`*.module/`) for the module cases, and a test theme (`hl_theme/`) for the theme cases, uploaded to `<folder>/cases/_fx/`. A case with `"dir": "_fx/hl_theme/templates"` is rendered from that folder, inside the theme. |
+| `fixtures/` | Partials the include cases use, test modules (`*.module/`) for the module cases, and a test theme (`hl_theme/`) for the theme cases, uploaded to `<folder>/cases/_fx/`. A case with `"dir": "_fx/hl_theme/templates"` is rendered from that folder, inside the theme. A case with `"templateType": "email"` is uploaded as an email template, and `npm run oracle:hubspot` renders it with `pageType: "email"`. |
 | `hubdb/` | Snapshots (HubDB v3 API JSON) of the tables the HubDB cases read; `compare.ts` loads them into SQLite. |
 | `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. |
 | `crm-snapshot.ts` | Refreshes `crm.json` from the portal, trimmed. |

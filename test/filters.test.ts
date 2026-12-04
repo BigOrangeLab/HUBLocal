@@ -17,6 +17,7 @@ describe('string filters', () => {
   });
   test('truncatehtml keeps tags balanced', () => assert.equal(r('{{ "<p>Hello <b>big world</b></p>"|truncatehtml(9) }}'), '<p>Hello <b>...</b></p>'));
   test('striptags', () => assert.equal(r('{{ "<p>a  <b>b</b></p>"|striptags }}'), 'a b'));
+  test('striptags spaces block tags and <br> as Jsoup does', () => assert.equal(r(`{{ 'a<br>b<p>c</p>d<b>e</b>f<div>g</div><span>h</span><li>i</li>'|striptags }}`), 'a b c def gh i'));
   test('wordcount', () => assert.equal(r('{{ "one two  three"|wordcount }}'), '3'));
   test('format', () => assert.equal(r('{{ "%s is %d"|format("x", 4) }}'), 'x is 4'));
   test('indent', () => assert.equal(r('{{ "a\nb"|indent(2) }}'), 'a\n  b'));

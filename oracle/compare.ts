@@ -12,7 +12,7 @@ import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Environment, createHublEnvironment, MemoryLoader, SqliteHubDb, SqliteCrm, importJson, importCrmJson } from '../src/index.ts';
 
-type Case = { name: string; template: string; context: Record<string, unknown>; dir?: string };
+type Case = { name: string; template: string; context: Record<string, unknown>; dir?: string; templateType?: string };
 type Expected = { name: string; output: string | null; errors?: string[]; blankPage?: boolean; error?: string };
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -29,6 +29,7 @@ let cases: Case[] = read(join(dir, 'cases.json'));
 let resultsPath = join(dir, 'jinjava-results.json');
 let knownPath = join(dir, 'known-differences.json');
 let env: Environment = new Environment();
+let envFor = (_c: Case): Environment => env;
 let templateName = (c: Case) => c.name;
 
 if (against === 'hubspot') {
@@ -55,6 +56,9 @@ if (against === 'hubspot') {
   const crm = new SqliteCrm(':memory:');
   importCrmJson(crm, read(join(hs, 'crm.json')));
   env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm }, ...config });
+  // Cases uploaded as email templates (templateType: email) render as an email.
+  const emailEnv = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm }, ...config, site: { pageType: 'email' } });
+  envFor = (c) => (c.templateType === 'email' ? emailEnv : env);
   for (const c of cases) c.template = c.template.replaceAll('{{FOLDER}}', folder);
   templateName = (c) => `${folder}/${c.dir ? `${c.dir.replace(/^\/+|\/+$/g, '')}/` : ''}${c.name.replace(/[^A-Za-z0-9_-]/g, '_')}.html`;
 }
@@ -81,7 +85,7 @@ for (const c of cases) {
   let actual: string;
   let warnings: string[] = [];
   try {
-    const res = env.fromString(c.template, templateName(c)).renderWithDetails(structuredClone(c.context));
+    const res = envFor(c).fromString(c.template, templateName(c)).renderWithDetails(structuredClone(c.context));
     actual = res.output;
     warnings = res.warnings.map((w) => w.message);
   } catch (e) {

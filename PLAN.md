@@ -56,8 +56,8 @@ The known differences we accept are listed in `oracle/known-differences.json`.
 1. **Core engine.** Done.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
-   - Jinjava comparison suite: 399/419 match, and the rest are documented.
-   - HubSpot-portal comparison: 804/822 match, and the rest are documented.
+   - Jinjava comparison suite: 400/420 match, and the rest are documented.
+   - HubSpot-portal comparison: 817/835 match, and the rest are documented.
 2. **HubL globals and functions.** Next.
    - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta`, `blog_*`, and so on.
    - Page and site variables: `content`, `request`, `page_meta`, `hub_id`, `html_lang`, `builtin_body_classes`, the editor flags, `site_settings` and `brand_settings`, from `--site` (done, shapes checked on a portal).
@@ -77,6 +77,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Blog posts, forms (stub embed), per-route context (`request`, `contact`).
    - A recorder for each.
 6. **Email templates and polish.**
+   - Email templates: `pageType: "email"` gives the email variables, recipient tokens and wrappers (#41, checked on a portal).
    - A build step for publishing to npm, since Node won't strip types inside `node_modules`.
 
 **Not planned:** the drag-and-drop editor, HubSpot's exact wrapper markup and

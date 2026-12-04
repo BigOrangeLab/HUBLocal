@@ -87,6 +87,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Drag-and-drop areas](docs/drag-and-drop.md) | `{% dnd_area %}` and the `dnd_*` tags |
 | [HubDB](docs/hubdb.md) | The SQLite store, query language, column types, import and pull |
 | [Site and page variables](docs/site.md) | `content`, `request`, `page_meta`, `hub_id` and `--site` |
+| [Email templates](docs/email.md) | `pageType: "email"`, unsubscribe links, `contact` tokens, email wrappers |
 | [CRM objects](docs/crm.md) | `crm_object(s)`, `crm_associations`, property definitions, and `crm pull` |
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |
@@ -115,7 +116,7 @@ Early, but usable for templates that rely on core HubL and HubDB.
 
 | Area | Status |
 |---|---|
-| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (399/419 cases) and a real HubSpot portal (804/822); the rest are documented |
+| Core HubL (tags, expressions, inheritance, macros, ~100 filters) | ✅ checked against Jinjava (400/420 cases) and a real HubSpot portal (817/835); the rest are documented |
 | HubDB (`hubdb_table_rows` and the other HubDB functions, full query language) | ✅ values checked against a real portal |
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |

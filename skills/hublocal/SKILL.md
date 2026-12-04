@@ -56,6 +56,10 @@ hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit
   with `--site site.json` (see docs/site.md); `--context` still wins. Menus for
   `menu()` and `{% menu %}` go in its `menus`, and `site_settings`/`brand_settings`
   values in `siteSettings`/`brandSettings`.
+- For an email template, add `"pageType": "email"` to the site file. That gives
+  `unsubscribe_link`, `unsubscribe_section`, `view_as_page_url` and the email
+  wrappers (docs/email.md). `contact.firstname` prints `CONTACT.FIRSTNAME` unless
+  `request.contact` in the site file sets it; use `personalization_token("contact.firstname", "Friend")` for a fallback.
 - `theme` holds the theme's `fields.json` defaults when `--root` contains the
   folder with `theme.json`. Try other settings with `--theme-settings file.json`.
 - Warnings go to stderr with `template:line`. The output is what HubSpot would

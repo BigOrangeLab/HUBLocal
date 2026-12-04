@@ -2692,5 +2692,49 @@
  {
   "name": "fmt_currency_root_more",
   "output": "[$ 1,234.50|AU$ 1,234.50|¥ 1,234.50|₹ 1,234.50|₩ 1,234.50|R$ 1,234.50|$ 1,234.50|₽ 1,234.50|SEK 1,234.50|HK$ 1,234.50|NZ$ 1,234.50|NT$ 1,234.50|₪ 1,234.50|zł 1,234.50|R 1,234.50|฿ 1,234.50]"
+ },
+ {
+  "name": "helper_personalization_token",
+  "output": "[Friend|CONTACT.FIRSTNAME|str|Co|]"
+ },
+ {
+  "name": "helper_require_personalization",
+  "output": "[|]"
+ },
+ {
+  "name": "helper_access_check",
+  "output": "[hs-member-content-access=\"123\"|str]"
+ },
+ {
+  "name": "helper_default_custom_css",
+  "output": "[|str]"
+ },
+ {
+  "name": "helper_module_asset_url",
+  "output": "[(missing asset 'x')|str]"
+ },
+ {
+  "name": "helper_personalization_token_types",
+  "output": "[CONTACT.EMAIL||||{{deal.amount}}|str|||K|{{ticket.subject}}|O]"
+ },
+ {
+  "name": "helper_access_check_bad",
+  "output": "[|||]"
+ },
+ {
+  "name": "helper_access_check_empty",
+  "output": "[]"
+ },
+ {
+  "name": "helper_misc",
+  "output": "[(missing asset 'a b')|||false|]"
+ },
+ {
+  "name": "helper_personalization_token_unknown",
+  "output": "[|||x|str|5|COMPANY.DOMAIN||]"
+ },
+ {
+  "name": "helper_personalization_token_case",
+  "output": "[|x|x|x||x||CONTACT.FIRSTNAME|{{deal.Amount}}|x]"
  }
 ]

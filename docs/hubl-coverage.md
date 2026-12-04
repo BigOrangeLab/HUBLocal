@@ -135,7 +135,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `cta` | #38 |
 | `file_by_id` | #50 |
 | `files_by_ids` | #50 |
-| `flag_content_for_access_check` | #51 |
+| `flag_content_for_access_check` | yes (preview values) |
 | `follow_me_links` | #50 |
 | `format_address` | yes |
 | `format_company_name` | yes |
@@ -150,18 +150,18 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `hubdb_table_column` | yes |
 | `hubdb_table_row` | yes |
 | `hubdb_table_rows` | yes |
-| `include_default_custom_css` | #51 |
+| `include_default_custom_css` | yes (preview values) |
 | `load_translations` | #51 |
 | `locale_name` | yes |
 | `menu` | yes |
-| `module_asset_url` | #51 |
+| `module_asset_url` | yes (preview values) |
 | `namespace` | yes |
 | `oembed` | #50 |
-| `personalization_token` | #51 |
+| `personalization_token` | yes (preview values) |
 | `postal_location` | #50 |
 | `range` | yes |
 | `require_css` | yes |
-| `require_personalization_properties` | #51 |
+| `require_personalization_properties` | yes (preview values) |
 | `require_js` | yes |
 | `resize_image_url` | yes |
 | `super` | yes (in blocks) |

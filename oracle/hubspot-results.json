@@ -2484,5 +2484,25 @@
  {
   "name": "hf_unixtimestamp",
   "output": "[1772706030000|1772706030000||0|true|true]"
+ },
+ {
+  "name": "hf_resize_image_url_hosts",
+  "output": "f.hubspotusercontent-na1.net: [https://f.hubspotusercontent-na1.net/hubfs/1/a.png][https://f.hubspotusercontent-na1.net/hubfs/123/a.png]\nf.hubspotusercontent-na2.net: [https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png][https://f.hubspotusercontent-na2.net/hub/123/hubfs/a.png?width=100&name=a.png]\nf.hubspotusercontent-eu1.net: [https://f.hubspotusercontent-eu1.net/hub/1/hubfs/a.png?width=100&name=a.png][https://f.hubspotusercontent-eu1.net/hub/123/hubfs/a.png?width=100&name=a.png]\nf.hubspotusercontent00.net: [https://f.hubspotusercontent00.net/hub/1/hubfs/a.png?width=100&name=a.png][https://f.hubspotusercontent00.net/hub/123/hubfs/a.png?width=100&name=a.png]\nf.hubspotusercontent10.net: [https://f.hubspotusercontent10.net/hub/1/hubfs/a.png?width=100&name=a.png][https://f.hubspotusercontent10.net/hub/123/hubfs/a.png?width=100&name=a.png]\nf.hubspotusercontent20.net: [https://f.hubspotusercontent20.net/hub/1/hubfs/a.png?width=100&name=a.png][https://f.hubspotusercontent20.net/hub/123/hubfs/a.png?width=100&name=a.png]\nf.hubspotusercontent30.net: [https://f.hubspotusercontent30.net/hub/1/hubfs/a.png?width=100&name=a.png][https://f.hubspotusercontent30.net/hub/123/hubfs/a.png?width=100&name=a.png]\nf.hubspotusercontent40.net: [https://f.hubspotusercontent40.net/hub/1/hubfs/a.png?width=100&name=a.png][https://f.hubspotusercontent40.net/hub/123/hubfs/a.png?width=100&name=a.png]\ncdn2.hubspot.net: [https://cdn2.hubspot.net/hub/1/hubfs/a.png?width=100&name=a.png][https://cdn2.hubspot.net/hub/123/hubfs/a.png?width=100&name=a.png]\ncdn1.hubspot.net: [https://cdn1.hubspot.net/hubfs/1/a.png][https://cdn1.hubspot.net/hubfs/123/a.png]\nf.hubspot.net: [https://f.hubspot.net/hubfs/1/a.png][https://f.hubspot.net/hubfs/123/a.png]\nx.hubspotusercontent-na2.net: [https://x.hubspotusercontent-na2.net/hubfs/1/a.png][https://x.hubspotusercontent-na2.net/hubfs/123/a.png]\nhubspotusercontent-na2.net: [https://hubspotusercontent-na2.net/hubfs/1/a.png][https://hubspotusercontent-na2.net/hubfs/123/a.png]\nf.hubspotusercontentfoo.net: [https://f.hubspotusercontentfoo.net/hubfs/1/a.png][https://f.hubspotusercontentfoo.net/hubfs/123/a.png]\nf.hsforms.net: [https://f.hsforms.net/hubfs/1/a.png][https://f.hsforms.net/hubfs/123/a.png]\nf.hubspotfeedback.com: [https://f.hubspotfeedback.com/hubfs/1/a.png][https://f.hubspotfeedback.com/hubfs/123/a.png]"
+ },
+ {
+  "name": "hf_resize_image_url_edge",
+  "output": "[https://f.hubspotusercontent-na2.net/hub/1/hubfs/a%20b.png?width=100&name=a%20b.png]\n[https://f.hubspotusercontent-na2.net/hub/1/hubfs/a%2Fb.png?width=100&name=a%2Fb.png]\n[//f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png]\n[https://F.HubSpotUserContent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hubfs/1/a.png#frag]\n[https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hub/1/hubfs/a%zz.png?width=100&name=a%zz.png]\n[https://u:p@f.hubspotusercontent-na2.net:8443/hubfs/1/a.png]\n[http://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png]\n[ftp://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?a=1&b=2&width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hub/12/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hub/1234567/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hub/9876543/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hub/123/hubfs/a.png?width=100&name=a.png]\n[https://f.hubspotusercontent-na2.net/hubfs/1/a.png][https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=100&upscale=true&name=a.png][https://f.hubspotusercontent-na2.net/hub/1/hubfs/a.png?width=2147483647&name=a.png]"
+ },
+ {
+  "name": "hf_bare_function_names",
+  "output": "[F][btn][F][cv][td][u][x]"
+ },
+ {
+  "name": "hf_unixtimestamp_numbers",
+  "output": "[][][2][1][-1][][][true]"
+ },
+ {
+  "name": "hf_color_variant_edge",
+  "output": "[1#23456][##123456][][][#133557][][][#17395b][#0d2f51][][#143658]"
  }
 ]

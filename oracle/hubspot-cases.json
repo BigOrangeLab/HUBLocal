@@ -1356,5 +1356,30 @@
   "name": "fmt_locale_name_fallback",
   "template": "[{{ locale_name('fr-ca','fil') }}|{{ locale_name('fr-ca','haw') }}|{{ locale_name('de','sr-ME') }}]",
   "context": {}
+ },
+ {
+  "name": "date_dst_gap",
+  "template": "[{{ '2026-03-07T02:30:00 America/New_York'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|plus_time(1,'days') }}|{{ '2026-03-08T01:30:00 America/New_York'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|plus_time(1,'hours') }}|{{ '2026-11-01T01:30:00 America/New_York'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|plus_time(1,'hours') }}|{{ '2026-10-31T01:30:00 America/New_York'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|plus_time(1,'days') }}]",
+  "context": {}
+ },
+ {
+  "name": "date_zone_id_case",
+  "template": "[{{ today('us/eastern') }}|{{ today('US/Eastern') is defined }}|{{ today('europe/london') }}]",
+  "context": {}
+ },
+ {
+  "name": "date_zoned_vs_pyish_equals",
+  "template": "[{{ today() == (today()|plus_time(0,'days')) }}|{{ (today()|plus_time(0,'days')) == (today()|plus_time(0,'days')) }}|{{ today() == today() }}]",
+  "context": {}
+ },
+ {
+  "name": "date_lmt_offset",
+  "template": "[{{ '1890-06-01T12:00:00 Europe/Brussels'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\") }}|{{ '1890-06-01T12:00:00 Europe/Brussels'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|datetimeformat('%z') }}|{{ '1890-06-01T12:00:00 Europe/Brussels'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|unixtimestamp }}]",
+  "context": {}
+ },
+ {
+  "name": "date_bc_years",
+  "template": "[{{ '0001-01-01T00:00:00 UTC'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|minus_time(10,'years') }}|{{ '0001-01-01T00:00:00 UTC'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|minus_time(10,'years')|datetimeformat('%Y-%m-%d') }}|{{ '0001-01-01T00:00:00 UTC'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|minus_time(10,'years')|unixtimestamp }}]",
+  "context": {}
  }
 ]

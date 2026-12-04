@@ -260,10 +260,10 @@ export function withZoneOf(src: Date, d: Date): Date {
   return src instanceof ZonedDate && !Number.isNaN(d.getTime()) ? new ZonedDate(d.getTime(), src.zone) : d;
 }
 
-/** The zone a date compares with: plain dates are ZoneOffset.UTC. */
-const zoneKey = (d: Date) => (d instanceof ZonedDate ? d.zone : 'Z');
+/** The zone a date compares with: plain dates are ZoneOffset.UTC. A ZonedDateTime (today()) never equals a PyishDate. */
+const zoneKey = (d: Date) => `${d instanceof ZonedDate ? d.zone : 'Z'}${d instanceof ZonedDate && d.java ? ' java' : ''}`;
 
-/** Java's equals: the same instant in the same zone (checked on a portal: +05:00 and Z differ). */
+/** Java's equals: the same class, instant and zone (checked on a portal: +05:00 and Z differ, and so do today() and today()|plus_time(0, 'days')). */
 export function sameDate(a: Date, b: Date): boolean {
   return a.getTime() === b.getTime() && zoneKey(a) === zoneKey(b);
 }
@@ -271,17 +271,21 @@ export function sameDate(a: Date, b: Date): boolean {
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 function formatPyishDate(d: Date): string {
-  if (!(d instanceof ZonedDate)) return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
   const p = dateParts(d, intlZone(d) ?? 'UTC');
-  const date = `${p.year > 9999 ? '+' : ''}${String(p.year).padStart(4, '0')}-${pad2(p.month)}-${pad2(p.day)}`;
-  if (!d.java) return `${date} ${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}`;
+  if (!(d instanceof ZonedDate) || !d.java) {
+    // A PyishDate prints the year of the era: 10 BC is 0010 (checked on a portal).
+    const y = p.year > 0 ? p.year : 1 - p.year;
+    return `${y > 9999 ? '+' : ''}${String(y).padStart(4, '0')}-${pad2(p.month)}-${pad2(p.day)} ${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}`;
+  }
+  // ISO years: -0009 for 10 BC, +10000 past 9999.
+  const date = `${p.year > 9999 ? '+' : p.year < 0 ? '-' : ''}${String(Math.abs(p.year)).padStart(4, '0')}-${pad2(p.month)}-${pad2(p.day)}`;
   // Java's ZonedDateTime.toString(): seconds and milliseconds only when not 0,
   // the offset ("Z" for 0), then the region in brackets unless the zone is an offset.
   let time = `${pad2(p.hour)}:${pad2(p.minute)}`;
   if (p.second || p.ms) time += `:${pad2(p.second)}`;
   if (p.ms) time += `.${String(p.ms).padStart(3, '0')}`;
-  const m = p.offsetMinutes;
-  const off = m === 0 ? 'Z' : `${m < 0 ? '-' : '+'}${pad2(Math.floor(Math.abs(m) / 60))}:${pad2(Math.abs(m) % 60)}`;
+  const secs = Math.round(Math.abs(p.offsetMinutes) * 60);
+  const off = secs === 0 ? 'Z' : `${p.offsetMinutes < 0 ? '-' : '+'}${pad2(Math.floor(secs / 3600))}:${pad2(Math.floor(secs / 60) % 60)}${secs % 60 ? `:${pad2(secs % 60)}` : ''}`;
   const region = /^(Z|[+-]\d{2}:\d{2})$/.test(d.zone) ? '' : `[${d.zone}]`;
   return `${date}T${time}${off}${region}`;
 }

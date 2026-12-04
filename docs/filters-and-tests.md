@@ -145,10 +145,17 @@ Dates keep their time zone, as on HubSpot. The parts, the printed form,
   `zone` and `offset`. `month` and `dayOfWeek` are Java enums, which print
   nothing.
 - `plus_time` and `minus_time` on it give a PyishDate in the same zone.
-- Zone ids are case-sensitive, as in Java: `today("utc")` renders nothing.
+- Zone ids are case-sensitive, as in Java: `today("utc")` and `today("us/eastern")` render nothing.
+- It never equals a PyishDate, even for the same instant and zone: `today() == (today()|plus_time(0, 'days'))` is false.
   `today("UTC+2")` keeps its prefix (`UTC+02:00`).
 - It has no `strftime()`. HubSpot refuses to save a template that calls it,
   so use `|datetimeformat`.
+
+Like Java, a local time that doesn't exist because the clocks go forward
+moves later by the gap (`02:30` on the change day is `03:30`), and one that
+happens twice takes the earlier one. Old local mean times keep their seconds
+(`+00:17:30` for Brussels in 1890; `%z` prints `+0017`). Dates before 1 AD
+print the year of the era: ten years before `0001-01-01` is `0010-01-01`.
 
 Java names some zones differently from Node: `%Z` for Asia/Tokyo is `JST` on
 HubSpot but `GMT+9` locally. Offsets (`%z`) are the same.

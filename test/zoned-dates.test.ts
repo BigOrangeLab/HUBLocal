@@ -96,3 +96,27 @@ describe('review follow-ups (zd_arithmetic, zd_today_bad_zone)', () => {
     assert.equal(e.fromString('{% set local_dt = d %}{{ year == (local_dt.year) }}|{{ local_dt.year }}').render({ d }), 'false|2031');
   });
 });
+
+describe('edge cases from #46 (date_* cases)', () => {
+  const F = `"yyyy-MM-dd'T'HH:mm:ss VV"`;
+  test('a local time in a DST gap moves later by the gap', () => {
+    assert.equal(out(`{{ '2026-03-07T02:30:00 America/New_York'|strtotime(${F})|plus_time(1,'days') }}|{{ '2026-10-31T01:30:00 America/New_York'|strtotime(${F})|plus_time(1,'days')|unixtimestamp }}`),
+      '2026-03-08 03:30:00|1793511000000');
+  });
+  test('zone ids with lowercase parts are refused, as Java does', () => {
+    const r = run("[{{ today('us/eastern') }}|{{ today('europe/london') }}|{{ today('US/Eastern') is defined }}]");
+    assert.equal(r.output, '[||true]');
+  });
+  test('today() never equals a PyishDate', () => {
+    assert.equal(out("{{ today() == (today()|plus_time(0,'days')) }}|{{ today() == today() }}"), 'false|true');
+  });
+  test('local mean time offsets keep their seconds', () => {
+    const d = `'1890-06-01T12:00:00 Europe/Brussels'|strtotime(${F})`;
+    assert.equal(out(`{{ ${d} }}|{{ ${d}|datetimeformat('%z') }}|{{ ${d}|unixtimestamp }}`), '1890-06-01 12:00:00|+0017|-2511433050000');
+  });
+  test('years before 1 AD and below 100', () => {
+    const d = `'0001-01-01T00:00:00 UTC'|strtotime(${F})|minus_time(10,'years')`;
+    assert.equal(out(`{{ ${d} }}|{{ ${d}|datetimeformat('%Y-%m-%d') }}|{{ ${d}|unixtimestamp }}`), '0010-01-01 00:00:00|0010-01-01|-62451216000000');
+    assert.equal(out(`{{ '0050-06-15T00:00:00 UTC'|strtotime(${F})|plus_time(1,'days') }}`), '0050-06-16 00:00:00');
+  });
+});

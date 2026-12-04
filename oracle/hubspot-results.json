@@ -2620,5 +2620,25 @@
  {
   "name": "fmt_locale_name_fallback",
   "output": "[French - Canada|French - Canada|Немачки]"
+ },
+ {
+  "name": "date_dst_gap",
+  "output": "[2026-03-08 03:30:00|2026-03-08 03:30:00|2026-11-01 01:30:00|2026-11-01 01:30:00]"
+ },
+ {
+  "name": "date_zone_id_case",
+  "output": "[|true|]"
+ },
+ {
+  "name": "date_zoned_vs_pyish_equals",
+  "output": "[false|true|true]"
+ },
+ {
+  "name": "date_lmt_offset",
+  "output": "[1890-06-01 12:00:00|+0017|-2511433050000]"
+ },
+ {
+  "name": "date_bc_years",
+  "output": "[0010-01-01 00:00:00|0010-01-01|-62451216000000]"
  }
 ]

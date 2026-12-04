@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@6d057e28   x ",
+  "output" : "[Ljava.lang.String;@14aabf57   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@192342b5",
+  "output" : "cba [Ljava.lang.Object;@6aef025a",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1325,5 +1325,217 @@
 }, {
   "name" : "nf_pow_long",
   "output" : "9223372036854775807|9223372036854775807|4611686018427387904|-9223372036854775808|-9223372036854775808",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_a",
+  "output" : "[Thu][Thu]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_b",
+  "output" : "[Dec][12]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_c",
+  "output" : "[Dec 3, 2026, 5:05:09 PM][Dec 3, 2026, 5:05:09 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_d",
+  "output" : "[03][3]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_e",
+  "output" : "[3][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_f",
+  "output" : "[000000][00000]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_g",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%g'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%g': unknown format code 'g'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-g'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-g': unknown format code 'g'" ]
+}, {
+  "name" : "dt_lower_h",
+  "output" : "[05][5]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_i",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%i'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%i': unknown format code 'i'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-i'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-i': unknown format code 'i'" ]
+}, {
+  "name" : "dt_lower_j",
+  "output" : "[337][337]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_k",
+  "output" : "[17][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_l",
+  "output" : "[5][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_m",
+  "output" : "[12][12]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_n",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%n'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%n': unknown format code 'n'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-n'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-n': unknown format code 'n'" ]
+}, {
+  "name" : "dt_lower_o",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%o'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%o': unknown format code 'o'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-o'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-o': unknown format code 'o'" ]
+}, {
+  "name" : "dt_lower_p",
+  "output" : "[PM][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_q",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%q': unknown format code 'q'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-q': unknown format code 'q'" ]
+}, {
+  "name" : "dt_lower_r",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%r'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%r': unknown format code 'r'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-r'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-r': unknown format code 'r'" ]
+}, {
+  "name" : "dt_lower_s",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%s'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%s': unknown format code 's'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-s'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-s': unknown format code 's'" ]
+}, {
+  "name" : "dt_lower_t",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%t'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%t': unknown format code 't'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-t'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-t': unknown format code 't'" ]
+}, {
+  "name" : "dt_lower_u",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%u'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%u': unknown format code 'u'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-u'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-u': unknown format code 'u'" ]
+}, {
+  "name" : "dt_lower_v",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%v'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%v': unknown format code 'v'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-v'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-v': unknown format code 'v'" ]
+}, {
+  "name" : "dt_lower_w",
+  "output" : "[5][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_x",
+  "output" : "[12/3/26][12/3/26]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_y",
+  "output" : "[26][2026]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_z",
+  "output" : "[+0000][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_a",
+  "output" : "[Thursday][Thu]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_b",
+  "output" : "[December][Dec]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_c",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%C'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%C': unknown format code 'C'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-C'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-C': unknown format code 'C'" ]
+}, {
+  "name" : "dt_upper_d",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%D'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%D': unknown format code 'D'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-D'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-D': unknown format code 'D'" ]
+}, {
+  "name" : "dt_upper_e",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%E'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%E': unknown format code 'E'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-E'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-E': unknown format code 'E'" ]
+}, {
+  "name" : "dt_upper_f",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%F'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%F': unknown format code 'F'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-F'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-F': unknown format code 'F'" ]
+}, {
+  "name" : "dt_upper_g",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%G'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%G': unknown format code 'G'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-G'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-G': unknown format code 'G'" ]
+}, {
+  "name" : "dt_upper_h",
+  "output" : "[17][17]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_i",
+  "output" : "[05][5]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_j",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%J'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%J': unknown format code 'J'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-J'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-J': unknown format code 'J'" ]
+}, {
+  "name" : "dt_upper_k",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%K'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%K': unknown format code 'K'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-K'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-K': unknown format code 'K'" ]
+}, {
+  "name" : "dt_upper_l",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%L'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%L': unknown format code 'L'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-L'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-L': unknown format code 'L'" ]
+}, {
+  "name" : "dt_upper_m",
+  "output" : "[05][5]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_n",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%N'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%N': unknown format code 'N'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-N'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-N': unknown format code 'N'" ]
+}, {
+  "name" : "dt_upper_o",
+  "output" : "[][]",
+  "errors" : [ "FATAL: java.lang.StringIndexOutOfBoundsException: Index 2 out of bounds for length 2", "FATAL: java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 3" ]
+}, {
+  "name" : "dt_upper_p",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%P'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%P': unknown format code 'P'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-P'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-P': unknown format code 'P'" ]
+}, {
+  "name" : "dt_upper_q",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%Q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%Q': unknown format code 'Q'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-Q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-Q': unknown format code 'Q'" ]
+}, {
+  "name" : "dt_upper_r",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%R'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%R': unknown format code 'R'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-R'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-R': unknown format code 'R'" ]
+}, {
+  "name" : "dt_upper_s",
+  "output" : "[09][9]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_t",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%T'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%T': unknown format code 'T'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-T'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-T': unknown format code 'T'" ]
+}, {
+  "name" : "dt_upper_u",
+  "output" : "[49][49]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_v",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%V'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%V': unknown format code 'V'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-V'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-V': unknown format code 'V'" ]
+}, {
+  "name" : "dt_upper_w",
+  "output" : "[49][49]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_x",
+  "output" : "[5:05:09 PM][5:05:09 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_y",
+  "output" : "[2026][2026]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_z",
+  "output" : "[UTC][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_percent",
+  "output" : "[%|%][100%]",
   "errors" : [ ]
 } ]

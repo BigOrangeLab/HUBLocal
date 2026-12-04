@@ -172,7 +172,16 @@ example:
 | `{{ '1,5'\|float }}` | `15.0` (`,` is the grouping separator) | `1.5` |
 | `{{ t\|format_date('long') }}` | `December 3, 2026` | `3. Dezember 2026` |
 | `{{ t\|datetimeformat('%B') }}` | `December` | `Dezember` |
+| `{{ t\|datetimeformat('%c') }}` | `Dec 3, 2026, 5:05:09 PM` (with a narrow no-break space before `PM`, as in Java) | `03.12.2026, 17:05:09` |
+| `{{ t\|datetimeformat('%w') }}` (a Thursday) | `5` (weeks start on Sunday) | `4` (weeks start on Monday) |
 | `{{ locale }}` | `en_US` | `de_DE` |
+
+`datetimeformat` isn't Python's strftime. Each code stands for a Java
+pattern, so `%c`, `%x` and `%X` are the locale's own formats, not Python's
+`Thu Dec  3 17:05:09 2026`. `%-` drops the pattern's first letter, which
+makes `%-e` empty and `%-y` the four-digit year. An unknown code such as `%q`
+or `%D` makes the expression render nothing. See
+[`datetimeformat`](filters-and-tests.md) for the full list.
 
 Dates are formatted in UTC unless you pass a time zone, whatever the portal's
 time zone is. With no zone given, the Java pattern letter `z` prints `Z`.

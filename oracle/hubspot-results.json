@@ -2680,5 +2680,13 @@
  {
   "name": "fmt_address_empty_parts",
   "output": "[|1 A St~C, Z1~K|1 A St~Z1 C~K|1 A St~C, S Z1~K|1 A St~C, S Z1~K|1 A St~C, S Z1~K]"
+ },
+ {
+  "name": "fmt_name_keywords_kana",
+  "output": "[Ada Lovelace|Ada Lovelace|Acme|||ﾀﾛｰ ﾔﾏﾀﾞ|山田 ジョン・ポール|タロー・ヤマダ|山田 ヤマダ 花子]"
+ },
+ {
+  "name": "fmt_address_untrimmed",
+  "output": "[ 1 A St ~ C , S Z1~K|1 A St~C, S Z1~K|1 A St~C, S 2110~true]"
  }
 ]

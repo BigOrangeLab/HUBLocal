@@ -91,13 +91,13 @@ test('locale_name: English for languages Java has no names in; Cyrillic Serbian'
 test('format_name: family name first only for Chinese, Japanese and Korean names', () => {
   const r = render("[{{ format_name('Ada', 'Lovelace', 'en-US') }}|{{ format_name('Ada', 'Lovelace', 'ja-JP') }}|{{ format_name('太郎', '山田', 'en-US') }}|{{ format_name('민준', '김', 'ko-KR') }}|{{ format_name('Ada', '山田', 'ja') }}|{{ format_name(' Ada ', '', 'en-US') }}|{{ format_name(none, 'Lovelace', 'en-US') }}]");
   assert.equal(r.output, '[Ada Lovelace|Ada Lovelace|山田 太郎|김 민준|Ada 山田|Ada|Lovelace]');
-  const bad = render("[{{ format_name('Ada', 'Lovelace') }}|{{ format_name(first_name='Ada', last_name='Lovelace', locale='en-US') }}]");
-  assert.equal(bad.output, '[|]');
-  assert.equal(bad.warnings.length, 2);
+  const more = render("[{{ format_name('Ada', 'Lovelace') }}|{{ format_name(first_name='Ada', last_name='Lovelace', locale='en-US') }}|{{ format_name('タロー', 'ヤマダ', 'ja') }}|{{ format_name('ジョン・ポール', '山田', 'ja') }}|{{ format_name('ﾀﾛｰ', 'ﾔﾏﾀﾞ', 'ja') }}]");
+  assert.equal(more.output, '[|Ada Lovelace|タロー・ヤマダ|山田 ジョン・ポール|ﾀﾛｰ ﾔﾏﾀﾞ]');
+  assert.equal(more.warnings.length, 1);
 });
 
 test('format_company_name: the trimmed name, with exactly two values', () => {
-  const r = render("[{{ format_company_name(' Acme Inc ', 'en-US') }}|{{ format_company_name(5, none) }}|{{ format_company_name(none, 'en-US') }}|{{ format_company_name('Acme') }}|{{ format_company_name('Acme', true, 'en-US') }}]");
+  const r = render("[{{ format_company_name(' Acme Inc ', 'en-US') }}|{{ format_company_name(5, locale=none) }}|{{ format_company_name(none, 'en-US') }}|{{ format_company_name('Acme') }}|{{ format_company_name('Acme', true, 'en-US') }}]");
   assert.equal(r.output, '[Acme Inc|5|||]');
   assert.equal(r.warnings.length, 2);
 });
@@ -109,5 +109,6 @@ test('format_address: lines laid out by locale', () => {
     '1 A St, B2~C, S Z1~K|1 A St, B2~C, S Z1~K|1 A St, B2~Z1 C~S K|1 A St, B2~C S K~Z1|1 A St, B2~C~S K Z1|1 A St, B2~Z1 C~S K');
   const empty = render("[{{ format_address('de-DE', {'address': '1 A St', 'city': 'C', 'state': '', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-US', {'address': '', 'city': '', 'state': '', 'zip': '', 'country': ''}) }}|{{ type(format_address('en-US', {'city': 'C'})) }}]");
   assert.equal(empty.output, '[1 A St~Z1 C~K|[]|list]');
+  assert.equal(render("{{ format_address('en-us ', {'address': ' 1 A St ', 'city': ' C ', 'state': 'S', 'zip': 2110, 'country': true})|join('~') }}").output, ' 1 A St ~ C , S 2110~true');
   assert.equal(empty.warnings.length, 1);
 });

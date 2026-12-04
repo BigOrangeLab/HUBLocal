@@ -2278,5 +2278,41 @@
   "name": "hs_contact_tokens_in_page",
   "template": "[{{ contact }}|{{ contact.firstname }}|{{ contact.firstname is defined }}|{{ type(company) }}|{{ type(owner) }}|{{ company.name }}|{{ contact|length }}|{{ \"a<br>b<p>c</p>d\"|striptags }}]",
   "context": {}
+ },
+ {
+  "name": "hs_email_contact_dict_methods",
+  "template": "[{{ contact.get(\"firstname\") }}|{{ \"x\" in contact }}|{{ contact|list }}|{% if contact %}T{% else %}F{% endif %}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_contact_update",
+  "template": "[{% do contact.update({\"firstname\":\"Z\"}) %}{{ contact.firstname }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_contact_unknown_prop",
+  "template": "[{{ contact.zz_custom_prop }}|{{ company.zz_custom_prop }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_menu",
+  "template": "{% set x %}{% menu \"m\" %}{% endset %}[{{ x[:110] }}]",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_module_missing",
+  "template": "{% module \"x\" path=\"./nope\" %}",
+  "context": {},
+  "templateType": "email"
+ },
+ {
+  "name": "hs_email_module_custom",
+  "template": "{% module \"m1\" path=\"./_fx/hl_tiny\" %}",
+  "context": {},
+  "templateType": "email"
  }
 ]

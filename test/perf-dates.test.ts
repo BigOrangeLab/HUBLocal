@@ -22,6 +22,8 @@ describe('linear time on hostile input', () => {
   test('striptags with unclosed "<" and "<!--"', () => fast(500, () => {
     assert.equal(r('{{ s|striptags|length }}', { s: '<'.repeat(N) }), String(N));
     r('{{ s|striptags }}', { s: '<!--'.repeat(N / 4) });
+    r('{{ s|striptags }}', { s: `<${' '.repeat(N)}>` });
+    r('{{ s|striptags }}', { s: '</div>'.repeat(N / 6) });
   }));
   test('truncatehtml and closehtml with unclosed "<"', () => fast(500, () => {
     r('{{ s|truncatehtml(10) }}', { s: '<'.repeat(N) });

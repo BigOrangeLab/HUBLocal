@@ -204,6 +204,12 @@ export function beanPropertyName(name: string): string {
 }
 
 /** An object can give the value |tojson writes for it (a Java object's JSON form can differ from its fields). */
+/**
+ * A function giving the value of a missing attribute or key, for objects
+ * whose every property exists (such as an email preview's contact).
+ */
+export const ATTR_FALLBACK: unique symbol = Symbol('hublocal.attrFallback');
+
 export const TO_JSON: unique symbol = Symbol('hublocal.toJson');
 
 /** The JAVA_TYPE an object declares, if any. */
@@ -617,7 +623,11 @@ export function builtinMethod(obj: unknown, name: string): Callable | undefined 
       case 'items': return () => [...m.entries()].map(([k, v]) => new MapEntry(String(k), v));
       case 'keys': return () => [...m.keys()];
       case 'values': return () => [...m.values()];
-      case 'get': return (k: unknown, def: unknown = null) => (m.has(toStr(k)) ? m.get(toStr(k)) : def);
+      case 'get': return (k: unknown, def: unknown = null) => {
+        if (m.has(toStr(k))) return m.get(toStr(k));
+        const fallback = (m as { [ATTR_FALLBACK]?: unknown })[ATTR_FALLBACK];
+        return typeof fallback === 'function' ? fallback(toStr(k)) : def;
+      };
       case 'update': return (other: unknown) => { for (const k of dictKeys(other)) m.set(k, dictGet(other, k)); return null; };
     }
     return undefined;

@@ -7,7 +7,7 @@ import { replaceLoneSurrogates } from './java.ts';
 import {
   Undefined, undef, isUndefined, SafeString, Kwargs, MACRO, type Callable,
   isTruthy, toStr, toNumber, elEquals, elContains, compare, toList, contains, isDict, dictGet, dictKeys, setOwn, hasOwn,
-  builtinMethod, escapeHtml, markSafe, splitKwargs, isString, str, length,
+  builtinMethod, ATTR_FALLBACK, escapeHtml, markSafe, splitKwargs, isString, str, length,
   MapEntry, JDouble, dbl, isNum, isFloat, isJavaBean, beanPropertyName,
 } from './runtime.ts';
 import { defaultFilters, POSITIONAL_KWARG_FILTERS } from './filters.ts';
@@ -778,6 +778,12 @@ export class Renderer {
   getAttr(obj: unknown, name: string, forCall = false): unknown {
     if (isUndefined(obj) || obj === null) return undef(name);
     if (isJavaBean(obj)) name = beanPropertyName(name);
+    // A method call beats a key of the same name: {"items": 1}.items() is the
+    // method, as in Jinjava (f_dict_method_vs_key).
+    if (forCall && (obj instanceof Map || isDict(obj))) {
+      const m = builtinMethod(obj, name);
+      if (m) return m;
+    }
     if (obj instanceof Map) {
       if (obj.has(name)) return obj.get(name);
     } else if (isDict(obj)) {
@@ -789,6 +795,8 @@ export class Renderer {
         return v;
       }
     }
+    const fallback = (obj as { [ATTR_FALLBACK]?: unknown })[ATTR_FALLBACK];
+    if (typeof fallback === 'function') return fallback(name);
     const m = builtinMethod(obj, name);
     if (m) {
       if (forCall) return m;

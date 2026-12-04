@@ -208,10 +208,13 @@ const JSOUP_BLOCK_TAGS = new Set(('html head body frameset script noscript style
 /**
  * A space goes before a block tag or <br>, and after a closing block tag
  * when text follows it (f_striptags_blocks): "a<br>b<p>c</p>d" gives
- * "a b c d", but "<b>e</b>f" gives "ef".
+ * "a b c d", but "<b>e</b>f" gives "ef". A closing tag that wasn't opened
+ * is ignored, as Jsoup ignores it (f_striptags_stray_close).
  */
+const TAG_HEAD = /<(\/?)([a-zA-Z][\w-]*)/y;
 function striptags(s: string): string {
   const t = removeSpans(s, '<!--', '-->');
+  const open = new Map<string, number>();
   let out = '';
   let i = 0;
   for (;;) {
@@ -220,12 +223,19 @@ function striptags(s: string): string {
     const end = t.indexOf('>', start + 1);
     if (end === -1) break;
     out += t.slice(i, start);
-    const m = /^<\s*(\/?)\s*([a-zA-Z][\w-]*)/.exec(t.slice(start, end));
-    if (m) {
+    TAG_HEAD.lastIndex = start;
+    const m = TAG_HEAD.exec(t);
+    if (m && m.index === start && TAG_HEAD.lastIndex <= end + 1) {
       const name = m[2].toLowerCase();
-      const block = JSOUP_BLOCK_TAGS.has(name);
-      if (name === 'br' || (block && !m[1])) out += ' ';
-      else if (block && m[1] && end + 1 < t.length && t[end + 1] !== '<') out += ' ';
+      if (name === 'br') out += ' ';
+      else if (JSOUP_BLOCK_TAGS.has(name)) {
+        const n = open.get(name) ?? 0;
+        if (!m[1]) { out += ' '; open.set(name, n + 1); }
+        else if (n > 0) {
+          open.set(name, n - 1);
+          if (end + 1 < t.length && t[end + 1] !== '<') out += ' ';
+        }
+      }
     }
     i = end + 1;
   }

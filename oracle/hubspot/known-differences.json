@@ -16,5 +16,6 @@
  "dl_ampm": "%p uses Java's own locale data: ja is 午後, but HubSpot prints PM for Serbian where Intl (and Java 21's CLDR) say по подне, so hublocal keeps AM/PM everywhere.",
  "dl_zone_paris": "Short zone names outside the US (CET for Europe/Paris, IST for Asia/Kolkata) come from Java's own zone data; Intl only has GMT+1 and GMT+5:30, and in Serbian GMT-5 for New York.",
  "theme_tojson": "HubSpot's theme values are filled in as a template reads them, and |tojson shows only those (others are \"\"). HubLocal's theme is computed up front, so |tojson shows every value. Read fields directly instead of serializing theme.",
- "hubspot_module_form": "@hubspot/form is built from a form in the portal; HubLocal renders a marked placeholder in the same module and widget wrappers, and warns."
+ "hubspot_module_form": "@hubspot/form is built from a form in the portal; HubLocal renders a marked placeholder in the same module and widget wrappers, and warns.",
+ "hs_email_contact_unknown_prop": "HubSpot prints a property the portal doesn't have as {{contact.prop}}; HubLocal doesn't know the portal's properties, so it prints every property as a token (CONTACT.PROP)."
 }

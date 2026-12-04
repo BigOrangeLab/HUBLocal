@@ -8,8 +8,9 @@ echo '{"pageType": "email", "domain": "www.example.com", "siteSettings": {"compa
 hublocal render templates/newsletter.html --site email-site.json
 ```
 
-Everything below was checked on a real HubSpot portal (the `hs_email_*` and
-`hs_contact_tokens_in_page` cases in `oracle/hubspot-cases.json`).
+Everything below was checked in a real HubSpot portal's template preview
+(the `hs_email_*` and `hs_contact_tokens_in_page` cases in
+`oracle/hubspot-cases.json`), except where it says otherwise.
 
 ## Email variables
 
@@ -47,7 +48,11 @@ property exists and prints as its token in capitals:
 {{ contact }}                   {# {{contact}} #}
 ```
 
-A property's token is never empty, so `|default` doesn't apply. Use
+The dicts have no keys of their own: `"firstname" in contact` is false,
+`{% if contact %}` is false, `contact|list` is `[{{contact}}]`, and
+`contact.update(...)` changes nothing. `contact.get("firstname")` gives the
+token too. A property's token is never empty, so `|default` doesn't apply, and
+`{% if contact.firstname %}` is always true. Use
 `personalization_token("contact.firstname", "Friend")`, which gives the default.
 
 To render with a real recipient, put their values in the site config's
@@ -57,16 +62,20 @@ To render with a real recipient, put their values in the site config's
 { "pageType": "email", "request": { "contact": { "firstname": "Ada" }, "company": { "name": "Acme" } } }
 ```
 
-These dicts exist in page templates too, as on HubSpot.
+These dicts exist in page templates too, as in a page template's preview (a
+published page with a known visitor may differ). `variables` in the site config
+replaces them, as it replaces any built-in global.
 
 On HubSpot, a property the portal doesn't have prints as
-`{{contact.my_prop}}` instead of `CONTACT.MY_PROP`. HubLocal doesn't know
-the portal's properties, so it prints every property as a token.
+`{{contact.my_prop}}` instead of `CONTACT.MY_PROP` (`hs_email_contact_unknown_prop`).
+HubLocal doesn't know the portal's properties, so it prints every property as
+a token. `contact|tojson` and `contact|pprint` also differ from HubSpot's.
 
 ## Wrappers and email tags
 
-In an email, widget wrappers are `div`s instead of `span`s. Widget and module
-wrappers have `style="color: inherit; font-size: inherit; line-height: inherit;"`.
+In an email, widget and menu wrappers are `div`s instead of `span`s, and so is
+a missing module's. Widget, menu and module wrappers (custom modules too) have
+`style="color: inherit; font-size: inherit; line-height: inherit;"`.
 
 | Tag | In a preview |
 |---|---|

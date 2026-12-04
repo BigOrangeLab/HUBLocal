@@ -25,9 +25,9 @@ import { isEmail, wrapperStyle, EMAIL_STYLE } from './email.ts';
 const idName = (name: string) => name.replace(/\W+/g, '_');
 
 /** A widget's wrapper: a span on a page, a div with inherited text styles in an email (hs_email_widgets). */
-export const wrapper = (name: string, type: string, body: string, ctx?: RenderContext) => {
-  const el = ctx && isEmail(ctx) ? 'div' : 'span';
-  return `<${el} id="hs_cos_wrapper_${idName(name)}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_${type}" style="${ctx ? wrapperStyle(ctx) : ''}" data-hs-cos-general-type="widget" data-hs-cos-type="${type}">${body}</${el}>`;
+export const wrapper = (name: string, type: string, body: string, ctx: RenderContext) => {
+  const el = isEmail(ctx) ? 'div' : 'span';
+  return `<${el} id="hs_cos_wrapper_${idName(name)}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_${type}" style="${wrapperStyle(ctx)}" data-hs-cos-general-type="widget" data-hs-cos-type="${type}">${body}</${el}>`;
 };
 
 /** An attribute value: HubSpot escapes only `&` and `"` (widget_image_escaping). */

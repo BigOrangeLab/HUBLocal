@@ -2326,5 +2326,13 @@
   "errors": [
    "FATAL: java.lang.NumberFormatException: Cannot parse null string"
   ]
+ },
+ {
+  "name": "round_none_and_non_numbers",
+  "output": "[|||||12.35]",
+  "errors": [
+   "FATAL: Invalid input for 'round': input with value 'true' must be a number",
+   "FATAL: Invalid input for 'round': input with value 'abc' must be a number"
+  ]
  }
 ]

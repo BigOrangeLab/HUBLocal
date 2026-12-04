@@ -31,9 +31,14 @@ function optionView(o: HubDbOption) {
   };
 }
 
+/** Location values from HubDB rows, which |geo_distance measures (a plain dict isn't one). */
+export const hubdbLocations = new WeakSet<object>();
+
 function locationView(v: { lat: number; long?: number; lon?: number }) {
   const lon = v.lon ?? v.long;
-  return { lat: v.lat, lon, type: 'location', [TO_STRING]: () => `{lat=${toStr(v.lat)}, lon=${toStr(lon)}}` };
+  const view = { lat: v.lat, lon, type: 'location', [TO_STRING]: () => `{lat=${toStr(v.lat)}, lon=${toStr(lon)}}` };
+  hubdbLocations.add(view);
+  return view;
 }
 
 type TableLookup = (id: number) => HubDbTable | null;

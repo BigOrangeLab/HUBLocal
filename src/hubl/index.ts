@@ -19,6 +19,7 @@ import { registerFormatting } from './formatting.ts';
 import { registerDynamicPage } from './dynamic-pages.ts';
 import { registerPageHelpers } from './page-helpers.ts';
 import { registerSanitize } from './sanitize.ts';
+import { registerGeo } from './geo.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -53,6 +54,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerFormatting(env, { timeZone: opts.timeZone });
   registerPageHelpers(env);
   registerSanitize(env);
+  registerGeo(env);
   registerTheme(env, { themeSettings: opts.themeSettings });
   registerSite(env, opts.site, { locale: opts.locale });
   registerMenus(env, opts.site?.menus, { domain: opts.site?.domain });

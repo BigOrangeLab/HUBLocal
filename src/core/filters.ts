@@ -759,6 +759,11 @@ export const defaultFilters: Record<string, Filter> = {
   abs: (v) => (isFloat(v) ? dbl(Math.abs(num(v))) : Math.abs(num(v))),
   round: (v, a, kw) => {
     // Jinjava returns a BigDecimal with the requested scale: 9.5|round(2) is "9.50", 2.5|round is "3".
+    // Jinjava gives null for none, and fails the expression for anything that isn't a number.
+    if (v === null || v === undefined || isUndefined(v)) return null;
+    if (!isNum(v) && !isString(v)) {
+      throw new ExpressionAbort(`round: "${toStr(v)}" isn't a number, so Jinjava renders nothing`);
+    }
     const precision = javaInt(arg(a, kw, 0, 'precision', 0), 0);
     const method = toStr(arg(a, kw, 1, 'method', 'common'));
     // Jinjava rounds new BigDecimal(value.toString()) exactly. A double can't
@@ -766,6 +771,7 @@ export const defaultFilters: Record<string, Filter> = {
     if (isNum(v) || isString(v)) {
       bounded(Math.abs(precision), 'round: precision');
       const bd = bigDecimalRound(toStr(v), precision, method);
+      if (!bd && isString(v)) throw new ExpressionAbort(`round: "${toStr(v)}" isn't a number, so Jinjava renders nothing`);
       if (bd) {
         if (precision <= 0 && Number.isSafeInteger(bd.value) && /^-?\d+$/.test(bd.text)) return bd.value;
         return new JDouble(bd.value, Math.max(precision, 0), bd.text);

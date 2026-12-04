@@ -154,6 +154,9 @@ For LOCATION columns:
 `geo_distance(column, lat, long, unit)` uses the haversine formula. Units are
 `MI` (default), `KM`, `M`, `FT` and `NM`. It works with `eq ne lt lte gt gte range`.
 
+In a template, `row.location|geo_distance(lat, long, unit)` gives one row's distance; see
+[Filters and tests](filters-and-tests.md).
+
 ### Testing queries
 
 ```console

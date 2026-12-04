@@ -83,6 +83,23 @@ export function colorContrast(ctx: RenderContext, args: unknown[]): boolean | nu
  * ("sr-Cyrl-ME"), or an unknown in_locale gives "".
  * Returns null when the code is fine but in_locale isn't.
  */
+/**
+ * Languages Java's older (JRE) locale data names things in. HubSpot's
+ * locale_name falls back to English for other known languages ("haw",
+ * "fil"), and uses Cyrillic for Serbian ("sr-ME"), which fits that data
+ * (checked on a portal: fmt_locale_name_fallback). Inferred from those
+ * cases; the full list hasn't been checked one by one.
+ */
+const JAVA_DISPLAY_LANGUAGES = new Set('ar be bg ca cs da de el en es et fi fr ga he hi hr hu id is it ja ko lt lv mk ms mt nl no nb pl pt ro ru sk sl sq sr sv th tr uk vi zh'.split(' '));
+
+/** The locale to name things in, as Java would: English for a language it has no names for, Cyrillic for Serbian. */
+function displayLocale(tag: string): string {
+  const l = new Intl.Locale(tag);
+  if (!JAVA_DISPLAY_LANGUAGES.has(l.language)) return 'en';
+  if (l.language === 'sr' && !l.script) return new Intl.Locale('sr', { script: 'Cyrl', region: l.region }).toString();
+  return tag;
+}
+
 export function localeName(code: unknown, inLocale: unknown): string | null {
   const m = /^([a-z]{2,3})(?:[-_]([a-z]{2}|\d{3}))?$/i.exec(toStr(code));
   if (!m) return '';
@@ -95,11 +112,12 @@ export function localeName(code: unknown, inLocale: unknown): string | null {
     const tag = Intl.getCanonicalLocales(display)[0];
     // A display language Intl doesn't know (such as "xx") would fall back to English; HubSpot gives "".
     if (given && !new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(new Intl.Locale(tag).language)) return null;
-    names = (type, s, short) => new Intl.DisplayNames([tag], { type, fallback: 'none', ...(short ? { style: 'short' } : {}) }).of(s);
+    const shown = displayLocale(tag);
+    names = (type, s, short) => new Intl.DisplayNames([shown], { type, fallback: 'none', ...(short ? { style: 'short' } : {}) }).of(s);
   } catch { return given ? null : ''; }
   const name = names('language', lang);
   if (!name) return '';
-  const cap = name.charAt(0).toLocaleUpperCase(display) + name.slice(1);
+  const cap = name.charAt(0).toLocaleUpperCase(displayLocale(Intl.getCanonicalLocales(display)[0])) + name.slice(1);
   if (!region) return cap;
   if (/^\d+$/.test(region)) return `${cap} - ${region}`;
   if (lang === 'zh' && (region === 'TW' || region === 'CN')) return `${cap} - ${names('script', region === 'TW' ? 'Hant' : 'Hans')}`;
@@ -135,22 +153,25 @@ export function registerFormatting(env: Environment, opts: FormattingOptions = {
       whole = !str(v).includes('.');
     } else return v;
     const given = a[0] ?? kw.locale;
-    const tag = (given === undefined || given === null ? ctx.env.options.locale ?? 'en-US' : toStr(given)).replace(/_/g, '-');
+    // A given locale is read as Java's Locale.forLanguageTag reads it: "de_DE" isn't a tag, so it's the root locale.
+    const tag = given === undefined || given === null ? (ctx.env.options.locale ?? 'en-US').replace(/_/g, '-') : toStr(given);
     const cur = a[1] ?? kw.currency;
     const currency = cur === undefined || cur === null ? ctx.env.options.currency ?? 'USD' : toStr(cur);
     const digits = whole ? 0 : 2;
     const opts: Intl.NumberFormatOptions = { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits, roundingMode: 'halfEven' };
-    try { new Intl.NumberFormat('en', opts); } catch {
+    // Java's Currency.getInstance wants the upper-case code; "eur" fails.
+    try { if (!/^[A-Z]{3}$/.test(currency)) throw new Error(); new Intl.NumberFormat('en', opts); } catch {
       ctx.warn(`format_currency: "${currency}" isn't a currency code such as "USD" or "EUR"; HubSpot renders nothing`);
       return '';
     }
     let known = false;
-    try { known = !!new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(new Intl.Locale(Intl.getCanonicalLocales(tag)[0]).language); } catch { /* not a locale */ }
+    try { known = !tag.includes('_') && !!new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(new Intl.Locale(Intl.getCanonicalLocales(tag)[0]).language); } catch { /* not a locale */ }
     if (!known) {
       ctx.warn(`format_currency: "${tag}" isn't a locale such as "en-US", so HubSpot uses its root format`);
       const parts = new Intl.NumberFormat('en', { ...opts, currencyDisplay: 'narrowSymbol' }).formatToParts(n);
       const sign = parts.filter((p) => p.type === 'minusSign').map((p) => p.value).join('');
-      const symbol = parts.filter((p) => p.type === 'currency').map((p) => p.value).join('');
+      // The root locale's yen is the full-width sign (checked on a portal).
+      const symbol = currency === 'JPY' ? '\uffe5' : parts.filter((p) => p.type === 'currency').map((p) => p.value).join('');
       const number = parts.filter((p) => !['currency', 'minusSign', 'literal'].includes(p.type)).map((p) => p.value).join('');
       return `${sign}${symbol}\u00a0${number}`;
     }

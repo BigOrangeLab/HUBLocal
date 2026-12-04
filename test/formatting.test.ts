@@ -77,3 +77,13 @@ test('to_local_time: milliseconds out of range warn instead of failing', () => {
   assert.equal(r.output, '[|]');
   assert.equal(r.warnings.length, 2);
 });
+
+test('format_currency: root symbols, underscore locales and lower-case codes (#54)', () => {
+  const r = render("[{{ 1234.5|format_currency('xx-bad', 'JPY') }}|{{ 1234.5|format_currency('xx-bad', 'CHF') }}|{{ 1234.5|format_currency('en-US', 'eur') }}|{{ 1234.5|format_currency('de_DE', 'EUR') }}|{{ 1234.5|format_currency('fr_FR') }}]");
+  assert.equal(r.output, '[￥ 1,234.50|CHF 1,234.50||€ 1,234.50|$ 1,234.50]');
+});
+
+test('locale_name: English for languages Java has no names in; Cyrillic Serbian', () => {
+  assert.equal(render("[{{ locale_name('fr-ca', 'fil') }}|{{ locale_name('fr-ca', 'haw') }}|{{ locale_name('de', 'sr-ME') }}|{{ locale_name('de', 'sr-Latn') }}]").output,
+    '[French - Canada|French - Canada|Немачки|Nemački]');
+});

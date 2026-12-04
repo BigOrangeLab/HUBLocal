@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@613686fe   x ",
+  "output" : "[Ljava.lang.String;@19a0b37   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@51eaab71",
+  "output" : "cba [Ljava.lang.Object;@17b808a2",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1569,5 +1569,17 @@
 }, {
   "name" : "dt_fmt_datetime_long",
   "output" : "[December 3, 2026, 5:05:09 PM Z][Thursday, December 3, 2026, 5:05:09 PM Z]",
+  "errors" : [ ]
+}, {
+  "name" : "rx_posix_neg",
+  "output" : "ab__c|12|a#b#",
+  "errors" : [ ]
+}, {
+  "name" : "rx_posix_neg_astral",
+  "output" : "a_b",
+  "errors" : [ ]
+}, {
+  "name" : "rx_posix_neg_case",
+  "output" : "aB_|a__",
   "errors" : [ ]
 } ]

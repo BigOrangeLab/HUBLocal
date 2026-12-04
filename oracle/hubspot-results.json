@@ -1664,5 +1664,17 @@
  {
   "name": "dt_fmt_datetime_long",
   "output": "[3. децембар 2026. 17:05:09 Z][четвртак, 3. децембар 2026. 17:05:09 Z]"
+ },
+ {
+  "name": "rx_posix_neg",
+  "output": "ab__c|12|a#b#"
+ },
+ {
+  "name": "rx_posix_neg_astral",
+  "output": "a_b"
+ },
+ {
+  "name": "rx_posix_neg_case",
+  "output": "aB_|a__"
  }
 ]

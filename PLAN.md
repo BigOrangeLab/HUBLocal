@@ -71,7 +71,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - SQLite store and the query language, including SELECT/MULTISELECT, foreign IDs and geo_distance.
    - `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column`.
    - Import from `hs hubdb fetch` JSON, API JSON and CSV; `hubdb pull` from the live API.
-   - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Still to check on a published page.
+   - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Still to check on a published page (`oracle/hubspot/dynamic-check.ts`, draft for #36).
 5. **Other providers.**
    - CRM: `crm_object(s)`, `crm_associations`, `crm_property_definition(s)`, stored as a generic SQLite object store, with `crm pull`/`crm import` (done, checked on a portal).
    - Blog posts (#34), forms (stub embed). Per-route `request` and `contact` come from `--site` (done).

@@ -15,6 +15,7 @@ renders the same cases on a real portal and records what it produced.
 | `hubdb/` | Snapshots (HubDB v3 API JSON) of the tables the HubDB cases read; `compare.ts` loads them into SQLite. |
 | `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. |
 | `crm-snapshot.ts` | Refreshes `crm.json` from the portal, trimmed. |
+| `dynamic-check.ts` | Compares HubDB dynamic pages with a published page made from `fixtures/hl_dynamic.html` (#36); `--write` records what it printed in `dynamic-results.json`. |
 | `crm.json` | CRM snapshot (the `crm import` format) for the `crm_*` cases: only HubSpot's sample records (the HubSpot company and its two sample contacts) and one deal, with property definitions trimmed to name, label and type except for those the cases read. Every definition is kept, because their number decides the HashMap order of `crm_property_definitions`. |
 | `known-differences.json` | Accepted differences, each with its reason. |
 

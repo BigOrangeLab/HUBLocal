@@ -21,8 +21,26 @@ interface Assets { list: Asset[]; seen: Set<string> }
 // (used on HubSpot to strip its own scripts) leave whole.
 const HEADER = '﷐﷑﷓';
 const FOOTER = '﷐﷒﷓';
-/** What's left of a marker that a filter cut up, also URL-encoded. */
-const LEFTOVER = /[﷐-﷓]|%EF%B7%9[0-3]/gi;
+/**
+ * A marker as it is, or as |escapejs, |escapejson or |urlencode leave it.
+ * HubSpot fills in the assets after the page renders too, so they come out
+ * unescaped even when the variable went through a filter. (In a portal
+ * preview with |escapejs on the footer include, HubSpot's analytics code was
+ * escaped and the required script wasn't. Not kept as an oracle case: the
+ * includes hold portal-specific data.)
+ */
+function markerForms(marker: string): RegExp {
+  const forms = [...marker].map((c) => {
+    const hex = c.charCodeAt(0).toString(16);
+    const utf8 = [...new TextEncoder().encode(c)].map((b) => '%' + b.toString(16).padStart(2, '0')).join('');
+    return { raw: c, js: `\\\\u${hex}`, url: utf8 };
+  });
+  return new RegExp([forms.map((f) => f.raw).join(''), forms.map((f) => f.js).join(''), forms.map((f) => f.url).join('')].join('|'), 'gi');
+}
+const HEADER_FORMS = markerForms(HEADER);
+const FOOTER_FORMS = markerForms(FOOTER);
+/** What's left of a marker that a filter cut up, in any of those forms. */
+const LEFTOVER = /[\uFDD0-\uFDD3]|\\ufdd[0-3]|%EF%B7%9[0-3]/gi;
 
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;
@@ -65,6 +83,9 @@ export function moduleJs(js: string, path: string): string {
   const body = js.split('\n').map((l) => (l ? '    ' + l : l)).join('\n');
   return `<script>\n  var module_${moduleNumber(path)} = (function() {\n${body}\n  })();\n</script>`;
 }
+
+/** position="head", in any case ("HEAD" too, as on HubSpot). */
+const isHead = (v: unknown) => toStr(v ?? '').toLowerCase() === 'head';
 
 function options(v: unknown): Record<string, unknown> {
   return isDict(v) ? (v as Record<string, unknown>) : {};
@@ -119,7 +140,7 @@ export function registerAssets(env: Environment): void {
     // The second argument is a position ("head" or "footer") or a dict of options.
     const o = { ...(typeof args[1] === 'string' || args[1] instanceof SafeString ? { position: toStr(args[1]) } : options(args[1])), ...kwargs };
     const flags = `${isTruthy(o.async) ? 'async ' : ''}${isTruthy(o.defer) ? 'defer ' : ''}`;
-    addAsset(this, toStr(o.position) === 'head' ? 'head' : 'footer', `<script ${flags}src="${attr(url)}"></script>`, `js:${url}`);
+    addAsset(this, isHead(o.position) ? 'head' : 'footer', `<script ${flags}src="${attr(url)}"></script>`, `js:${url}`);
     return '';
   });
 
@@ -127,7 +148,9 @@ export function registerAssets(env: Environment): void {
   env.addTag('require_css', {
     hasBody: true,
     render(call) {
-      addAsset(call.ctx, 'css', call.body());
+      // The same body twice is added once (checked on a portal preview).
+      const body = call.body();
+      addAsset(call.ctx, 'css', body, `css-block:${body}`);
       return '';
     },
   });
@@ -135,7 +158,8 @@ export function registerAssets(env: Environment): void {
   env.addTag('require_js', {
     hasBody: true,
     render(call) {
-      addAsset(call.ctx, toStr(call.kwargs.position) === 'head' ? 'head' : 'footer', call.body());
+      const body = call.body();
+      addAsset(call.ctx, isHead(call.kwargs.position) ? 'head' : 'footer', body, `js-block:${body}`);
       return '';
     },
   });
@@ -143,12 +167,14 @@ export function registerAssets(env: Environment): void {
   env.addGlobal('standard_header_includes', new SafeString(HEADER));
   env.addGlobal('standard_footer_includes', new SafeString(FOOTER));
   env.addFinisher((output, ctx) => {
-    if (!/[﷐-﷓]|%EF%B7%9[0-3]/i.test(output)) return output;
+    if (!new RegExp(LEFTOVER.source, 'i').test(output)) return output;
     const list = (ctx.extras.get('assets') as Assets | undefined)?.list ?? [];
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
-    const done = output.replaceAll(HEADER, pick('css', 'head')).replaceAll(FOOTER, pick('footer'));
-    if (!/[﷐-﷓]|%EF%B7%9[0-3]/i.test(done)) return done;
-    ctx.warn('standard_header_includes or standard_footer_includes was cut or changed by a filter (|truncate, a slice, |urlencode, ...) before it was printed. HubLocal fills them in after the page renders, so it can only do that when they are printed whole; their assets are left out');
+    const head = pick('css', 'head');
+    const foot = pick('footer');
+    const done = output.replace(HEADER_FORMS, () => head).replace(FOOTER_FORMS, () => foot);
+    if (!new RegExp(LEFTOVER.source, 'i').test(done)) return done;
+    ctx.warn('standard_header_includes or standard_footer_includes was cut up by a filter (|truncate, a slice, ...) before it was printed. HubLocal fills them in after the page renders, so it can only do that when they are printed whole; their assets are left out');
     return done.replace(LEFTOVER, '');
   });
 }

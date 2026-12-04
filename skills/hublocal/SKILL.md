@@ -124,6 +124,9 @@ When a template looks right but renders wrong, it's usually one of these
 | HubDB `col__not_in=a`, `col__range=1,5` | not operators; the call returns nothing | `col__nin=a`; `col__gte=1&col__lte=5` |
 | `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
 | `today()` on a portal in another zone | midnight **UTC** | `today('America/New_York')` |
+| `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value: `count="7" show="false"` |
+| two `{% dnd_column width="6" %}` side by side | overlap at offset 0: **the whole `dnd_area` renders nothing** | `offset="0"`, then `offset="6"` |
+| `{% for %}` or `{% if %}` around `dnd_section` | ignored inside a `dnd_area`, contents and all | write the sections out |
 | `{% set obj.x = 1 %}` in a loop | changes nothing unless `obj` is a `namespace()` | `{% set ns = namespace(x=0) %}...{% set ns.x = 1 %}` |
 
 `{% break %}`, `{% continue %}`, `strtodate('2025-12-01', 'yyyy-MM-dd')` (a
@@ -137,8 +140,8 @@ page.
 
 ## Not supported yet
 
-HubSpot's `@hubspot/...` modules, page-editor values, `dnd_area` and the other
-`dnd_*` tags, most HubL globals (`menu`, `blog_*`, `request`, `site_settings`), CRM and blog data, and a dev server. Those
+HubSpot's `@hubspot/...` modules, `module_block`, page-editor values (a
+`dnd_area` renders the template's layout), most HubL globals (`menu`, `blog_*`, `request`, `site_settings`), CRM and blog data, and a dev server. Those
 tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.
 

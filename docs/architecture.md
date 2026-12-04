@@ -118,8 +118,6 @@ stored as JSON and queried with SQLite's `json_extract` and `json_each`.
 
 - `src/server`: a dev server that maps URLs to templates, serves theme assets,
   reloads on changes, routes HubDB dynamic pages and shows an error overlay.
-- `dnd_*` tags (modules are in `src/hubl/modules.ts`, page assets in
-  `src/hubl/assets.ts`).
 - More providers: CRM objects, blog posts, menus, forms and request context.
 
 See [PLAN.md](../PLAN.md).

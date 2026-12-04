@@ -239,9 +239,8 @@ contents as ordinary content.
 `fields.json`: see [Modules](modules.md). Its arguments aren't HubL
 expressions, so quote every value.
 
-`dnd_area` and the other `dnd_*` tags are on the [roadmap](../PLAN.md). Until
-they land, an unknown tag produces a warning and renders nothing, and the rest
-of the template still renders.
+`{% dnd_area %}` and the `dnd_*` tags inside it render HubSpot's grid markup
+from the template's layout: see [Drag-and-drop areas](drag-and-drop.md).
 
 ### Page assets
 

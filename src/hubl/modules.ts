@@ -159,9 +159,9 @@ export function parseLiteral(s: string): unknown {
  * and the literal that text spells, if it is one. Which of the two a field
  * gets depends on the field's type (see override).
  */
-interface ArgValue { text: string; value: unknown }
+export interface ArgValue { text: string; value: unknown }
 
-function argValue(raw: string, ctx: RenderContext): ArgValue {
+export function argValue(raw: string, ctx: RenderContext): ArgValue {
   const render = (s: string) => (/\{[{%]/.test(s) ? ctx.renderString(s, ctx.template) : s);
   const deep = (v: unknown): unknown => {
     if (typeof v === 'string') return render(v);
@@ -189,7 +189,7 @@ function argValue(raw: string, ctx: RenderContext): ArgValue {
   return { text, value: parseLiteral(text) };
 }
 
-const literalOrText = (a: ArgValue) => (a.value === undefined ? a.text : a.value);
+export const literalOrText = (a: ArgValue) => (a.value === undefined ? a.text : a.value);
 
 // ---------------------------------------------------------------------------
 // Field values
@@ -317,17 +317,32 @@ function readJson(ctx: RenderContext, name: string): unknown {
   }
 }
 
-function renderModule(call: TagCall): string {
-  const { ctx } = call;
-  const { name, params } = splitModuleArgs(call.raw ?? '');
+/**
+ * The arguments of a module-style tag by key. Keys that swallowed the next
+ * argument (an unquoted value) are dropped with a warning.
+ */
+export function moduleParams(ctx: RenderContext, tag: string, params: Array<[string, string]>, line?: number): Map<string, string> {
   const args = new Map<string, string>();
   for (const [k, v] of params) {
     if (/[\s=]/.test(k)) {
-      ctx.warn(`module${name ? ` "${name}"` : ''}: "${k}" isn't one argument. On HubSpot an unquoted value runs on into the next argument, so none of these are set; quote each value (count="7" show="false")`);
+      ctx.warn(`${tag}: "${k}" isn't one argument. On HubSpot an unquoted value runs on into the next argument, so none of these are set; quote each value (count="7" show="false")`, line);
       continue;
     }
     args.set(k, v);
   }
+  return args;
+}
+
+function renderModuleTag(call: TagCall): string {
+  const { name, params } = splitModuleArgs(call.raw ?? '');
+  return renderModule(call.ctx, name, moduleParams(call.ctx, `module${name ? ` "${name}"` : ''}`, params));
+}
+
+/**
+ * Render a module: `args` are the tag's raw arguments by key, and `attrs` field
+ * values that are already text (from module_attribute in a dnd_module).
+ */
+export function renderModule(ctx: RenderContext, name: string | null, args: Map<string, string>, attrs?: Map<string, string>): string {
   const flag = (k: string) => args.has(k) && isTruthy(literalOrText(argValue(args.get(k)!, ctx)));
   const noWrapper = flag('no_wrapper');
   const wrap = (tag: 'div' | 'span', body: string) => (noWrapper ? body : `<${tag} id="hs_cos_wrapper_${name ?? ''}" ${WRAPPER_ATTRS}>${body}</${tag}>`);
@@ -350,6 +365,10 @@ function renderModule(call: TagCall): string {
     if (!(e instanceof TemplateNotFoundError)) throw e;
     ast = null;
   }
+  if (!ast && !path) {
+    ctx.warn(`module "${name}": no path; give one, as in path="../modules/hero"`);
+    return wrap('span', NOT_FOUND);
+  }
   if (!ast) {
     const where = joinTemplatePath(`${dir}/module.html`, ctx.template)[0];
     ctx.warn(`module "${name}": no module at "${path}" (looked for ${where}). Absolute paths start with "/"; others are relative to this template`);
@@ -360,7 +379,11 @@ function renderModule(call: TagCall): string {
   const fields: Field[] = Array.isArray(fieldsJson) ? fieldsJson : [];
   const values = defaults(fields);
   for (const f of fields) {
-    if (f && typeof f.name === 'string' && f.name !== '__proto__' && args.has(f.name)) values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
+    if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
+    if (attrs?.has(f.name)) {
+      const text = attrs.get(f.name)!;
+      values[f.name] = override(f, values[f.name], { text, value: parseLiteral(text) });
+    } else if (args.has(f.name)) values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
   }
   values.type = 'module';
 
@@ -387,5 +410,5 @@ function renderModule(call: TagCall): string {
 }
 
 export function registerModules(env: Environment): void {
-  env.addTag('module', { hasBody: false, rawArgs: true, render: renderModule });
+  env.addTag('module', { hasBody: false, rawArgs: true, render: renderModuleTag });
 }

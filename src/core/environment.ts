@@ -26,6 +26,10 @@ export interface TagCall {
   raw?: string;
   /** Render the tag's body (if it has one) in the current scope. */
   body(): string;
+  /** The body's parsed nodes, for tags that read their structure (null without a body). */
+  nodes: Node[] | null;
+  /** Render some nodes (such as part of `nodes`) in the current scope. */
+  renderNodes(nodes: Node[]): string;
   ctx: RenderContext;
   line: number;
 }
@@ -506,6 +510,8 @@ export class Renderer {
         const result = tag.render({
           name: n.tag, args, kwargs, raw: n.raw, ctx: this.ctx, line: n.line,
           body: () => (body ? this.renderToString(body) : ''),
+          nodes: body,
+          renderNodes: (nodes) => this.renderToString(nodes),
         });
         if (result !== undefined && result !== null) out.push(result instanceof SafeString ? result.value : toStr(result));
         return;

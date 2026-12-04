@@ -15,7 +15,10 @@ HubSpot portal (the `md_*`, `mp_*`, `mq_*` and `mr_*` cases in
 A module's `module.css` and `module.js` go into `standard_header_includes`
 and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
 
-Not supported yet: `dnd_area` and the other `dnd_*` tags, `{% module_block %}`, HubSpot's own
+Modules in drag-and-drop areas use `{% dnd_module %}`: see
+[Drag-and-drop areas](drag-and-drop.md).
+
+Not supported yet: `{% module_block %}`, HubSpot's own
 modules (`@hubspot/...`), and per-page values entered in the page editor.
 `module.html` renders with the defaults and whatever the tag passes.
 

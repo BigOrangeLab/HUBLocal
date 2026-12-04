@@ -63,7 +63,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - The HubSpot-only filters missing from open-source Jinjava.
 3. **Themes.**
    - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS (done); `module_block` still to do.
-   - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from template defaults.
+   - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
    - Partials, `theme` settings from `fields.json`.
    - Dev server with file watching, live reload and an error overlay.
 4. **HubDB.** Largely done.

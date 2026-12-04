@@ -231,14 +231,17 @@ function themeFields(ctx: RenderContext, root: string, seen = new Set<string>())
 }
 
 export function registerTheme(env: Environment, opts: ThemeOptions = {}): void {
+  // Copied now, so settings that can't be copied (a function) fail when the
+  // environment is made rather than in the middle of a render.
+  const themeSettings = opts.themeSettings === undefined ? undefined : structuredClone(opts.themeSettings);
   env.addLazyGlobal('theme', (ctx) => {
     const root = themeRoot(ctx);
     if (root === null) {
-      if (opts.themeSettings) ctx.warn(`Theme settings were given, but there's no theme.json in a folder above ${ctx.page} (within the root), so theme is {}; make the root the theme's folder or one above it`);
+      if (themeSettings) ctx.warn(`Theme settings were given, but there's no theme.json in a folder above ${ctx.page} (within the root), so theme is {}; make the root the theme's folder or one above it`);
       return {};
     }
     const fields = themeFields(ctx, root);
     if (!fields) return {};
-    return themeValues(fields, opts.themeSettings, (m) => ctx.warn(m));
+    return themeValues(fields, themeSettings, (m) => ctx.warn(m));
   });
 }

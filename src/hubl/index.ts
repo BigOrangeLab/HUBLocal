@@ -40,7 +40,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerHubDb(env, opts.providers?.hubdb);
   registerCrm(env, opts.providers?.crm, { timeZone: opts.timeZone });
   registerModules(env);
-  registerFunctions(env);
+  registerFunctions(env, { timeZone: opts.timeZone });
   registerTheme(env, { themeSettings: opts.themeSettings });
   registerAssets(env);
   registerDnd(env);

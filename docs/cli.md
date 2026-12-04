@@ -23,7 +23,7 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 | `--context FILE` | none | JSON object whose keys become template variables. |
 | `--locale TAG` | `en-US` | The portal's language (`de-DE`, `fr`, `sr-Cyrl-ME`), for number and date formatting. HubSpot uses the portal's or page's language. |
 | `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value` and CRM amounts. |
-| `--timezone ZONE` | `UTC` | The portal's time zone (`America/New_York`), which CRM dates are shown in. |
+| `--timezone ZONE` | `UTC` | The portal's time zone (`America/New_York`). CRM dates are shown in it, and `local_dt` and `year` use it. |
 | `--theme-settings FILE` | none | JSON object of theme settings (such as `{"colors": {"primary": {"color": "#ff0000"}}}`), laid over the defaults in the theme's `fields.json` for `theme`. The theme is the nearest folder above the template with a `theme.json`, so make `--root` that folder or one above it. See [Theme settings](templates.md#theme-settings-theme). |
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
 

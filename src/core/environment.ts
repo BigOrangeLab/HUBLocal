@@ -14,7 +14,8 @@ import { defaultFilters, POSITIONAL_KWARG_FILTERS } from './filters.ts';
 import { defaultTests } from './tests.ts';
 import { defaultGlobals, isNamespace } from './globals.ts';
 import { joinTemplatePath, type Loader } from './loader.ts';
-import { datePart, strftime } from './dates.ts';
+import { datePart, ownZone, strftime } from './dates.ts';
+import { ZonedDate } from './runtime.ts';
 
 export type Filter = (value: unknown, args: unknown[], kwargs: Record<string, unknown>, ctx: RenderContext) => unknown;
 export type Test = (value: unknown, args: unknown[], ctx: RenderContext) => boolean;
@@ -990,6 +991,7 @@ export { markSafe, length };
 /** A date's strftime() method, and its parts (see datePart). */
 function dateAttr(d: Date, name: string, forCall: boolean): unknown {
   if (Number.isNaN(d.getTime())) return undefined;
-  if (name === 'strftime' && forCall) return (fmt: unknown) => strftime(d, toStr(fmt ?? ''), 'UTC');
+  // A ZonedDateTime (today()) has no strftime.
+  if (name === 'strftime' && forCall) return d instanceof ZonedDate && d.java ? undefined : (fmt: unknown) => strftime(d, toStr(fmt ?? ''), ownZone(d));
   return datePart(d, name);
 }

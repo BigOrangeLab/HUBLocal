@@ -2524,5 +2524,17 @@
  {
   "name": "theme_tojson",
   "output": "[{\"colors\":\"\",\"count\":\"\",\"flat\":\"\",\"gap\":\"\",\"layout\":\"\",\"layout_group\":\"\",\"max_width\":\"\",\"pick\":\"\",\"rounded\":\"\",\"spacing\":\"\",\"typography\":\"\"}]\n[1200#336699][{\"colors\":{\"accent\":\"\",\"half\":\"\",\"none\":\"\",\"primary\":{\"color\":\"#336699\",\"css\":\"#336699\",\"hex\":\"#336699\",\"opacity\":100,\"rgb\":\"rgb(51, 102, 153)\",\"rgba\":\"rgba(51, 102, 153, 1)\"}},\"count\":\"\",\"flat\":\"\",\"gap\":\"\",\"layout\":\"\",\"layout_group\":\"\",\"max_width\":1200,\"pick\":\"\",\"rounded\":\"\",\"spacing\":\"\",\"typography\":\"\"}]"
+ },
+ {
+  "name": "zd_today",
+  "output": "[T00:00Z|T00:00+09:00[Asia/Tokyo]|T00:00Z[UTC]|T00:00+05:30]\n[0|0|0|Asia/Tokyo|+09:00||||true|true|true]\n[00:00 +0900|0|Z|Z|00:00 Z|+05:30|datetime]"
+ },
+ {
+  "name": "zd_strtotime_offset",
+  "output": "[2026-03-05 10:20:30|10|5|10 +0500|10 +0500 +05:00|05 +0000|1772688030000|+05:00|(PyishDate: 2026-03-05 10:20:30)]\n[2026-03-05 10:20:30|10|Z]\n[2026-03-05 11:20:30|11]"
+ },
+ {
+  "name": "zd_local_dt",
+  "output": "[true|true|datetime|true|true|US/Eastern|19|true|true|true]"
  }
 ]

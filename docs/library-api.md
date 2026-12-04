@@ -36,7 +36,7 @@ functions registered. Options:
 | `root` | `string` | none | Theme root; shorthand for `loader: new FileSystemLoader(root)`. |
 | `loader` | `Loader` | none | Custom template loader. Takes precedence over `root`. |
 | `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records; see [CRM objects](crm.md). |
-| `timeZone` | `string` | `'UTC'` | The portal's time zone, which CRM dates are shown in. |
+| `timeZone` | `string` | `'UTC'` | The portal's time zone. CRM dates are shown in it, and `local_dt` and `year` use it. |
 | `themeSettings` | `object` | none | Theme settings laid over the defaults in the theme's `fields.json` for `theme`; see [Theme settings](templates.md#theme-settings-theme). |
 | `strict` | `boolean` | `false` | Throw a `TemplateError` on the first warning. |
 | `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output. HubSpot doesn't do this by default. |
@@ -92,7 +92,7 @@ Variables are plain JavaScript values:
 | arrays | lists |
 | plain objects, `Map` | dicts. Attribute (`d.key`) and item (`d['key']`) access both work. |
 | functions | callables. Called with `this` set to the `RenderContext`; keyword arguments arrive as a trailing `Kwargs`. |
-| `Date` | datetime. Works with the date filters, and prints as `yyyy-MM-dd HH:mm:ss` (UTC). |
+| `Date` | datetime. Works with the date filters, and prints as `yyyy-MM-dd HH:mm:ss` (UTC). For another zone, pass a `ZonedDate`: `new ZonedDate(ms, 'Asia/Tokyo')` prints and reads its parts in Tokyo time. |
 | `SafeString` | a string that is never auto-escaped |
 | `JDouble` | a float with an integral value, which prints as `2.0` (see [Fidelity](fidelity.md#numbers)) |
 

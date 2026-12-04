@@ -37,7 +37,7 @@ hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit
   **`x` and `/x` both start at the root** (never next to the template).
 - `--context` is a JSON object of template variables (`{"content": {...}}`).
 - `--locale` and `--currency`: set them to the portal's settings, and
-  `--timezone` (such as `America/New_York`) for CRM dates. HubSpot formats
+  `--timezone` (such as `America/New_York`) for CRM dates and `local_dt`. HubSpot formats
   numbers and dates, and parses `|int`/`|float`, in the portal's language.
 - `theme` holds the theme's `fields.json` defaults when `--root` contains the
   folder with `theme.json`. Try other settings with `--theme-settings file.json`.
@@ -145,6 +145,7 @@ When a template looks right but renders wrong, it's usually one of these
 | HubDB `col__not_in=a`, `col__range=1,5` | not operators; the call returns nothing | `col__nin=a`; `col__gte=1&col__lte=5` |
 | `{% cycle 'odd', 'even' %}` | **blanks the whole page** (the space after the comma) | `{% cycle 'odd','even' %}` |
 | `today()` on a portal in another zone | midnight **UTC** | `today('America/New_York')` |
+| `today().strftime(...)` | HubSpot won't save the template (today() is a ZonedDateTime) | `today()\|datetimeformat(...)` |
 | `{% module "m" path="x" count=7 show=false %}` | unquoted values swallow the next argument; none set | quote every value: `count="7" show="false"` |
 | two `{% dnd_column width="6" %}` side by side | overlap at offset 0: **the whole `dnd_area` renders nothing** | `offset="0"`, then `offset="6"` |
 | `{% for %}` or `{% if %}` around `dnd_section` | ignored inside a `dnd_area`, contents and all | write the sections out |

@@ -9,12 +9,12 @@ import type { Filter, RenderContext } from './environment.ts';
 import {
   SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
   compare, looseEquals, contains, dictKeys, dictGet, escapeHtml, pyFormat, isTruthy, Undefined, undef,
-  dbl, isFloat, isNum, JDouble, MapEntry,
+  dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
 import { re2Regex, javaReplacement } from './java.ts';
 import { ipaddr } from './ipaddr.ts';
-import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart } from './dates.ts';
+import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart, ownZone } from './dates.ts';
 
 type Args = unknown[];
 type Kw = Record<string, unknown>;
@@ -477,6 +477,7 @@ function javaType(v: unknown): string {
   if (typeof v === 'boolean') return 'Boolean';
   if (Array.isArray(v)) return 'SizeLimitingPyList';
   if (isDict(v)) return 'SizeLimitingPyMap';
+  if (v instanceof ZonedDate && v.java) return 'ZonedDateTime';
   if (v instanceof Date) return 'PyishDate';
   return 'Object';
 }
@@ -547,7 +548,7 @@ function shiftTime(v: unknown, a: unknown[], kw: Record<string, unknown>, ctx: R
   }
   const d = dateOrWarn(v, ctx, filter);
   if (!d) return undef(filter);
-  return checkedDate(addTime(d, sign * Number(diffText), unit)!, filter);
+  return withZoneOf(d, checkedDate(addTime(d, sign * Number(diffText), unit)!, filter));
 }
 
 /** A date computed by a filter, which may have overflowed the supported range. */
@@ -1000,7 +1001,8 @@ export const defaultFilters: Record<string, Filter> = {
   d: (v, a, kw, ctx) => defaultFilters.default(v, a, kw, ctx),
   tojson: (v) => toJson(v),
   fromjson: (v, _a, _kw, ctx) => { try { return JSON.parse(toStr(v)); } catch (e) { ctx.warn(`fromjson: ${(e as Error).message}`); return undef('fromjson'); } },
-  pprint: (v) => (isNone(v) ? 'null' : `(${javaType(v)}: ${Array.isArray(v) || isDict(v) ? repr(v) : toStr(v)})`),
+  // A ZonedDateTime shows as its milliseconds (checked on a portal).
+  pprint: (v) => (isNone(v) ? 'null' : `(${javaType(v)}: ${Array.isArray(v) || isDict(v) ? repr(v) : v instanceof ZonedDate && v.java ? v.getTime() : toStr(v)})`),
   md5: (v) => createHash('md5').update(toStr(v)).digest('hex'),
   sha256: (v) => createHash('sha256').update(toStr(v)).digest('hex'),
   base64encode: (v) => Buffer.from(toStr(v), 'utf8').toString('base64'),
@@ -1019,7 +1021,8 @@ export const defaultFilters: Record<string, Filter> = {
     const tag = toStr(arg(a, kw, 2, 'locale', null));
     let loc = locale(a, kw, 2, ctx);
     if (tag) { try { Intl.getCanonicalLocales(tag); } catch { loc = ROOT_LOCALE; } }
-    return strftime(d, toStr(arg(a, kw, 0, 'format', '%H:%M / %d-%m-%Y')), tz(a, kw, 1), loc);
+    // With no zone given, Jinjava formats in the date's own zone.
+    return strftime(d, toStr(arg(a, kw, 0, 'format', '%H:%M / %d-%m-%Y')), tz(a, kw, 1) ?? ownZone(d), loc);
   },
   format_date: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'format_date');

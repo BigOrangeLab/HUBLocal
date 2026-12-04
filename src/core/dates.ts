@@ -11,6 +11,14 @@ import { ExpressionAbort } from './errors.ts';
 /** A Date, or null if it's out of range (NaN, Infinity, beyond ±8.64e15 ms). */
 const valid = (d: Date): Date | null => (Number.isNaN(d.getTime()) ? null : d);
 
+/** Date.UTC, but years 0 to 99 stay as they are (Date.UTC reads them as 1900 to 1999). Year 0 is 1 BC, as in Java. */
+export function utc(y: number, mo = 0, d = 1, h = 0, mi = 0, sec = 0, ms = 0): number {
+  const t = new Date(0);
+  t.setUTCFullYear(y, mo, d);
+  t.setUTCHours(h, mi, sec, ms);
+  return t.getTime();
+}
+
 const ZONELESS = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?$/;
 
 const ISO_ZONED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?) ?(Z|UTC|GMT|[+-]\d{2}(?::?\d{2})?)$/i;
@@ -25,7 +33,7 @@ const ISO_ZONED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?) ?(
 /** NaN for an impossible calendar date: Date.parse rolls "2026-02-30" over to March 2. */
 function checked(ymd: string, t: number): number {
   const [y, mo, d] = ymd.split('-').map(Number);
-  const u = new Date(Date.UTC(y, mo - 1, d));
+  const u = new Date(utc(y, mo - 1, d));
   return u.getUTCMonth() === mo - 1 && u.getUTCDate() === d ? t : NaN;
 }
 
@@ -71,7 +79,7 @@ export function dateParts(d: Date, tz = 'UTC'): DateParts {
   let fmt = partsCache.get(tz);
   if (!fmt) {
     fmt = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, hourCycle: 'h23',
+      timeZone: tz, hourCycle: 'h23', era: 'short',
       year: 'numeric', month: 'numeric', day: 'numeric',
       hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short',
     });
@@ -81,12 +89,14 @@ export function dateParts(d: Date, tz = 'UTC'): DateParts {
   for (const x of fmt.formatToParts(d)) p[x.type] = x.value;
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
   const parts = {
-    year: Number(p.year), month: Number(p.month), day: Number(p.day),
+    // Intl gives the year of the era: 10 BC is year -9, as in Java.
+    year: p.era === 'BC' || p.era === 'B' ? 1 - Number(p.year) : Number(p.year), month: Number(p.month), day: Number(p.day),
     hour: Number(p.hour) % 24, minute: Number(p.minute), second: Number(p.second), ms: d.getUTCMilliseconds(),
     weekday: wd, tz, offsetMinutes: 0,
   };
-  const asUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, parts.ms);
-  parts.offsetMinutes = Math.round((asUtc - d.getTime()) / 60000);
+  const asUtc = utc(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, parts.ms);
+  // Not rounded: old local mean times have seconds (Brussels in 1890 was +00:17:30).
+  parts.offsetMinutes = (asUtc - d.getTime()) / 60000;
   return parts;
 }
 
@@ -107,12 +117,14 @@ function names(locale: string, kind: 'month' | 'weekday', width: 'long' | 'short
 const pad = (n: number, w = 2) => String(Math.abs(n)).padStart(w, '0');
 
 function dayOfYear(p: DateParts): number {
-  return Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(p.year, 0, 1)) / 86400000) + 1;
+  return Math.floor((utc(p.year, p.month - 1, p.day) - utc(p.year, 0, 1)) / 86400000) + 1;
 }
 
+/** "+05:30" or "+0530". Seconds are dropped, as Java's +HH:MM and +HHMM patterns drop them. */
 function offsetString(mins: number, colon = false): string {
   const sign = mins >= 0 ? '+' : '-';
-  return sign + pad(Math.floor(Math.abs(mins) / 60)) + (colon ? ':' : '') + pad(Math.abs(mins) % 60);
+  const whole = Math.trunc(Math.abs(mins));
+  return sign + pad(Math.floor(whole / 60)) + (colon ? ':' : '') + pad(whole % 60);
 }
 
 /**
@@ -181,6 +193,8 @@ export function zoneId(s: string): string | null {
     return `${off[1]}${pad(h)}:${pad(m)}`;
   }
   if (!/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(z)) return null;
+  // Every part of a tz id starts with a capital ("US/Eastern"); Java's ids are case-sensitive, Intl's aren't.
+  if (z.split('/').some((part) => /^[a-z]/.test(part))) return null;
   try {
     // Java's ids are case-sensitive ("utc" and "asia/tokyo" fail on HubSpot); Intl's aren't.
     const resolved = new Intl.DateTimeFormat('en-US', { timeZone: z }).resolvedOptions().timeZone;
@@ -194,10 +208,7 @@ export function startOfToday(tz: string, now = Date.now()): Date | null {
   const z = zoneId(tz);
   if (!z) return null;
   const p = dateParts(new Date(now), z);
-  const local = Date.UTC(p.year, p.month - 1, p.day);
-  const off = dateParts(new Date(local), z).offsetMinutes;
-  const off2 = dateParts(new Date(local - off * 60000), z).offsetMinutes;
-  return new Date(local - off2 * 60000);
+  return localToInstant(utc(p.year, p.month - 1, p.day), z);
 }
 
 // CLDR regions whose first week of the year needs 4 days (ISO style); elsewhere 1.
@@ -218,7 +229,7 @@ function weekFields(locale: string): { firstDay: number; minDays: number } {
 /** Week-based year and week number (pattern letters Y and w). */
 function weekOfYear(p: DateParts, locale: string): { year: number; week: number } {
   const { firstDay, minDays } = weekFields(locale);
-  const dayNo = (y: number, m: number, d: number) => Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  const dayNo = (y: number, m: number, d: number) => Math.floor(utc(y, m - 1, d) / 86400000);
   const week1Start = (y: number) => {
     const jan1 = dayNo(y, 1, 1);
     const offset = (new Date(jan1 * 86400000).getUTCDay() - firstDay + 7) % 7;
@@ -326,7 +337,9 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
     if ('lit' in t) { out += t.lit; continue; }
     const { letter: c, n } = t;
     switch (c) {
-      case 'y': case 'u': out += n === 2 ? pad(p.year % 100) : String(p.year).padStart(n, '0'); break;
+      // y is the year of the era (10 BC is 0010), u the proleptic year (-0009).
+      case 'y': { const y = p.year > 0 ? p.year : 1 - p.year; out += n === 2 ? pad(y % 100) : String(y).padStart(n, '0'); break; }
+      case 'u': out += n === 2 ? pad(((p.year % 100) + 100) % 100) : (p.year < 0 ? '-' : '') + String(Math.abs(p.year)).padStart(n, '0'); break;
       case 'Y': { const y = weekOfYear(p, locale).year; out += n === 2 ? pad(y % 100) : String(y).padStart(n, '0'); break; }
       case 'w': out += pad(weekOfYear(p, locale).week, n); break;
       case 'Q': case 'q': {
@@ -590,10 +603,8 @@ export function parseWithPattern(s: string, pattern: string, tz = 'UTC', dateOnl
   // offset of +05:00 gives hour 10 for 10:20, and "Z" is ZoneOffset.UTC, whose %Z is "Z").
   if (offset !== null) return new ZonedDate(utc - offset * 60000, offset === 0 ? 'Z' : offsetString(offset, true));
   const z = zone ?? tz;
-  const off = dateParts(new Date(utc), z).offsetMinutes;
-  // Re-check the offset at the resulting instant, for times near a DST change.
-  const off2 = dateParts(new Date(utc - off * 60000), z).offsetMinutes;
-  return z === 'UTC' ? new Date(utc - off2 * 60000) : new ZonedDate(utc - off2 * 60000, z);
+  const at = localToInstant(utc, z).getTime();
+  return z === 'UTC' ? new Date(at) : new ZonedDate(at, z);
 }
 
 function escapeRe(s: string): string {
@@ -617,7 +628,7 @@ function addMonths(d: Date, months: number): Date {
   const target = new Date(d.getTime());
   target.setUTCDate(1);
   target.setUTCFullYear(y + Math.floor(m / 12), ((m % 12) + 12) % 12, 1);
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  const last = new Date(utc(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
   target.setUTCDate(Math.min(d.getUTCDate(), last));
   return target;
 }
@@ -631,18 +642,29 @@ export function addTimeIn(d: Date, amount: number, unit: string, tz: string | un
   const u = unit.toLowerCase();
   if (!tz || tz === 'UTC' || !(u in UNIT_MONTHS || u === 'days' || u === 'weeks')) return addTime(d, amount, unit);
   const p = dateParts(d, tz);
-  const local = new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, p.ms));
-  if (p.year < 100) local.setUTCFullYear(p.year);
+  const local = new Date(utc(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, p.ms));
   const moved = addTime(local, amount, unit);
   if (!moved || Number.isNaN(moved.getTime())) return moved;
   return localToInstant(moved.getTime(), tz);
 }
 
-/** An instant from local wall-clock milliseconds in a zone (re-checking the offset near DST changes). */
+/**
+ * An instant from local wall-clock milliseconds in a zone, as Java's
+ * ZonedDateTime.ofLocal: a time that happens twice (when clocks go back)
+ * takes the earlier one, and a time that never happens (when clocks go
+ * forward) moves later by the length of the gap (02:30 becomes 03:30).
+ */
 function localToInstant(localMs: number, tz: string): Date {
-  const off = dateParts(new Date(localMs), tz).offsetMinutes;
-  const off2 = dateParts(new Date(localMs - off * 60000), tz).offsetMinutes;
-  return new Date(localMs - off2 * 60000);
+  const offsetAt = (t: number) => dateParts(new Date(t), tz).offsetMinutes;
+  const before = offsetAt(localMs - 86400000);
+  const after = offsetAt(localMs + 86400000);
+  const fits = (off: number) => offsetAt(localMs - off * 60000) === off;
+  // The larger offset gives the earlier instant.
+  for (const off of [Math.max(before, after), Math.min(before, after)]) if (fits(off)) return new Date(localMs - off * 60000);
+  // Neither: try the offset right here (a zone with two changes in two days), else the gap.
+  const here = offsetAt(localMs - before * 60000);
+  if (fits(here)) return new Date(localMs - here * 60000);
+  return new Date(localMs - before * 60000);
 }
 
 /** Add `amount` of a ChronoUnit (see TIME_UNITS) in UTC. Returns null for an unknown unit. */
@@ -670,8 +692,8 @@ export function diffTime(a: Date, b: Date, unit: string): number {
 
 function monthsBetween(a: Date, b: Date): number {
   let m = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
-  const aRest = a.getTime() - Date.UTC(a.getUTCFullYear(), a.getUTCMonth());
-  const bRest = b.getTime() - Date.UTC(b.getUTCFullYear(), b.getUTCMonth());
+  const aRest = a.getTime() - utc(a.getUTCFullYear(), a.getUTCMonth());
+  const bRest = b.getTime() - utc(b.getUTCFullYear(), b.getUTCMonth());
   if (m > 0 && bRest < aRest) m--;
   else if (m < 0 && bRest > aRest) m++;
   return m;

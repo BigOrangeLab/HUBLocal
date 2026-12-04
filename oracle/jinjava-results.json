@@ -2314,5 +2314,17 @@
   "errors": [
    "WARNING: Input value 'abc' could not be parsed."
   ]
+ },
+ {
+  "name": "fn_precision_safe",
+  "output": "[1.2]",
+  "errors": []
+ },
+ {
+  "name": "fn_bad_precision_undefined",
+  "output": "[]",
+  "errors": [
+   "FATAL: java.lang.NumberFormatException: Cannot parse null string"
+  ]
  }
 ]

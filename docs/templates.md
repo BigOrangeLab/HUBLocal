@@ -250,20 +250,24 @@ HubSpot's built-in widget tags render as they do on a portal, inside HubSpot's
 
 | Tag | Renders |
 |---|---|
-| `{% text "n" value="..." %}` | The value, with entities decoded and `&` escaped (tags are kept). |
+| `{% text "n" value="..." %}` | The value, parsed and written out again: tags are kept, and in the text entities are decoded and `& < >` escaped again (`&lt;b&gt;` stays escaped, `&eacute;` becomes `é`, an unknown `&foo;` becomes `&amp;foo;`). |
 | `{% rich_text "n" html="..." %}`, `{% raw_html "n" value="..." %}` | The HTML as given. |
-| `{% header "n" value="..." header_tag="h2" %}` | `<h2>...</h2>`; `h1` by default, and any tag name works. |
-| `{% section_header "n" header=... subheader=... heading_level="h2" %}` | HubSpot's `page-header` markup; the level must be `h1` to `h6` (else `h1`). |
-| `{% image "n" src=... alt=... width=... %}` | An `<img class="hs-image-widget ">`, with `alt` as the title too; `height` is ignored. Nothing without `src`. |
+| `{% header "n" value="..." header_tag="h2" %}` | `<h2>...</h2>`; `h1` by default. HubSpot writes `header_tag` as given (`div`, even `h1 x`) and closes it with its first word. |
+| `{% section_header "n" header=... subheader=... heading_level="h2" %}` | HubSpot's `page-header` markup; the level must be `h1` to `h6`, in any case (else `h1`). |
+| `{% image "n" src=... alt=... width=... %}` | An `<img class="hs-image-widget ">`, with `alt` as the title too. Only a numeric `width` is used (`50%` is dropped), and `height` is ignored. Nothing without `src`. |
 | `{% linked_image "n" src=... link=... target=... %}` | The same image in an `<a id="hs-link-n">`, with `rel="noopener"` for `target="_blank"`; just the image without `link`. |
-| `{% boolean %}`, `{% choice %}`, `{% color "n" color=... %}` | The value as text (`true`/`false` for a boolean). |
+| `{% boolean %}`, `{% choice %}`, `{% color "n" color=... %}` | The value as text. A boolean is `true` only for `true` (any case); anything else, or no value, is `false`. |
 
-Arguments are separated by commas or spaces. A quoted value can hold HubL
-(`value="{{ name }}"`), but an unquoted word is literal text: `value=name` is
-the text `name`. `no_wrapper=True` drops the wrapper. With
-`export_to_template_context=True` nothing renders; the arguments go to
-`widget_data.n`, with HubSpot's `content_editable_values` (the argument names)
-and `parent_widget_container` (`none`).
+Arguments are separated by commas or spaces; an unquoted value ends at the
+next comma (`value=a,b` is `a`), and a repeated key replaces the earlier one.
+Anything that isn't `key=value` ends the arguments there, with a warning. A
+quoted value can hold HubL (`value="{{ name }}"`), but an unquoted word is
+literal text: `value=name` is the text `name`. In the wrapper's id, runs of
+characters other than letters, digits and `_` in the name become `_`.
+`no_wrapper=True` drops the wrapper. With `export_to_template_context=True`
+nothing renders; the arguments go to `widget_data.n`, with HubSpot's
+`content_editable_values` (`[value]` for a text widget) and
+`parent_widget_container` (`none`).
 
 Tags HubSpot renders from portal data or its own assets (`form`, `cta`, `icon`,
 `logo`, `video_player`, `google_search`, `social`, `follow_me`,

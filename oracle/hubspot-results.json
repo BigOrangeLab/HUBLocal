@@ -2956,5 +2956,33 @@
  {
   "name": "widget_image_escaping",
   "output": "<span id=\"hs_cos_wrapper_i\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"width:12px;border-width:0px;border:0px;\" width=\"12\" alt=\"A &quot;q&quot; &amp; <\" title=\"A &quot;q&quot; &amp; <\"></span>|<span id=\"hs_cos_wrapper_t\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">single</span>|<span id=\"hs_cos_wrapper_b\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>"
+ },
+ {
+  "name": "widget_text_escaped_markup",
+  "output": "<span id=\"hs_cos_wrapper_t\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">&lt;b&gt;x&lt;/b&gt; … é &amp; &amp;foo; &nbsp; &lt;i&gt;</span>"
+ },
+ {
+  "name": "widget_image_width",
+  "output": "<span id=\"hs_cos_wrapper_i\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"border-width:0px;border:0px;\" alt=\"\" title=\"\"></span>|<span id=\"hs_cos_wrapper_j\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"image\"><img src=\"https://e.com/a.png\" class=\"hs-image-widget \" style=\"border-width:0px;border:0px;\" alt=\"\" title=\"\"></span>"
+ },
+ {
+  "name": "widget_header_tags",
+  "output": "<span id=\"hs_cos_wrapper_h\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><script>x</script></span>|<span id=\"hs_cos_wrapper_h2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><h1 x>y</h1></span>|<span id=\"hs_cos_wrapper_s\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"section_header\"><div class=\"page-header section-header\"><h2>z</h2></div></span>"
+ },
+ {
+  "name": "widget_boolean_values",
+  "output": "<span id=\"hs_cos_wrapper_a\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>|<span id=\"hs_cos_wrapper_b\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>|<span id=\"hs_cos_wrapper_c\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>|<span id=\"hs_cos_wrapper_d\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>|<span id=\"hs_cos_wrapper_e\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_boolean\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"boolean\">false</span>"
+ },
+ {
+  "name": "widget_export_other_args",
+  "output": "[[value]|L|1]"
+ },
+ {
+  "name": "widget_args_repeat_and_junk",
+  "output": "<span id=\"hs_cos_wrapper_t\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">y</span>|<span id=\"hs_cos_wrapper_u\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\"></span>|<span id=\"hs_cos_wrapper_w\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">a</span>"
+ },
+ {
+  "name": "widget_name_id",
+  "output": "<span id=\"hs_cos_wrapper_t_1_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">v</span>"
  }
 ]

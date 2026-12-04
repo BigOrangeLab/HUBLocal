@@ -1776,5 +1776,40 @@
   "name": "widget_image_escaping",
   "template": "{% image \"i\" src=\"https://e.com/a.png\", alt=\"A \\\"q\\\" & <\", width=\"12\" %}|{% text \"t\" value='single' %}|{% boolean \"b\" value=\"false\" %}",
   "context": {}
+ },
+ {
+  "name": "widget_text_escaped_markup",
+  "template": "{% text \"t\" value=\"&lt;b&gt;x&lt;/b&gt; &hellip; &eacute; &AMP; &foo; &nbsp; &#60;i&#62;\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_image_width",
+  "template": "{% image \"i\" src=\"https://e.com/a.png\", width=\"50%\" %}|{% image \"j\" src=\"https://e.com/a.png\", width=\"1;x\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_header_tags",
+  "template": "{% header \"h\" value=\"x\", header_tag=\"script\" %}|{% header \"h2\" value=\"y\", header_tag=\"h1 x\" %}|{% section_header \"s\" header=\"z\", heading_level=\"H2\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_boolean_values",
+  "template": "{% boolean \"a\" value=\"no\" %}|{% boolean \"b\" value=0 %}|{% boolean \"c\" value=\"\" %}|{% boolean \"d\" %}|{% boolean \"e\" value=\"False\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_export_other_args",
+  "template": "{% text \"t\" value=\"v\", label=\"L\", foo=1, export_to_template_context=True %}[{{ widget_data.t.content_editable_values }}|{{ widget_data.t.label }}|{{ widget_data.t.foo }}]",
+  "context": {}
+ },
+ {
+  "name": "widget_args_repeat_and_junk",
+  "template": "{% text \"t\" value=\"x\" value=\"y\" %}|{% text \"u\" junk value=\"y\" %}|{% text \"w\" value=a,b %}",
+  "context": {}
+ },
+ {
+  "name": "widget_name_id",
+  "template": "{% text \"t{{ 1 }}\" value=\"v\" %}",
+  "context": {}
  }
 ]

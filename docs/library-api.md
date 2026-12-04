@@ -8,6 +8,7 @@ import {
   FileSystemLoader, MemoryLoader,
   SqliteHubDb, importJson, importCsv, pullTable, pullAllTables, hsCliApi,
   SqliteCrm, importCrmJson, fetchCrm,
+  SqliteContent, importContentJson, fetchContent,
   TemplateError, TemplateSyntaxError, TemplateNotFoundError,
 } from 'hublocal';
 ```
@@ -35,7 +36,7 @@ functions registered. Options:
 |---|---|---|---|
 | `root` | `string` | none | Theme root; shorthand for `loader: new FileSystemLoader(root)`. |
 | `loader` | `Loader` | none | Custom template loader. Takes precedence over `root`. |
-| `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records; see [CRM objects](crm.md). |
+| `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider, content?: ContentProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records (see [CRM objects](crm.md)); `new SqliteContent('hublocal.sqlite')` gives pages and files (see [Content lookups](content.md)). |
 | `timeZone` | `string` | `'UTC'` | The portal's time zone. CRM dates are shown in it, and `local_dt` and `year` use it. |
 | `site` | `SiteConfig` | `{}` | Site and page values for `content`, `request`, `page_meta`, `hub_id` and the rest; see [Site and page variables](site.md). |
 | `themeSettings` | `object` | none | Theme settings laid over the defaults in the theme's `fields.json` for `theme`; see [Theme settings](templates.md#theme-settings-theme). |

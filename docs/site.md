@@ -47,6 +47,7 @@ the rest as `site` to `createHublEnvironment()`.
 | `domain`, `scheme` | `content.absolute_url`, `request.domain`, `request.full_url` (default `https://localhost`). |
 | `language` | `html_lang`, lowercased (`fr-CA` gives `fr-ca`). HubSpot uses the domain's language; without this setting, HubLocal guesses from the locale. |
 | `languageDirection` | `html_lang_dir` (`rtl`). None by default, as on HubSpot. |
+| `followMeLinks` | The list `follow_me_links()` returns: the portal's social accounts, as dicts (`[{"service": "LinkedIn", "url": "https://..."}]`). Without it, the list is empty, as on a portal with no accounts. The dicts' fields haven't been checked on a portal. |
 | `pageType` | `builtin_body_classes` becomes `hs-<pageType>-page`. `"email"` renders as an email template (see [Email templates](email.md)). Only `landing` (the default, as a template preview shows) has been checked; HubSpot's classes for site pages and blog posts may differ. |
 | `content` | Fields laid over `content`. |
 | `request` | Fields laid over `request`. `path` and `query` drive `full_url`, `path_and_query` and `query_dict`. |

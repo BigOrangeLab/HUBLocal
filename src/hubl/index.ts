@@ -11,6 +11,7 @@ import { registerModules } from './modules.ts';
 import { registerAssets } from './assets.ts';
 import { registerDnd } from './dnd.ts';
 import { registerCrm } from './crm.ts';
+import { registerContent } from './content.ts';
 import { registerFunctions } from './functions.ts';
 import { registerTheme } from './theme.ts';
 import { registerSite, type SiteConfig } from './site.ts';
@@ -52,6 +53,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerHubDb(env, opts.providers?.hubdb);
   registerDynamicPage(env, opts.providers?.hubdb, opts.site?.dynamicPage);
   registerCrm(env, opts.providers?.crm, { timeZone: opts.timeZone });
+  registerContent(env, opts.providers?.content, opts.site);
   registerModules(env);
   registerFunctions(env, { timeZone: opts.timeZone });
   registerFormatting(env, { timeZone: opts.timeZone });

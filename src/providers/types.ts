@@ -70,6 +70,19 @@ export class HubDbQueryError extends Error {
 export interface Providers {
   hubdb?: HubDbProvider;
   crm?: CrmProvider;
+  content?: ContentProvider;
+}
+
+// ---- Pages and files -------------------------------------------------------
+
+/** What content_by_id and file_by_id read: CMS pages, and file-manager files. */
+export type ContentKind = 'page' | 'file';
+
+export interface ContentProvider {
+  /** An object as HubSpot's API gives it (CMS v3 pages, Files v3 files), or null. */
+  get(kind: ContentKind, id: string): Record<string, unknown> | null;
+  /** Every object of a kind. */
+  list(kind: ContentKind): Array<Record<string, unknown>>;
 }
 
 // ---- CRM ------------------------------------------------------------------

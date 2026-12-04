@@ -2369,5 +2369,45 @@
   "name": "widget_block_form",
   "template": "{% widget_block form \"f\" %}{% end_widget_block %}",
   "context": {}
+ },
+ {
+  "name": "hs_content_by_id_missing",
+  "template": "[{% set x = content_by_id(1) %}{{ type(x) }}|{{ x }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_content_by_ids_missing",
+  "template": "[{% set x = content_by_ids([1,2]) %}{{ type(x) }}|{{ x }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_file_by_id_missing",
+  "template": "[{% set x = file_by_id(1) %}{{ type(x) }}|{{ x }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_files_by_ids_missing",
+  "template": "[{% set x = files_by_ids([1,2]) %}{{ type(x) }}|{{ x }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_follow_me_links_none",
+  "template": "[{% set x = follow_me_links() %}{{ type(x) }}|{{ x }}|{{ x|length }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_public_template_url_missing",
+  "template": "[{% set x = get_public_template_url_by_id(1) %}{{ type(x) }}|{{ x }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_topic_cluster_missing",
+  "template": "[{% set x = topic_cluster_by_content_id(1) %}{{ type(x) }}|{{ x }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_oembed_preview",
+  "template": "[{% set x = oembed({\"url\": \"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"}) %}{{ type(x) }}|{{ x }}]",
+  "context": {}
  }
 ]

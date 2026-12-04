@@ -210,3 +210,23 @@ hublocal crm query <type> [query] [--db FILE]
 | `list` | Each type, with how many records and property definitions it has. |
 | `query` | Runs a CRM query (`"lifecyclestage=lead&order=-createdate"`) and prints the raw records as JSON, with warnings for filters HubSpot would ignore. |
 
+## `hublocal content ...`
+
+Pages and files for `content_by_id`, `content_by_ids`, `file_by_id` and
+`files_by_ids` live in the same database. See
+[Content lookups](content.md).
+
+```
+hublocal content pull --account <hs-account> [--db FILE] [--out FILE]
+HUBSPOT_ACCESS_TOKEN=<token> hublocal content pull [--db FILE] [--out FILE]
+hublocal content import <snapshot.json> [--db FILE] [--replace]
+hublocal content list [--db FILE]
+```
+
+| Command | Description |
+|---|---|
+| `pull` | Reads every site page, landing page and file-manager file (read-only), and replaces the pages and files in the database. Needs the `content` and `files` scopes. |
+| `pull --out FILE` | Writes a snapshot file instead of changing the database. |
+| `import` | Loads a snapshot file: `{"pages": [...], "files": [...]}`, in the API's shapes. `--replace` removes the pages and files that aren't in it. |
+| `list` | Each page and file, with its id and name. |
+

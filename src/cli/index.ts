@@ -14,6 +14,9 @@
 //   hublocal crm import <file.json> [--db FILE] [--replace]
 //   hublocal crm query <type> [query] [--db FILE]
 //   hublocal crm pull [type ...] [--db FILE] [--account NAME] [--out FILE]
+//   hublocal content list [--db FILE]
+//   hublocal content import <file.json> [--db FILE] [--replace]
+//   hublocal content pull [--db FILE] [--account NAME] [--out FILE]
 
 import { parseArgs } from 'node:util';
 import { readFileSync, existsSync, writeFileSync, realpathSync, statSync } from 'node:fs';
@@ -25,6 +28,8 @@ import type { HubDbColumnType } from '../providers/types.ts';
 import { SqliteCrm, crmType } from '../providers/crm-sqlite.ts';
 import { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from '../providers/crm-import.ts';
 import { applyCrmQuery, parseCrmQuery } from '../providers/crm-query.ts';
+import { SqliteContent } from '../providers/content-sqlite.ts';
+import { importContentJson, fetchContent } from '../providers/content-import.ts';
 import { TemplateError } from '../core/errors.ts';
 import { checkSiteConfig, type SiteConfig } from '../hubl/site.ts';
 import { createDevServer, checkRoutes, type Route } from '../server/index.ts';
@@ -44,6 +49,9 @@ Usage:
   hublocal crm import <file.json> [--db FILE] [--replace]
   hublocal crm query <type> [query] [--db FILE]
   hublocal crm pull [type ...] [--db FILE] [--account NAME] [--out FILE]
+  hublocal content list [--db FILE]
+  hublocal content import <file.json> [--db FILE] [--replace]
+  hublocal content pull [--db FILE] [--account NAME] [--out FILE]
 
 Options:
   --root DIR      Theme / design-manager root for includes (default: the template's folder).
@@ -70,8 +78,8 @@ Options:
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
   --id ID         Table id to use when the file has none (hs hubdb fetch files don't)
   --all           hubdb pull: every table in the account
-  --account NAME  hubdb pull, crm pull: use this HubSpot CLI account ("hs api"), not a token
-  --out FILE      crm pull: write a snapshot file (for crm import) instead of the database
+  --account NAME  hubdb pull, crm pull, content pull: use this HubSpot CLI account ("hs api"), not a token
+  --out FILE      crm pull, content pull: write a snapshot file (for crm/content import) instead of the database
 
 serve renders a template for each URL: a route from --routes, else
 templates/<path>.html, <path>.html or <path>/index.html ("/" is home.html or
@@ -166,6 +174,7 @@ async function main(argv: string[]): Promise<void> {
   const envOptions = () => {
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
+    const content = hubdb ? new SqliteContent(dbPath, { readOnly: true }) : undefined;
     const site = readSite();
     if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined) fail('--hubdb-path needs --hubdb-table');
     if (values['hubdb-table'] !== undefined) {
@@ -181,7 +190,7 @@ async function main(argv: string[]): Promise<void> {
       try { themeSettings = JSON.parse(readFileSync(values['theme-settings'], 'utf8')); } catch (e) { fail(`--theme-settings ${values['theme-settings']}: ${(e as Error).message}`); }
       if (typeof themeSettings !== 'object' || themeSettings === null || Array.isArray(themeSettings)) fail(`--theme-settings ${values['theme-settings']} should hold a JSON object, such as {"colors": {"primary": {"color": "#336699"}}}`);
     }
-    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm } };
+    return { strict: values.strict, locale: values.locale ?? site.locale, currency: values.currency ?? site.currency, timeZone, themeSettings, site, providers: { hubdb, crm, content } };
   };
 
   if (cmd === 'serve') {
@@ -369,6 +378,51 @@ async function main(argv: string[]): Promise<void> {
       }
     }
     fail(`unknown crm command "${sub ?? ''}"; try list, import, query or pull`);
+  }
+
+  if (cmd === 'content') {
+    switch (sub) {
+      case 'list': {
+        if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal content import" or "hublocal content pull", or pass --db`);
+        const db = new SqliteContent(dbPath, { readOnly: true });
+        const pages = db.list('page');
+        const files = db.list('file');
+        if (!pages.length && !files.length) process.stderr.write(`no pages or files in ${dbPath}; load some with "hublocal content import" or "hublocal content pull"\n`);
+        for (const p of pages) process.stdout.write(`page\t${String(p.id)}\t${String(p.name ?? '')}\n`);
+        for (const f of files) process.stdout.write(`file\t${String(f.id)}\t${String(f.name ?? '')}\n`);
+        return;
+      }
+      case 'import': {
+        const file = rest[0];
+        if (!file) fail('content import needs a snapshot file: {"pages": [...], "files": [...]}');
+        let data: unknown;
+        try { data = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { fail(`content import ${file}: ${(e as Error).message}`); }
+        try {
+          const res = importContentJson(new SqliteContent(dbPath), data, { replace: values.replace });
+          process.stdout.write(`Imported ${res.pages} pages and ${res.files} files into ${dbPath}\n`);
+        } catch (e) { fail(`content import ${file}: ${(e as Error).message}`); }
+        return;
+      }
+      case 'pull': {
+        let get: ApiGet;
+        if (values.account) get = hsCliApi(values.account);
+        else {
+          const token = process.env.HUBSPOT_ACCESS_TOKEN;
+          if (!token) fail('set HUBSPOT_ACCESS_TOKEN to a service key or private app token with the content and files scopes, or pass --account <name> to use the HubSpot CLI\'s login');
+          get = tokenApi(token);
+        }
+        const snap = await fetchContent(get, (m) => process.stderr.write(`${m}\n`));
+        if (values.out) {
+          writeFileSync(values.out, JSON.stringify(snap, null, 1) + '\n');
+          process.stdout.write(`Wrote ${values.out}\n`);
+          return;
+        }
+        const res = importContentJson(new SqliteContent(dbPath), snap, { replace: true });
+        process.stdout.write(`Pulled ${res.pages} pages and ${res.files} files into ${dbPath}\n`);
+        return;
+      }
+    }
+    fail(`unknown content command "${sub ?? ''}"; try list, import or pull`);
   }
 
   fail(`unknown command "${cmd}"; run hublocal --help`);

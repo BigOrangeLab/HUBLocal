@@ -57,9 +57,9 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
    - Jinjava comparison suite: 402/422 match, and the rest are documented.
-   - HubSpot-portal comparison: 832/852 match, and the rest are documented.
-2. **HubL globals and functions.** Largely done; blog and content lookups remain.
-   - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta` (a stand-in, done), `load_translations` (done, checked on a portal), `blog_*` (#34) and `content_by_id`/`file_by_id` (#50).
+   - HubSpot-portal comparison: 840/860 match, and the rest are documented.
+2. **HubL globals and functions.** Largely done; blog lookups remain.
+   - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta` (a stand-in, done), `load_translations` (done, checked on a portal), `content_by_id`/`file_by_id`/`follow_me_links` (done; pages checked on a portal, files and social links still to check, #50) and `blog_*` (#34).
    - Page and site variables: `content`, `request`, `page_meta`, `hub_id`, `html_lang`, `builtin_body_classes`, the editor flags, `site_settings` and `brand_settings`, from `--site` (done, shapes checked on a portal).
    - The HubSpot-only filters and functions that need no data: `convert_rgb`, `format_currency`, `color_contrast`, `locale_name`, `to_local_time` (done; see docs/hubl-coverage.md for the rest).
 3. **Themes.**

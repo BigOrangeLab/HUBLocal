@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Lookups of portal content by id, as a portal's template preview gives them
+// (the hs_content_* cases in oracle/hubspot-cases.json):
+// - content_by_id(id) is the page as a Java bean (type "unknown", fields in
+//   camelCase, so content.html_title reads htmlTitle), printing as
+//   "Page <id> <htmlTitle>"; null when there's no such page.
+//   template_path gains a leading "/". content_by_ids(ids) is a dict from
+//   each found id (a number) to its page; {} when none are found.
+// - file_by_id is null and files_by_ids {} without a file. A found file's
+//   fields are the Files API's, since no portal case covers one yet.
+// - follow_me_links() is [] on a portal without social accounts; the site
+//   config's followMeLinks fills it in locally.
+// - postal_location geocodes on HubSpot's servers, get_public_template_url_by_id
+//   and topic_cluster_by_content_id read portal data HubLocal doesn't hold,
+//   and oembed fetches the URL: locally they give HubSpot's empty results
+//   (null, "", null, null) with a warning.
+
+import type { Environment, RenderContext } from '../core/environment.ts';
+import { toStr, splitKwargs } from '../core/runtime.ts';
+import type { ContentProvider } from '../providers/types.ts';
+import { javaBean, type SiteConfig } from './site.ts';
+
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const date = (v: unknown): Date | null => {
+  if (typeof v !== 'string' && typeof v !== 'number') return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+/** A HubSpot id as a number when it fits, as Java's long prints. */
+const idValue = (v: unknown): unknown => (typeof v === 'string' && /^\d{1,15}$/.test(v) ? Number(v) : v);
+
+/** An id argument as the store's key: numbers, numeric strings and Doubles such as 5.0. */
+function idKey(v: unknown): string | null {
+  const s = toStr(v).trim();
+  if (/^\d+$/.test(s)) return s;
+  if (/^\d+\.0+$/.test(s)) return s.replace(/\.0+$/, '');
+  return null;
+}
+
+/** A page from the CMS v3 pages API as HubL's Content bean. */
+export function pageContent(page: Obj, site: SiteConfig = {}): Obj {
+  const slug = typeof page.slug === 'string' ? page.slug : '';
+  const tpl = typeof page.templatePath === 'string' ? page.templatePath : '';
+  const created = date(page.createdAt ?? page.created);
+  const updated = date(page.updatedAt ?? page.updated);
+  const o: Obj = {
+    ...page,
+    id: idValue(page.id),
+    label: page.name ?? null,
+    absoluteUrl: typeof page.url === 'string' && page.url ? page.url : `${site.scheme ?? 'https'}://${site.domain ?? 'localhost'}/${slug}`,
+    templatePath: tpl && !tpl.startsWith('/') ? `/${tpl}` : tpl,
+    publishDate: date(page.publishDate),
+    created: created ? created.getTime() : null,
+    updated: updated ? updated.getTime() : null,
+    language: page.language ?? null,
+    metaDescription: page.metaDescription ?? null,
+  };
+  return javaBean(o, 'Page', () => `Page ${toStr(o.id)} ${toStr(page.htmlTitle ?? '')}`);
+}
+
+/** A file from the Files v3 API. Not checked on a portal (no case has a file yet). */
+function fileValue(file: Obj): Obj {
+  return { ...file, id: idValue(file.id) };
+}
+
+/** Ids from a list, or from one id. */
+const idList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
+
+export function registerContent(env: Environment, provider: ContentProvider | undefined, site: SiteConfig = {}): void {
+  const lookup = (ctx: RenderContext, fn: string, kind: 'page' | 'file', raw: unknown): Obj | null => {
+    const key = idKey(raw);
+    if (key === null) {
+      ctx.warn(`${fn}: "${toStr(raw)}" isn't an id; HubSpot ids are numbers, such as ${fn}(1234567)`);
+      return null;
+    }
+    const found = provider?.get(kind, key) ?? null;
+    if (!found) {
+      ctx.warn(provider
+        ? `${fn}(${key}): no ${kind} with that id in the database; HubSpot gives null for a missing ${kind}`
+        : `${fn}(${key}): no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
+      return null;
+    }
+    return kind === 'page' ? pageContent(found, site) : fileValue(found);
+  };
+  const many = (ctx: RenderContext, fn: string, kind: 'page' | 'file', raw: unknown): Obj => {
+    const out: Obj = {};
+    for (const v of idList(raw)) {
+      const key = idKey(v);
+      const found = key === null ? null : provider?.get(kind, key);
+      if (found) out[key!] = kind === 'page' ? pageContent(found, site) : fileValue(found);
+    }
+    if (!Object.keys(out).length && idList(raw).length) ctx.warn(`${fn}: none of these ids is a ${kind} in the database, so HubSpot gives {}`);
+    return out;
+  };
+
+  env.addGlobal('content_by_id', function (this: RenderContext, id?: unknown) { return lookup(this, 'content_by_id', 'page', id); });
+  env.addGlobal('content_by_ids', function (this: RenderContext, ids?: unknown) { return many(this, 'content_by_ids', 'page', ids); });
+  env.addGlobal('file_by_id', function (this: RenderContext, id?: unknown) { return lookup(this, 'file_by_id', 'file', id); });
+  env.addGlobal('files_by_ids', function (this: RenderContext, ids?: unknown) { return many(this, 'files_by_ids', 'file', ids); });
+
+  env.addGlobal('follow_me_links', function (this: RenderContext) {
+    const links = (site as { followMeLinks?: unknown }).followMeLinks;
+    return Array.isArray(links) ? links.filter(isObj).map((l) => ({ ...l })) : [];
+  });
+  env.addGlobal('postal_location', function (this: RenderContext, ...all: unknown[]) {
+    const { args } = splitKwargs(all);
+    this.warn(`postal_location("${toStr(args[0] ?? '')}"): HubSpot looks the place up on its servers, which HubLocal can't do, so it gives null; pass the coordinates you need through --context`);
+    return null;
+  });
+  env.addGlobal('get_public_template_url_by_id', function (this: RenderContext, id?: unknown) {
+    this.warn(`get_public_template_url_by_id(${toStr(id ?? '')}): HubLocal has no portal templates by id, so it gives ""`);
+    return '';
+  });
+  env.addGlobal('topic_cluster_by_content_id', function (this: RenderContext, id?: unknown) {
+    this.warn(`topic_cluster_by_content_id(${toStr(id ?? '')}): HubLocal has no topic clusters, so it gives null`);
+    return null;
+  });
+  env.addGlobal('oembed', function (this: RenderContext) {
+    this.warn('oembed: HubSpot fetches the URL\'s embed code, and HubLocal never makes network calls, so it gives null');
+    return null;
+  });
+}

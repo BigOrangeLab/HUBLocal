@@ -15,6 +15,11 @@ import {
 
 See [Getting started](getting-started.md#install) for installing it.
 
+The package ships JavaScript in `dist/` with `.d.ts` declarations. They refer
+to `node:sqlite` and `node:http`, so a TypeScript project that checks library
+types (`skipLibCheck: false`) needs `@types/node`. With a linked clone
+(`npm link hublocal`), run `npm run build` in the clone after changing it.
+
 ## Creating an environment
 
 An **environment** holds the configuration: filters, tests, globals, tags, the

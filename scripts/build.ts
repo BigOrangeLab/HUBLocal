@@ -23,4 +23,5 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
   const out = text.replace(/(from\s+['"]|import\(\s*['"])(\.{1,2}\/[^'"]+?)\.ts(['"])/g, '$1$2.js$3');
   if (out !== text) { writeFileSync(file, out); rewritten++; }
 }
-console.log(`Built dist/ (${rewritten} declaration files rewritten)`);
+// On stderr, so `npm pack --json` (which runs prepare) still prints only JSON.
+console.error(`Built dist/ (${rewritten} declaration files rewritten)`);

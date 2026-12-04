@@ -5,23 +5,28 @@
 // TypeScript consumer against the shipped declarations.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const root = join(import.meta.dirname, '..');
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { cwd, encoding: 'utf8' });
+// On Windows npm is a .cmd file, which Node runs only through a shell (CVE-2024-27980).
+const win = process.platform === 'win32';
+const run = (cmd: string, args: string[], cwd: string) => execFileSync(cmd, args, { cwd, encoding: 'utf8', shell: win && cmd === 'npm' });
 
-const dir = mkdtempSync(join(tmpdir(), 'hublocal-pack-'));
+// Real path: on macOS the temp folder is under /var, a link to /private/var.
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hublocal-pack-')));
 try {
-  const tarball = run(npm, ['pack', '--silent', '--pack-destination', dir], root).trim().split('\n').pop()!;
+  const tarball = run('npm', ['pack', '--silent', '--pack-destination', dir], root).trim().split('\n').pop()!;
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'pack-check', private: true, type: 'module' }));
-  run(npm, ['install', '--silent', '--no-audit', '--no-fund', join(dir, tarball)], dir);
+  run('npm', ['install', '--silent', '--no-audit', '--no-fund', join(dir, tarball)], dir);
 
   writeFileSync(join(dir, 'page.html'), '{% set n = "World" %}Hello {{ n|upper }}!');
-  const cli = run(process.execPath, [join(dir, 'node_modules', '.bin', 'hublocal'), 'render', 'page.html', '--root', dir], dir);
+  // The bin itself on POSIX (which checks the shebang); the file it points at on Windows, where .bin holds shims.
+  const bin = join(dir, 'node_modules', '.bin', 'hublocal');
+  const args = ['render', 'page.html', '--root', dir];
+  const cli = win ? run(process.execPath, [join(dir, 'node_modules', 'hublocal', 'dist', 'cli', 'index.js'), ...args], dir) : run(bin, args, dir);
   assert.match(cli, /Hello WORLD!/);
 
   writeFileSync(join(dir, 'use.mjs'), "import { Environment } from 'hublocal';\nconsole.log(new Environment().renderString('{{ 1 + 2 }}', {}));\n");

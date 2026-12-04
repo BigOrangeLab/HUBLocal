@@ -1431,5 +1431,15 @@
   "name": "fmt_address_empty_parts",
   "template": "[{{ format_address('en-US', {'address': '', 'city': '', 'state': '', 'zip': '', 'country': ''})|join('~') }}|{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': '', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('de-DE', {'address': '1 A St', 'city': 'C', 'state': '', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K', 'extra': 'E'})|join('~') }}|{{ format_address('en_US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('EN-us', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}]",
   "context": {}
+ },
+ {
+  "name": "fmt_name_keywords_kana",
+  "template": "[{{ format_name('Ada','Lovelace',locale='en-US') }}|{{ format_name(first_name='Ada', last_name='Lovelace', locale='en-US') }}|{{ format_company_name('Acme', locale='en-US') }}|{{ format_company_name('Acme') }}|{{ format_company_name('Acme', true, 'en-US') }}|{{ format_name('ﾀﾛｰ','ﾔﾏﾀﾞ','ja') }}|{{ format_name('ジョン・ポール','山田','ja') }}|{{ format_name('タロー','ヤマダ','ja') }}|{{ format_name('花子','山田 ヤマダ','ja') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_address_untrimmed",
+  "template": "[{{ format_address('en-US', {'address': ' 1 A St ', 'city': ' C ', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-us ', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 2110, 'country': true})|join('~') }}]",
+  "context": {}
  }
 ]

@@ -336,27 +336,48 @@ export function moduleParams(ctx: RenderContext, tag: string, params: Array<[str
 
 function renderModuleTag(call: TagCall): string {
   const { name, params } = splitModuleArgs(call.raw ?? '');
-  return renderModule(call.ctx, name, moduleParams(call.ctx, `module${name ? ` "${name}"` : ''}`, params));
+  return renderModule(call.ctx, name, moduleParams(call.ctx, `module${name ? ` "${name}"` : ''}`, params, call.line), { line: call.line });
+}
+
+/** The tag's own options, which a module_attribute can set too (mb_attr_path). */
+const OPTIONS = new Set(['path', 'no_wrapper', 'export_to_template_context', 'label']);
+
+export interface ModuleOptions {
+  /** Values that are already text, from module_attribute tags. */
+  attrs?: Map<string, string>;
+  /** The tag, for warnings: "module", "module_block" or "dnd_module". */
+  tag?: string;
+  /** The tag's line, for warnings. */
+  line?: number;
 }
 
 /**
- * Render a module: `args` are the tag's raw arguments by key, and `attrs` field
- * values that are already text (from module_attribute tags). An argument in
- * the tag beats a module_attribute for the same field (mb_head_and_attr,
+ * Render a module: `args` are the tag's raw arguments by key. An argument in
+ * the tag beats a module_attribute for the same key (mb_head_and_attr,
  * dnd_module_head_vs_attr).
  */
-export function renderModule(ctx: RenderContext, name: string | null, args: Map<string, string>, attrs?: Map<string, string>): string {
-  const flag = (k: string) => args.has(k) && isTruthy(literalOrText(argValue(args.get(k)!, ctx)));
+export function renderModule(ctx: RenderContext, name: string | null, args: Map<string, string>, opts: ModuleOptions = {}): string {
+  const { attrs, tag = 'module', line } = opts;
+  const warn = (msg: string) => ctx.warn(msg, line);
+  const get = (k: string): ArgValue | undefined => {
+    if (args.has(k)) {
+      if (attrs?.has(k)) warn(`${tag} "${name ?? ''}": the tag sets ${k}, so HubSpot ignores {% module_attribute "${k}" %}`);
+      return argValue(args.get(k)!, ctx);
+    }
+    const text = attrs?.get(k);
+    return text === undefined ? undefined : { text, value: parseLiteral(text) };
+  };
+  const flag = (k: string) => { const a = get(k); return a !== undefined && isTruthy(literalOrText(a)); };
   const noWrapper = flag('no_wrapper');
-  const wrap = (tag: 'div' | 'span', body: string) => (noWrapper ? body : `<${tag} id="hs_cos_wrapper_${name ?? ''}" ${WRAPPER_ATTRS}>${body}</${tag}>`);
+  const wrap = (el: 'div' | 'span', body: string) => (noWrapper ? body : `<${el} id="hs_cos_wrapper_${name ?? ''}" ${WRAPPER_ATTRS}>${body}</${el}>`);
 
   if (!name) {
-    ctx.warn('module: the tag needs a name first, as in {% module "hero" path="../modules/hero" %}; HubSpot renders an error comment instead');
+    warn(`${tag}: the tag needs a name first, as in {% ${tag === 'module_block' ? 'module_block module' : 'module'} "hero" path="../modules/hero" %}; HubSpot renders an error comment instead`);
     return wrap('span', '<!-- error rendering module tag: no name provided -->');
   }
-  const path = args.has('path') ? argValue(args.get('path')!, ctx).text : '';
+  const path = get('path')?.text ?? '';
   if (path.startsWith('@hubspot/')) {
-    ctx.warn(`module "${name}": HubSpot's default modules (${path}) aren't available locally, so it renders as a missing module`);
+    warn(`${tag} "${name}": HubSpot's default modules (${path}) aren't available locally, so it renders as a missing module`);
     return wrap('span', NOT_FOUND);
   }
   const dir = moduleDir(path);
@@ -369,12 +390,12 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
     ast = null;
   }
   if (!ast && !path) {
-    ctx.warn(`module "${name}": no path; give one, as in path="../modules/hero"`);
+    warn(`${tag} "${name}": no path; give one, as in path="../modules/hero"`);
     return wrap('span', NOT_FOUND);
   }
   if (!ast) {
     const where = joinTemplatePath(`${dir}/module.html`, ctx.template)[0];
-    ctx.warn(`module "${name}": no module at "${path}" (looked for ${where}). Absolute paths start with "/"; others are relative to this template`);
+    warn(`${tag} "${name}": no module at "${path}" (looked for ${where}). Absolute paths start with "/"; others are relative to this template`);
     return wrap('span', NOT_FOUND);
   }
 
@@ -383,13 +404,11 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   const values = defaults(fields);
   for (const f of fields) {
     if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
-    if (args.has(f.name)) {
-      if (attrs?.has(f.name)) ctx.warn(`module "${name}": the tag sets ${f.name}, so HubSpot ignores {% module_attribute "${f.name}" %}`);
-      values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
-    } else if (attrs?.has(f.name)) {
-      const text = attrs.get(f.name)!;
-      values[f.name] = override(f, values[f.name], { text, value: parseLiteral(text) });
-    }
+    const a = get(f.name);
+    if (a) values[f.name] = override(f, values[f.name], a);
+  }
+  for (const k of attrs?.keys() ?? []) {
+    if (!OPTIONS.has(k) && !fields.some((f) => f && f.name === k)) warn(`${tag} "${name}": {% module_attribute "${k}" %} sets nothing; the module has no field named "${k}"`);
   }
   values.type = 'module';
 
@@ -411,8 +430,16 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
     const text = r?.load();
     if (text?.trim()) addAsset(ctx, slot, slot === 'css' ? moduleCss(text) : moduleJs(text, moduleDirName), `${file}:${moduleDirName}`);
   }
-  // HubSpot trims the whitespace around a module's output.
-  return wrap('div', ctx.renderAST(ast, ast.name, { module: values, name }).trim());
+  // HubSpot trims the whitespace around a module's output. module.html can't
+  // set the fields of a module_block it's rendered in: HubSpot won't even
+  // upload a module.html with module_attribute in it.
+  const outer = ctx.extras.get(ATTRS);
+  ctx.extras.delete(ATTRS);
+  try {
+    return wrap('div', ctx.renderAST(ast, ast.name, { module: values, name }).trim());
+  } finally {
+    if (outer !== undefined) ctx.extras.set(ATTRS, outer);
+  }
 }
 
 /**
@@ -439,15 +466,16 @@ const ATTRS = 'module-attributes';
  */
 function renderModuleBlock(call: TagCall): string {
   const { ctx } = call;
-  const m = /^\s*module(?![\w-])/.exec(call.raw ?? '');
+  // Lowercase "module" and then a space (mb_kw_modules, mb_kw_upper, mb_kw_nospace).
+  const m = /^\s*module(\s+|$)/.exec(call.raw ?? '');
   if (!m) {
-    ctx.warn('module_block: the tag starts with the word "module", as in {% module_block module "hero" path="../modules/hero" %}; without it HubSpot renders nothing');
+    ctx.warn('module_block: the tag starts with the word "module" (lowercase, then a space), as in {% module_block module "hero" path="../modules/hero" %}; without it HubSpot renders nothing', call.line);
     return '';
   }
   const { name, params } = splitModuleArgs(call.raw!.slice(m[0].length));
-  const args = moduleParams(ctx, `module_block${name ? ` "${name}"` : ''}`, params);
+  const args = moduleParams(ctx, `module_block${name ? ` "${name}"` : ''}`, params, call.line);
   const attrs = collectAttributes(ctx, () => { call.body(); });
-  return renderModule(ctx, name, args, attrs);
+  return renderModule(ctx, name, args, { attrs, tag: 'module_block', line: call.line });
 }
 
 export function registerModules(env: Environment): void {

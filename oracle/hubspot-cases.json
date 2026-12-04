@@ -947,5 +947,40 @@
   "name": "mb_attr_twice",
   "template": "{% module_block module \"b13\" path=\"./_fx/hl_tiny\" %}{% module_attribute \"t\" %}one{% end_module_attribute %}{% module_attribute \"t\" %}two{% end_module_attribute %}{% end_module_block %}",
   "context": {}
+ },
+ {
+  "name": "mb_kw_modules",
+  "template": "[{% module_block modules \"k1\" path=\"./_fx/hl_tiny\" %}{% end_module_block %}]",
+  "context": {}
+ },
+ {
+  "name": "mb_kw_upper",
+  "template": "[{% module_block MODULE \"k2\" path=\"./_fx/hl_tiny\" %}{% end_module_block %}]",
+  "context": {}
+ },
+ {
+  "name": "mb_kw_nospace",
+  "template": "[{% module_block module\"k3\" path=\"./_fx/hl_tiny\" %}{% end_module_block %}]",
+  "context": {}
+ },
+ {
+  "name": "mb_attr_include",
+  "template": "{% module_block module \"k4\" path=\"./_fx/hl_tiny\" %}{% include \"./_fx/attr.html\" %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_attr_macro",
+  "template": "{% macro a() %}{% module_attribute \"t\" %}MAC{% end_module_attribute %}{% endmacro %}{% module_block module \"k5\" path=\"./_fx/hl_tiny\" %}{{ a() }}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_attr_path",
+  "template": "{% module_block module \"k7\" %}{% module_attribute \"path\" %}./_fx/hl_tiny{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_comma",
+  "template": "{% dnd_area \"a\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\", t=\"c\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
  }
 ]

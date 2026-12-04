@@ -2264,5 +2264,33 @@
  {
   "name": "mb_attr_twice",
   "output": "<div id=\"hs_cos_wrapper_b13\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b13:two</div>"
+ },
+ {
+  "name": "mb_kw_modules",
+  "output": "[]"
+ },
+ {
+  "name": "mb_kw_upper",
+  "output": "[]"
+ },
+ {
+  "name": "mb_kw_nospace",
+  "output": "[]"
+ },
+ {
+  "name": "mb_attr_include",
+  "output": "<div id=\"hs_cos_wrapper_k4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">k4:INC</div>"
+ },
+ {
+  "name": "mb_attr_macro",
+  "output": "<div id=\"hs_cos_wrapper_k5\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">k5:MAC</div>"
+ },
+ {
+  "name": "mb_attr_path",
+  "output": "<div id=\"hs_cos_wrapper_k7\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">k7:dt</div>"
+ },
+ {
+  "name": "dnd_module_comma",
+  "output": "<div class=\"container-fluid\">\n<div class=\"row-fluid-wrapper\">\n<div class=\"row-fluid\">\n<div class=\"span12 widget-span widget-type-cell \" style=\"\" data-widget-type=\"cell\" data-x=\"0\" data-w=\"12\">\n\n<div class=\"row-fluid-wrapper row-depth-1 row-number-1 dnd-section\">\n<div class=\"row-fluid \">\n<div class=\"span12 widget-span widget-type-custom_widget dnd-module\" style=\"\" data-widget-type=\"custom_widget\" data-x=\"0\" data-w=\"12\">\n<div id=\"hs_cos_wrapper_a-module-1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">a-module-1:c</div>\n\n</div><!--end widget-span -->\n</div><!--end row-->\n</div><!--end row-wrapper -->\n\n</div><!--end widget-span -->\n</div>\n</div>\n</div>"
  }
 ]

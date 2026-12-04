@@ -164,3 +164,40 @@ describe('module_block', () => {
     assert.equal(res.warnings.length, 1);
   });
 });
+
+describe('module_block edge cases', () => {
+  const e = createHublEnvironment({ loader: new MemoryLoader({
+    'theme/modules/m.module/module.html': '{{ name }}:{{ module.t }}',
+    'theme/modules/m.module/fields.json': '[{ "name": "t", "type": "text", "default": "dt" }]',
+    'theme/modules/x.module/module.html': '{% module_attribute "t" %}LEAK{% end_module_attribute %}x',
+    'theme/templates/attr.html': '{% module_attribute "t" %}INC{% end_module_attribute %}',
+  }) });
+  const r = (tpl: string) => e.fromString(tpl, 'theme/templates/page.html').renderWithDetails({});
+  const body = (html: string) => html.replace(/<[^>]+>/g, '');
+  test('the keyword is lowercase "module" and a space (mb_kw_modules, mb_kw_upper, mb_kw_nospace)', () => {
+    for (const kw of ['modules "b"', 'MODULE "b"', 'module"b"']) assert.equal(r(`[{% module_block ${kw} path="../modules/m" %}{% end_module_block %}]`).output, '[]', kw);
+  });
+  test('a module_attribute from an include or a macro counts (mb_attr_include, mb_attr_macro)', () => {
+    assert.equal(body(r('{% module_block module "b" path="../modules/m" %}{% include "./attr.html" %}{% end_module_block %}').output), 'b:INC');
+    assert.equal(body(r('{% macro a() %}{% module_attribute "t" %}MAC{% end_module_attribute %}{% endmacro %}{% module_block module "b" path="../modules/m" %}{{ a() }}{% end_module_block %}').output), 'b:MAC');
+  });
+  test('module_attribute can set the path (mb_attr_path); unknown names warn', () => {
+    const res = r('{% module_block module "b" %}{% module_attribute "path" %}../modules/m{% end_module_attribute %}{% module_attribute "nope" %}x{% end_module_attribute %}{% end_module_block %}');
+    assert.equal(body(res.output), 'b:dt');
+    assert.match(res.warnings[0].message, /no field named "nope"/);
+  });
+  test('module.html can\'t set the fields of the block it is rendered in', () => {
+    const res = r('{% module_block module "b" path="../modules/m" %}{% module "i" path="../modules/x" %}{% end_module_block %}');
+    assert.equal(body(res.output), 'b:dt');
+    assert.match(res.warnings[0].message, /only works inside a module_block/);
+    assert.equal(res.extras.size, 0);
+  });
+  test('nested blocks keep their own attributes', () => {
+    assert.equal(body(r('{% module_block module "o" path="../modules/m" %}{% module_attribute "t" %}[{% module_block module "i" path="../modules/m" %}{% module_attribute "t" %}in{% end_module_attribute %}{% end_module_block %}]{% end_module_attribute %}{% end_module_block %}').output), 'o:[i:in]');
+  });
+  test('warnings point at the tag, not the end of its body', () => {
+    const res = r('a\n{% module_block module path="../modules/m" %}\n\n\n{{ 1 }}\n{% end_module_block %}');
+    assert.match(res.warnings[0].message, /^module_block: the tag needs a name first, as in \{% module_block module/);
+    assert.equal(res.warnings[0].line, 2);
+  });
+});

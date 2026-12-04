@@ -197,6 +197,7 @@ function renderItem(st: State, item: Item): string {
     case 'dnd_module': {
       // Field values can also come from {% module_attribute "name" %}...{% end_module_attribute %} in the body.
       // Nothing else in the body runs, not even an if around one (dnd_module_body_code, dnd_module_body_if_true).
+      // An argument in the tag beats a module_attribute (dnd_module_head_vs_attr).
       let ignored = false;
       const body = item.node.body ?? [];
       const attrs = collectAttributes(ctx, () => {
@@ -211,7 +212,7 @@ function renderItem(st: State, item: Item): string {
       }
       const args = new Map([...item.args].filter(([k]) => k !== 'width' && k !== 'offset'));
       return `<div class="span${w} widget-span widget-type-custom_widget ${classes('dnd-module')}" style="" data-widget-type="custom_widget" data-x="${x}" data-w="${w}">\n`
-        + renderModule(ctx, `${st.area}-module-${item.number}`, args, attrs)
+        + renderModule(ctx, `${st.area}-module-${item.number}`, args, { attrs, tag: 'dnd_module', line: item.node.line })
         + '\n\n</div><!--end widget-span -->\n';
     }
   }

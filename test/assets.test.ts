@@ -51,10 +51,24 @@ describe('require_css and require_js', () => {
     }
   });
   test('an include that a filter cut up is dropped, with a warning', () => {
-    for (const f of ['[0:2]', '[0:2]|escapejs', '[1:]|urlencode']) {
-      const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ standard_footer_includes${f} }}]`, 'theme/templates/page.html').renderWithDetails({});
+    for (const f of ['[0:2]', '[0:3]', '[0:2]|escapejs', '[1:]|urlencode', '|escapejs)[0:5]', '|escapejs)[8:]', '|urlencode)[0:6]', '|urlencode)[0:14]']) {
+      const expr = f.includes(')') ? `(standard_footer_includes${f}` : `standard_footer_includes${f}`;
+      const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ ${expr} }}]`, 'theme/templates/page.html').renderWithDetails({});
       assert.equal(res.output, '[]', f);
       assert.match(res.warnings[0].message, /was cut up by a filter/, f);
+    }
+  });
+  test('escape text that looks like a marker in the page itself is left alone', () => {
+    const B = String.fromCharCode(92);
+    for (const t of [`<script>var re=/[${B}uFDD0-${B}uFDEF]/;</script>`, `<script>var s="${B}uFDD0${B}uFDD2${B}uFDD3";</script>`, '<a href="?q=%EF%B7%90">x</a>']) {
+      const res = env.fromString(t, 'theme/templates/page.html').renderWithDetails({});
+      assert.equal(res.output, t);
+      assert.equal(res.warnings.length, 0, t);
+    }
+  });
+  test('filters applied twice still get the assets', () => {
+    for (const f of ['|escapejs|urlencode', '|urlencode|urlencode', '|escapejs|upper']) {
+      assert.equal(out(`{{ require_js("https://e.com/a.js") }}[{{ standard_footer_includes${f} }}]`), '[<script src="https://e.com/a.js"></script>]', f);
     }
   });
   test('private-use characters in a page are left alone', () => {
@@ -70,6 +84,10 @@ describe('require_css and require_js', () => {
   test('position is read in any case', () => {
     assert.equal(out(`{{ require_js("https://e.com/1.js", "HEAD") }}{{ require_js("https://e.com/2.js", {"position": "Head"}) }}{% require_js position="HEAD" %}<script>var b;</script>{% end_require_js %}<h>${H}</h><f>${F}</f>`),
       '<h><script src="https://e.com/1.js"></script>\n<script src="https://e.com/2.js"></script>\n<script>var b;</script></h><f></f>');
+  });
+  test('a script block for the head and the same one for the footer are both kept', () => {
+    assert.equal(out(`{% require_js position="head" %}<script>x</script>{% end_require_js %}{% require_js %}<script>x</script>{% end_require_js %}<h>${H}</h><f>${F}</f>`),
+      '<h><script>x</script></h><f><script>x</script></f>');
   });
   test('the same block body twice is added once', () => {
     assert.equal(out(`{% require_css %}<style>.d{}</style>{% end_require_css %}{% require_css %}<style>.d{}</style>{% end_require_css %}{% require_js %}<script>var d;</script>{% end_require_js %}{% require_js %}<script>var d;</script>{% end_require_js %}<h>${H}</h><f>${F}</f>`),

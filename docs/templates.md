@@ -270,8 +270,11 @@ Filters that leave the include's text whole, such as
 print HubSpot's own scripts, so there is nothing for them to change). As on
 HubSpot, the assets are added after the page renders, so they come out
 unescaped even after `|escapejs`, `|escapejson` or `|urlencode`. Cutting an
-include up (`|truncate`, a slice) leaves its assets out, with a warning. Its
-`|length` and `in` tests don't see the assets, on HubSpot as here. The
+include up (`|truncate`, a slice) leaves its assets out, with a warning. An
+`in` test doesn't see the assets, on HubSpot as here (`"x.js" in
+standard_footer_includes` is false even after `require_js`), and neither does
+`|length`. Text in the page that merely looks like an escaped placeholder,
+such as the regex `/[\uFDD0-\uFDEF]/`, is left alone. The
 functions also take keyword arguments: `require_js(url, position="head")`.
 `position` is read in any case (`"HEAD"` works), and a `{% require_css %}` or
 `{% require_js %}` block with the same body as an earlier one is added once.

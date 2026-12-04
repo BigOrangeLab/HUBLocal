@@ -16,31 +16,38 @@ interface Assets { list: Asset[]; seen: Set<string> }
 
 // Placeholders for the include variables. They're replaced once the page is
 // rendered, because the head comes before the modules that add assets. They
-// are made of Unicode noncharacters (U+FDD0 to U+FDD3, reserved for internal
+// are made of Unicode noncharacters (U+FDD0 to U+FDEF, reserved for internal
 // use, so never real content), which filters such as |replace and |upper
 // (used on HubSpot to strip its own scripts) leave whole.
-const HEADER = '﷐﷑﷓';
-const FOOTER = '﷐﷒﷓';
-/**
- * A marker as it is, or as |escapejs, |escapejson or |urlencode leave it.
- * HubSpot fills in the assets after the page renders too, so they come out
- * unescaped even when the variable went through a filter. (In a portal
- * preview with |escapejs on the footer include, HubSpot's analytics code was
- * escaped and the required script wasn't. Not kept as an oracle case: the
- * includes hold portal-specific data.)
- */
-function markerForms(marker: string): RegExp {
-  const forms = [...marker].map((c) => {
-    const hex = c.charCodeAt(0).toString(16);
-    const utf8 = [...new TextEncoder().encode(c)].map((b) => '%' + b.toString(16).padStart(2, '0')).join('');
-    return { raw: c, js: `\\\\u${hex}`, url: utf8 };
-  });
-  return new RegExp([forms.map((f) => f.raw).join(''), forms.map((f) => f.js).join(''), forms.map((f) => f.url).join('')].join('|'), 'gi');
+const HEADER = '﷐﷠﷡﷓';
+const FOOTER = '﷐﷢﷣﷓';
+
+/** One noncharacter, as it is, after |escapejs or |escapejson, after |urlencode, or both or twice. */
+const NC = (hex: string) => String.raw`(?:[\u${hex}]|\\u${hex}|%5cu${hex}|%ef%b7%${utf8Tail(hex)}|%25ef%25b7%25${utf8Tail(hex)})`;
+/** The last UTF-8 byte of U+FDxx, as hex (U+FDD0 is EF B7 90). */
+function utf8Tail(hex: string): string {
+  return (0x80 | (parseInt(hex, 16) & 0x3f)).toString(16);
 }
-const HEADER_FORMS = markerForms(HEADER);
-const FOOTER_FORMS = markerForms(FOOTER);
-/** What's left of a marker that a filter cut up, in any of those forms. */
-const LEFTOVER = /[\uFDD0-\uFDD3]|\\ufdd[0-3]|%EF%B7%9[0-3]/gi;
+/**
+ * A whole marker, raw or escaped. HubSpot fills in the assets after the page
+ * renders too, so they come out unescaped even when the variable went through
+ * a filter. (In a portal preview with |escapejs on the footer include,
+ * HubSpot's analytics code was escaped and the required script wasn't. Not
+ * kept as an oracle case: the includes hold portal-specific data.)
+ */
+const MARKER = new RegExp(`${NC('FDD0')}(?:(${NC('FDE0')}${NC('FDE1')})|${NC('FDE2')}${NC('FDE3')})${NC('FDD3')}`, 'gi');
+/** Any of a marker's noncharacters, escaped (not raw). */
+const ESC = (hexes: string) => String.raw`(?:\\u${hexes}|%5cu${hexes}|%ef%b7%XX|%25ef%25b7%25XX)`;
+const DELIM = ESC('fdd[03]').replaceAll('XX', '9[03]');
+const MID = ESC('fde[0-3]').replaceAll('XX', 'a[0-3]');
+/**
+ * What a filter that cut a marker up leaves of it: any raw noncharacter; an
+ * escaped run with one of the middle characters (U+FDE0 to U+FDE3, which real
+ * text never has, so the regex /[﷐-﷯]/ in a page is left alone),
+ * with the hex digits a cut left in front of it; or a delimiter cut short after
+ * escaping (\uFDD, %EF%B7), which isn't valid JS or UTF-8 anywhere else.
+ */
+const LEFTOVER = new RegExp(String.raw`[﷐-﷯]|[0-9a-f]{0,4}${DELIM}?${MID}+${DELIM}?|${DELIM}(?:\\(?:u(?:f(?:de?)?)?)?|%(?:e(?:f(?:%(?:b(?:7(?:%a?)?)?)?)?)?)?)(?![0-9a-f%u])|\\uf(?:d(?:[d-e])?)?(?![0-9a-f])|%ef(?:%b7(?:%[9a])?)?(?![0-9a-f%])`, 'gi');
 
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;
@@ -159,7 +166,8 @@ export function registerAssets(env: Environment): void {
     hasBody: true,
     render(call) {
       const body = call.body();
-      addAsset(call.ctx, isHead(call.kwargs.position) ? 'head' : 'footer', body, `js-block:${body}`);
+      const slot = isHead(call.kwargs.position) ? 'head' : 'footer';
+      addAsset(call.ctx, slot, body, `js-block:${slot}:${body}`);
       return '';
     },
   });
@@ -172,7 +180,7 @@ export function registerAssets(env: Environment): void {
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
     const head = pick('css', 'head');
     const foot = pick('footer');
-    const done = output.replace(HEADER_FORMS, () => head).replace(FOOTER_FORMS, () => foot);
+    const done = output.replace(MARKER, (_m, header: string | undefined) => (header ? head : foot));
     if (!new RegExp(LEFTOVER.source, 'i').test(done)) return done;
     ctx.warn('standard_header_includes or standard_footer_includes was cut up by a filter (|truncate, a slice, ...) before it was printed. HubLocal fills them in after the page renders, so it can only do that when they are printed whole; their assets are left out');
     return done.replace(LEFTOVER, '');

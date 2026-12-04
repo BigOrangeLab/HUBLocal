@@ -2004,5 +2004,9 @@
  {
   "name": "ma_inline",
   "output": "[][][]<div id=\"hs_cos_wrapper_a1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">[][][]dt</div>"
+ },
+ {
+  "name": "au_bare",
+  "output": "[true][true][true][false][false]"
  }
 ]

@@ -71,6 +71,28 @@ function options(v: unknown): Record<string, unknown> {
 }
 
 export function registerAssets(env: Environment): void {
+  // HubSpot gives a CDN URL (with .min for CSS and JS). Locally, a file's path
+  // from --root, ready for a local server. What isn't a file in the theme gives
+  // "", as on HubSpot (au_bare).
+  env.addGlobal('get_asset_url', function (this: RenderContext, ...raw: unknown[]) {
+    const { args } = splitKwargs(raw);
+    const path = toStr(args[0] ?? '');
+    if (!path) {
+      this.warn('get_asset_url needs a path, such as get_asset_url("../css/main.css")');
+      return '';
+    }
+    if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(path)) {
+      this.warn(`get_asset_url("${path}"): HubSpot returns "" for a URL; it only takes paths to files in the design manager. Use the URL directly`);
+      return '';
+    }
+    const r = this.env.loader?.resolve(path, this.template);
+    if (!r) {
+      this.warn(`get_asset_url("${path}"): no such file, so HubSpot returns "". Bare paths start at the root; use "./" for a path relative to this template`);
+      return '';
+    }
+    return '/' + r.name;
+  });
+
   env.addGlobal('require_css', function (this: RenderContext, ...raw: unknown[]) {
     const { args, kwargs } = splitKwargs(raw);
     const url = toStr(args[0] ?? '');

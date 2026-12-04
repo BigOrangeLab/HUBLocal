@@ -13,8 +13,7 @@ import {
 } from 'hublocal';
 ```
 
-See [Getting started](getting-started.md#install) for installing from a linked
-clone.
+See [Getting started](getting-started.md#install) for installing it.
 
 ## Creating an environment
 

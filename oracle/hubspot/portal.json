@@ -2,5 +2,8 @@
  "locale": "sr-Cyrl-ME",
  "currency": "USD",
  "folder": "hublocal-conformance",
- "timeZone": "US/Eastern"
+ "timeZone": "US/Eastern",
+ "site": {
+  "language": "sr-me"
+ }
 }

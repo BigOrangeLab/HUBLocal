@@ -82,6 +82,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Modules](docs/modules.md) | `{% module %}`, `{% module_block %}`, field defaults and how the tag's arguments are read |
 | [Drag-and-drop areas](docs/drag-and-drop.md) | `{% dnd_area %}` and the `dnd_*` tags |
 | [HubDB](docs/hubdb.md) | The SQLite store, query language, column types, import and pull |
+| [Site and page variables](docs/site.md) | `content`, `request`, `page_meta`, `hub_id` and `--site` |
 | [CRM objects](docs/crm.md) | `crm_object(s)`, `crm_associations`, property definitions, and `crm pull` |
 | [Fidelity: HubL vs Jinja2](docs/fidelity.md) | How HubSpot's engine differs from Jinja2, and how we test for it |
 | [Architecture](docs/architecture.md) | How the engine and the data providers fit together |

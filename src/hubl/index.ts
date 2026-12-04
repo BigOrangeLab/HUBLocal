@@ -13,6 +13,7 @@ import { registerDnd } from './dnd.ts';
 import { registerCrm } from './crm.ts';
 import { registerFunctions } from './functions.ts';
 import { registerTheme } from './theme.ts';
+import { registerSite, type SiteConfig } from './site.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -22,6 +23,8 @@ export interface HublEnvironmentOptions extends EnvironmentOptions {
   timeZone?: string;
   /** Theme settings (as set in HubSpot's theme editor), laid over the defaults in the theme's fields.json for `theme`. */
   themeSettings?: Record<string, unknown>;
+  /** Site and page values (portal id, domain, content, request, ...); see docs/site.md. */
+  site?: SiteConfig;
 }
 
 export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Environment {
@@ -42,6 +45,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerModules(env);
   registerFunctions(env, { timeZone: opts.timeZone });
   registerTheme(env, { themeSettings: opts.themeSettings });
+  registerSite(env, opts.site, { locale: opts.locale });
   registerAssets(env);
   registerDnd(env);
   return env;
@@ -57,4 +61,5 @@ function javaLocale(tag: string): string {
   }
 }
 
-export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme };
+export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme, registerSite };
+export type { SiteConfig };

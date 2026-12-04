@@ -16,11 +16,13 @@ interface Assets { list: Asset[]; seen: Set<string> }
 
 // Placeholders for the include variables. They're replaced once the page is
 // rendered, because the head comes before the modules that add assets. They
-// are made only of private-use characters, so filters such as |replace and
-// |upper (used on HubSpot to strip its own scripts) leave them whole.
-const HEADER = '';
-const FOOTER = '';
-const LEFTOVER = /[-]/g;
+// are made of Unicode noncharacters (U+FDD0 to U+FDD3, reserved for internal
+// use, so never real content), which filters such as |replace and |upper
+// (used on HubSpot to strip its own scripts) leave whole.
+const HEADER = '﷐﷑﷓';
+const FOOTER = '﷐﷒﷓';
+/** What's left of a marker that a filter cut up, also URL-encoded. */
+const LEFTOVER = /[﷐-﷓]|%EF%B7%9[0-3]/gi;
 
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;
@@ -119,11 +121,11 @@ export function registerAssets(env: Environment): void {
   env.addGlobal('standard_header_includes', new SafeString(HEADER));
   env.addGlobal('standard_footer_includes', new SafeString(FOOTER));
   env.addFinisher((output, ctx) => {
-    if (!/[-]/.test(output)) return output;
+    if (!/[﷐-﷓]|%EF%B7%9[0-3]/i.test(output)) return output;
     const list = (ctx.extras.get('assets') as Assets | undefined)?.list ?? [];
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
     const done = output.replaceAll(HEADER, pick('css', 'head')).replaceAll(FOOTER, pick('footer'));
-    if (!/[-]/.test(done)) return done;
+    if (!/[﷐-﷓]|%EF%B7%9[0-3]/i.test(done)) return done;
     ctx.warn('standard_header_includes or standard_footer_includes was cut or changed by a filter (|truncate, a slice, |urlencode, ...) before it was printed. HubLocal fills them in after the page renders, so it can only do that when they are printed whole; their assets are left out');
     return done.replace(LEFTOVER, '');
   });

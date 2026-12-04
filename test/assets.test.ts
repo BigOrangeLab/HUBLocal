@@ -44,9 +44,16 @@ describe('require_css and require_js', () => {
       '<script src="https://e.com/a.js"></script>|<script src="https://e.com/a.js"></script>');
   });
   test('an include that a filter cut up is dropped, with a warning', () => {
-    const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ standard_footer_includes[0:2] }}][{{ standard_footer_includes|urlencode }}]`, 'theme/templates/page.html').renderWithDetails({});
-    assert.doesNotMatch(res.output, /[\uE000-\uE003]/);
-    assert.match(res.warnings[0].message, /was cut or changed by a filter/);
+    for (const f of ['[0:2]', '|urlencode', '|urlencode|lower']) {
+      const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ standard_footer_includes${f} }}]`, 'theme/templates/page.html').renderWithDetails({});
+      assert.equal(res.output, '[]', f);
+      assert.match(res.warnings[0].message, /was cut or changed by a filter/, f);
+    }
+  });
+  test('private-use characters in a page are left alone', () => {
+    const res = env.fromString('<i>\uE000\uE001\uE002\uE003</i>', 'theme/templates/page.html').renderWithDetails({});
+    assert.equal(res.output, '<i>\uE000\uE001\uE002\uE003</i>');
+    assert.equal(res.warnings.length, 0);
   });
   test('includes inside includes, macros and |render are filled in', () => {
     const e2 = createHublEnvironment({ loader: new MemoryLoader({ ...files, 'theme/templates/head.html': H }) });

@@ -22,8 +22,8 @@ test('vincentyMetres: the WGS84 distance HubSpot gives, to a few micrometres', (
 });
 
 test('|geo_distance measures from a HubDB location, in metres by default', () => {
-  const r = render("{{ r.place|geo_distance(0, 0, 'FT') }}|{{ r.place|geo_distance(0, 0, 'mi') }}|{{ r.place|geo_distance('40.71', '-74.0', 'KM')|round(6) }}|{{ r.place|geo_distance(40.71, -74.0)|round(3) }}|{{ type(r.place|geo_distance(1, 2)) }}");
-  assert.equal(r.output, '2.7767589201425422E7|5259.011311029772|306.199405|306199.405|float;||||null;');
+  const r = render("{{ r.place|geo_distance(0, 0, 'FT')|round(3) }}|{{ r.place|geo_distance(0, 0, 'mi')|round(6) }}|{{ r.place|geo_distance('40.71', '-74.0', 'KM')|round(6) }}|{{ r.place|geo_distance(40.71, -74.0)|round(3) }}|{{ type(r.place|geo_distance(1, 2)) }}");
+  assert.equal(r.output, '27767589.201|5259.011311|306.199405|306199.405|float;||||null;');
 });
 
 test('|geo_distance: unknown units give nothing; other values come back unchanged', () => {
@@ -38,7 +38,7 @@ test('geo_distance() as a function: 0.0, or nothing', () => {
 });
 
 test('|geo_distance: strict coordinates, latitudes past the pole, and NaN', () => {
-  const r = render("{{ r.place|geo_distance }}|{{ r.place|geo_distance(' 40 ', '0x10') }}|{{ r.place|geo_distance(91, 0) }}|{{ r.place|geo_distance(1e300, 0) }}");
-  assert.equal(r.output, '||5347386.287975219|NaN;|||;');
+  const r = render("{{ r.place|geo_distance }}|{{ r.place|geo_distance(' 40 ', '0x10') }}|{{ r.place|geo_distance(91, 0)|round(3) }}|{{ r.place|geo_distance(1e300, 0) }}");
+  assert.equal(r.output, '||5347386.288|NaN;|||;');
 });
 

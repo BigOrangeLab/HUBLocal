@@ -12,7 +12,7 @@ Run `hublocal --help` for a summary. If you haven't run `npm link`, use
 Renders a template to standard output. Warnings go to standard error.
 
 ```
-hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--strict]
+hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--strict]
 ```
 
 | Option | Default | Description |
@@ -24,6 +24,7 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 | `--locale TAG` | `en-US` | The portal's language (`de-DE`, `fr`, `sr-Cyrl-ME`), for number and date formatting. HubSpot uses the portal's or page's language. |
 | `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value` and CRM amounts. |
 | `--timezone ZONE` | `UTC` | The portal's time zone (`America/New_York`), which CRM dates are shown in. |
+| `--theme-settings FILE` | none | JSON object of theme settings (such as `{"colors": {"primary": {"color": "#ff0000"}}}`), laid over the defaults in the theme's `fields.json` for `theme`. The theme is the nearest folder above the template with a `theme.json`, so make `--root` that folder or one above it. See [Theme settings](templates.md#theme-settings-theme). |
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
 
 Examples:

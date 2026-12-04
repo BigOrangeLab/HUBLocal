@@ -1,0 +1,200 @@
+[
+  {
+    "name": "colors",
+    "label": "Colors",
+    "type": "group",
+    "children": [
+      {
+        "name": "primary",
+        "label": "Primary",
+        "type": "color",
+        "default": {
+          "color": "#336699",
+          "opacity": 100
+        }
+      },
+      {
+        "name": "accent",
+        "label": "Accent",
+        "type": "color",
+        "default": {
+          "color": "#FF0000"
+        }
+      },
+      {
+        "name": "none",
+        "label": "No default",
+        "type": "color"
+      },
+      {
+        "name": "half",
+        "label": "Half",
+        "type": "color",
+        "default": {
+          "color": "#336699",
+          "opacity": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "typography",
+    "label": "Typography",
+    "type": "group",
+    "children": [
+      {
+        "name": "base",
+        "label": "Body font",
+        "type": "font",
+        "default": {
+          "font": "Lato",
+          "font_set": "GOOGLE",
+          "size": 16,
+          "size_unit": "px",
+          "color": "#222222",
+          "styles": {
+            "font-weight": "400"
+          }
+        }
+      },
+      {
+        "name": "plain",
+        "label": "Plain font",
+        "type": "font"
+      },
+      {
+        "name": "heading",
+        "label": "Heading font",
+        "type": "font",
+        "default": {
+          "font": "Merriweather",
+          "font_set": "GOOGLE",
+          "variant": "700",
+          "fallback": "serif",
+          "size": 32,
+          "size_unit": "px"
+        }
+      }
+    ]
+  },
+  {
+    "name": "max_width",
+    "label": "Max width",
+    "type": "number",
+    "default": 1200
+  },
+  {
+    "name": "rounded",
+    "label": "Rounded corners",
+    "type": "boolean",
+    "default": true
+  },
+  {
+    "name": "layout",
+    "label": "Layout",
+    "type": "choice",
+    "choices": [
+      [
+        "wide",
+        "Wide"
+      ],
+      [
+        "narrow",
+        "Narrow"
+      ]
+    ],
+    "default": "narrow"
+  },
+  {
+    "name": "spacing",
+    "label": "Spacing",
+    "type": "spacing",
+    "default": {
+      "padding": {
+        "top": {
+          "value": 10,
+          "units": "px"
+        }
+      }
+    }
+  },
+  {
+    "name": "flat",
+    "label": "Flat",
+    "type": "boolean",
+    "default": false
+  },
+  {
+    "name": "count",
+    "label": "Count",
+    "type": "number"
+  },
+  {
+    "name": "pick",
+    "label": "Pick",
+    "type": "choice",
+    "choices": [
+      [
+        "a",
+        "A"
+      ],
+      [
+        "b",
+        "B"
+      ]
+    ]
+  },
+  {
+    "name": "gap",
+    "label": "Gap",
+    "type": "spacing",
+    "default": {
+      "margin": {
+        "top": {
+          "value": 1,
+          "units": "rem"
+        },
+        "bottom": {
+          "value": 2,
+          "units": "rem"
+        }
+      },
+      "padding": {
+        "left": {
+          "value": 5,
+          "units": "px"
+        },
+        "right": {
+          "value": 6,
+          "units": "%"
+        }
+      }
+    }
+  },
+  {
+    "name": "layout_group",
+    "label": "Layout group",
+    "type": "group",
+    "children": [
+      {
+        "name": "inner",
+        "label": "Inner",
+        "type": "number",
+        "default": 3
+      },
+      {
+        "name": "deep",
+        "label": "Deep",
+        "type": "group",
+        "children": [
+          {
+            "name": "on",
+            "label": "On",
+            "type": "boolean",
+            "default": true
+          }
+        ]
+      }
+    ]
+  }
+]

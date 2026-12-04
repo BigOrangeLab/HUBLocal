@@ -2504,5 +2504,17 @@
  {
   "name": "hf_color_variant_edge",
   "output": "[1#23456][##123456][][][#133557][][][#17395b][#0d2f51][][#143658]"
+ },
+ {
+  "name": "theme_values",
+  "output": "[{max_width=, layout=, typography=, spacing=, pick=, flat=, gap=, count=, rounded=, colors=, layout_group=}]\n[#336699|100|{color=#FF0000, opacity=null, rgba=rgba(255, 0, 0, 1), rgb=rgb(255, 0, 0), hex=#FF0000, css=#FF0000}|{color=null, opacity=null, rgba=null, rgb=null, hex=null, css=}]\n[{font=Lato, font_set=GOOGLE, styles={font-weight=400, text-decoration=none, font-family=Lato, font-style=normal}, size=16, size_unit=px, color=#222222, variant=null, fallback=null, line_height=null, letter_spacing=null, casing=null, style=font-weight: 400; text-decoration: none; font-family: Lato; font-style: normal, css=color: #222222;font-size: 16px;font-weight: 400; font-family: Lato;}]\n[color: #222222;font-size: 16px;font-weight: 400; font-family: Lato;]\n[1200|true|narrow]\n[{padding={top={value=10, units=px}}, css=padding-top: 10px;\n}]\n[padding-top: 10px;\n]\n[dict|long|11]"
+ },
+ {
+  "name": "theme_values_more",
+  "output": "[{half=, none=, accent=, primary=}]\n[{color=#336699, opacity=50, rgba=rgba(51, 102, 153, 0.5), rgb=rgb(51, 102, 153), hex=#336699, css=rgba(51, 102, 153, 50%)}]\n[{font=null, font_set=DEFAULT, styles=null, size=null, size_unit=null, color=null, variant=null, fallback=null, line_height=null, letter_spacing=null, casing=null, style=null, css=}]\n[{font=Merriweather, font_set=GOOGLE, styles={font-family=Merriweather, serif, font-style=normal, font-weight=700, text-decoration=none}, size=32, size_unit=px, color=null, variant=700, fallback=serif, line_height=null, letter_spacing=null, casing=null, style=font-family: Merriweather, serif; font-style: normal; font-weight: 700; text-decoration: none, css=font-size: 32px;font-family: Merriweather, serif; font-weight: 700;}]\n[false||null||null]\n[{margin={top={value=1, units=rem}, bottom={value=2, units=rem}}, padding={left={value=5, units=px}, right={value=6, units=%}}, css=padding-right: 6%;\npadding-left: 5px;\nmargin-top: 1rem;\nmargin-bottom: 2rem;\n}]\n[{deep=, inner=}|{on=}|true]\n[[max_width, layout, typography, spacing, pick, flat, gap, count, rounded, colors, layout_group]][11][1200,narrow,{heading=, plain=, base=},{padding={top={value=10, units=px}}, css=padding-top: 10px;\n},null,false,{margin={top={value=1, units=rem}, bottom={value=2, units=rem}}, padding={left={value=5, units=px}, right={value=6, units=%}}, css=padding-right: 6%;\npadding-left: 5px;\nmargin-top: 1rem;\nmargin-bottom: 2rem;\n},null,true,{half=, none=, accent=, primary=},{deep=, inner=},][|1200]\n[1200]\n[P:1200]"
+ },
+ {
+  "name": "theme_outside",
+  "output": "[{}|dict||0]"
  }
 ]

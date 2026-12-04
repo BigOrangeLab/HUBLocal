@@ -12,6 +12,7 @@ import { registerAssets } from './assets.ts';
 import { registerDnd } from './dnd.ts';
 import { registerCrm } from './crm.ts';
 import { registerFunctions } from './functions.ts';
+import { registerTheme } from './theme.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -19,6 +20,8 @@ export interface HublEnvironmentOptions extends EnvironmentOptions {
   providers?: Providers;
   /** The portal's time zone (an IANA id such as "America/New_York"), for CRM dates. Default "UTC". */
   timeZone?: string;
+  /** Theme settings (as set in HubSpot's theme editor), laid over the defaults in the theme's fields.json for `theme`. */
+  themeSettings?: Record<string, unknown>;
 }
 
 export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Environment {
@@ -38,6 +41,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerCrm(env, opts.providers?.crm, { timeZone: opts.timeZone });
   registerModules(env);
   registerFunctions(env);
+  registerTheme(env, { themeSettings: opts.themeSettings });
   registerAssets(env);
   registerDnd(env);
   return env;
@@ -53,4 +57,4 @@ function javaLocale(tag: string): string {
   }
 }
 
-export { registerHubDb, registerModules, registerAssets, registerDnd };
+export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme };

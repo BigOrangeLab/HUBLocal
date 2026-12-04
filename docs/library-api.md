@@ -37,6 +37,7 @@ functions registered. Options:
 | `loader` | `Loader` | none | Custom template loader. Takes precedence over `root`. |
 | `providers` | `{ hubdb?: HubDbProvider, crm?: CrmProvider }` | `{}` | Data sources for HubL functions. `new SqliteCrm('hublocal.sqlite')` gives CRM records; see [CRM objects](crm.md). |
 | `timeZone` | `string` | `'UTC'` | The portal's time zone, which CRM dates are shown in. |
+| `themeSettings` | `object` | none | Theme settings laid over the defaults in the theme's `fields.json` for `theme`; see [Theme settings](templates.md#theme-settings-theme). |
 | `strict` | `boolean` | `false` | Throw a `TemplateError` on the first warning. |
 | `autoescape` | `boolean` | `false` | HTML-escape every `{{ }}` output. HubSpot doesn't do this by default. |
 | `trimBlocks` | `boolean` | `false` | Remove the first newline after a block tag. Jinjava's default is off. |
@@ -145,6 +146,15 @@ env.addTest('prime', (value) => isPrime(Number(value)));
 ```ts
 env.addGlobal('site', { name: 'Acme', year: 2026 });
 env.addGlobal('today_iso', function (this: RenderContext) { return new Date().toISOString().slice(0, 10); });
+```
+
+A function global is found only when called: a bare `today_iso` is an
+undefined variable, as in Jinjava. For a value that depends on the render, such
+as the page being rendered, use `addLazyGlobal`. It is computed the first time
+a render reads it, then reused for that render:
+
+```ts
+env.addLazyGlobal('page_name', (ctx) => ctx.page);   // ctx.page is the page template, even inside includes
 ```
 
 ### Tags

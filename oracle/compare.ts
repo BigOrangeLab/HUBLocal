@@ -12,7 +12,7 @@ import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Environment, createHublEnvironment, MemoryLoader, SqliteHubDb, SqliteCrm, importJson, importCrmJson } from '../src/index.ts';
 
-type Case = { name: string; template: string; context: Record<string, unknown> };
+type Case = { name: string; template: string; context: Record<string, unknown>; dir?: string };
 type Expected = { name: string; output: string | null; errors?: string[]; blankPage?: boolean; error?: string };
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -56,7 +56,7 @@ if (against === 'hubspot') {
   importCrmJson(crm, read(join(hs, 'crm.json')));
   env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm }, ...config });
   for (const c of cases) c.template = c.template.replaceAll('{{FOLDER}}', folder);
-  templateName = (c) => `${folder}/${c.name}.html`;
+  templateName = (c) => `${folder}/${c.dir ? `${c.dir.replace(/^\/+|\/+$/g, '')}/` : ''}${c.name.replace(/[^A-Za-z0-9_-]/g, '_')}.html`;
 }
 
 if (!existsSync(resultsPath)) {

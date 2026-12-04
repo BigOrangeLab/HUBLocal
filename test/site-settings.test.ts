@@ -6,7 +6,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHublEnvironment, MemoryLoader, beanPropertyName, markSafe } from '../src/index.ts';
+import { createHublEnvironment, MemoryLoader, beanPropertyName, markSafe, TO_STRING } from '../src/index.ts';
 import { checkSiteConfig } from '../src/hubl/site.ts';
 
 const render = (t: string, site: Record<string, unknown> = {}) =>
@@ -52,6 +52,11 @@ describe('site_settings', () => {
     const cfg = { siteSettings: { custom404: { a: 1 } } };
     render("{% do site_settings.custom_404.update({'a': 99}) %}", cfg);
     assert.equal(cfg.siteSettings.custom404.a, 1);
+    const marked = { a: 1 };
+    Object.defineProperty(marked, TO_STRING, { value: () => 'Custom' });
+    const cyc: Record<string, unknown> = { n: 1 };
+    cyc.self = cyc;
+    assert.equal(render('{{ brand_settings.logo }}|{{ brand_settings.c.self.self.n }}', { brandSettings: { logo: marked, c: cyc } }).output, 'Custom|1');
   });
   test('attribute= arguments read bean names in camelCase too', () => {
     const r = render("{{ [site_settings]|map(attribute='company_name')|list }}|{{ [site_settings]|selectattr('primary_font','equalto','sans-serif')|list|length }}", { siteSettings: { companyName: 'C' } });

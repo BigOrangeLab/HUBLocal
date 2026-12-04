@@ -23,12 +23,25 @@ interface ThemeField { name?: unknown; type?: unknown; default?: unknown; childr
 
 const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** A deep copy of plain objects and lists; anything else (dates, safe strings, functions) is kept as it is. */
-export function copyTree<T>(v: T): T {
-  if (Array.isArray(v)) return v.map(copyTree) as T;
-  if (isObj(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null)) {
+/**
+ * A deep copy of plain objects and lists. Anything else (dates, safe strings,
+ * functions, objects marked with symbols such as TO_STRING) is kept as it is;
+ * a value that contains itself is copied once.
+ */
+export function copyTree<T>(v: T, seen = new WeakMap<object, unknown>()): T {
+  if (typeof v !== 'object' || v === null) return v;
+  if (seen.has(v)) return seen.get(v) as T;
+  if (Array.isArray(v)) {
+    const out: unknown[] = [];
+    seen.set(v, out);
+    for (const x of v) out.push(copyTree(x, seen));
+    return out as T;
+  }
+  const proto = Object.getPrototypeOf(v);
+  if ((proto === Object.prototype || proto === null) && Object.getOwnPropertySymbols(v).length === 0) {
     const out: Values = {};
-    for (const [k, x] of Object.entries(v)) if (k !== '__proto__') out[k] = copyTree(x);
+    seen.set(v, out);
+    for (const [k, x] of Object.entries(v)) if (k !== '__proto__') out[k] = copyTree(x, seen);
     return out as T;
   }
   return v;

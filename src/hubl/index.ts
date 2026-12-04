@@ -14,6 +14,7 @@ import { registerCrm } from './crm.ts';
 import { registerFunctions } from './functions.ts';
 import { registerTheme } from './theme.ts';
 import { registerSite, type SiteConfig } from './site.ts';
+import { registerMenus } from './menus.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -46,6 +47,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
   registerFunctions(env, { timeZone: opts.timeZone });
   registerTheme(env, { themeSettings: opts.themeSettings });
   registerSite(env, opts.site, { locale: opts.locale });
+  registerMenus(env, opts.site?.menus);
   registerAssets(env);
   registerDnd(env);
   return env;
@@ -61,5 +63,5 @@ function javaLocale(tag: string): string {
   }
 }
 
-export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme, registerSite };
+export { registerHubDb, registerModules, registerAssets, registerDnd, registerTheme, registerSite, registerMenus };
 export type { SiteConfig };

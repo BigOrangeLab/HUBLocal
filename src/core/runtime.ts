@@ -179,6 +179,14 @@ function formatNumber(n: number): string {
  * that are Java objects on HubSpot (whose toString isn't the map format).
  */
 export const TO_STRING: unique symbol = Symbol('hublocal.toString');
+/** The Java class name such an object has, for pprint ("(Name: toString)"). */
+export const JAVA_TYPE: unique symbol = Symbol('hublocal.javaType');
+
+/** The JAVA_TYPE an object declares, if any. */
+export function javaTypeOf(v: unknown): string | undefined {
+  const t = v && typeof v === 'object' ? (v as { [JAVA_TYPE]?: unknown })[JAVA_TYPE] : undefined;
+  return typeof t === 'string' ? t : undefined;
+}
 
 function custom(v: unknown): string | undefined {
   if (v && typeof v === 'object' && typeof (v as { [TO_STRING]?: unknown })[TO_STRING] === 'function') {

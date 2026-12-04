@@ -9,7 +9,7 @@ import type { Filter, RenderContext } from './environment.ts';
 import {
   SafeString, markSafe, isUndefined, isNone, isDict, isString, str, toStr, toNumber, toList, length, repr,
   compare, looseEquals, contains, dictKeys, dictGet, escapeHtml, pyFormat, isTruthy, Undefined, undef,
-  dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf,
+  dbl, isFloat, isNum, JDouble, MapEntry, ZonedDate, withZoneOf, javaTypeOf,
 } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
 import { re2Regex, javaReplacement } from './java.ts';
@@ -471,6 +471,8 @@ function sortKey(caseSensitive: boolean) {
 
 /** Java-ish type names for pprint, which Jinjava formats as "(Type: value)". */
 function javaType(v: unknown): string {
+  const declared = javaTypeOf(v);
+  if (declared) return declared;
   if (isString(v)) return 'String';
   if (typeof v === 'number') return Number.isInteger(v) ? 'Long' : 'Double';
   if (v instanceof JDouble) return 'Double';
@@ -1002,7 +1004,7 @@ export const defaultFilters: Record<string, Filter> = {
   tojson: (v) => toJson(v),
   fromjson: (v, _a, _kw, ctx) => { try { return JSON.parse(toStr(v)); } catch (e) { ctx.warn(`fromjson: ${(e as Error).message}`); return undef('fromjson'); } },
   // A ZonedDateTime shows as its milliseconds (checked on a portal).
-  pprint: (v) => (isNone(v) ? 'null' : `(${javaType(v)}: ${Array.isArray(v) || isDict(v) ? repr(v) : v instanceof ZonedDate && v.java ? v.getTime() : toStr(v)})`),
+  pprint: (v) => (isNone(v) ? 'null' : `(${javaType(v)}: ${(Array.isArray(v) || isDict(v)) && !javaTypeOf(v) ? repr(v) : v instanceof ZonedDate && v.java ? v.getTime() : toStr(v)})`),
   md5: (v) => createHash('md5').update(toStr(v)).digest('hex'),
   sha256: (v) => createHash('sha256').update(toStr(v)).digest('hex'),
   base64encode: (v) => Buffer.from(toStr(v), 'utf8').toString('base64'),

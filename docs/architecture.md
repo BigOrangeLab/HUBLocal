@@ -87,7 +87,7 @@ HubSpot data call a **provider** defined in `src/providers/types.ts`:
 interface Providers {
   hubdb?: HubDbProvider;
   crm?: CrmProvider;
-  // planned: blog, menus, forms, ...
+  // planned: blog, forms, ... (menus come from the site config)
 }
 ```
 
@@ -130,6 +130,6 @@ in SQL. SQL is used only to store and load records, with bound parameters.
 
 - `src/server`: a dev server that maps URLs to templates, serves theme assets,
   reloads on changes, routes HubDB dynamic pages and shows an error overlay.
-- More providers: blog posts, menus, forms and request context.
+- More providers: blog posts and forms.
 
 See [PLAN.md](../PLAN.md).

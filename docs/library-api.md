@@ -158,6 +158,16 @@ a render reads it, then reused for that render:
 env.addLazyGlobal('page_name', (ctx) => ctx.page);   // ctx.page is the page template, even inside includes
 ```
 
+A value that stands for one of HubSpot's Java objects can say how it prints
+with the `TO_STRING` symbol, and what `|pprint` calls it with `JAVA_TYPE`
+(both exported):
+
+```ts
+const node = { label: 'Home' };
+Object.defineProperty(node, TO_STRING, { value: () => `PageTreeNode{label=${node.label}}` });
+Object.defineProperty(node, JAVA_TYPE, { value: 'PageTreeNode' });   // |pprint: (PageTreeNode: PageTreeNode{label=Home})
+```
+
 ### Tags
 
 HubL-style tags (`{% name arg1 key=value %}`, optionally with a body closed by

@@ -17,7 +17,7 @@ SQLite stand-ins for HubDB and other HubSpot data.
   three possible backends: SQLite (local work), fixtures (tests), and a recorder
   that copies data from HubSpot's API into SQLite.
 - **Single package, split by folder** (`src/core`, `src/hubl`, `src/providers`,
-  `src/cli`, later `src/server`). This replaces the separate packages first
+  `src/cli`, `src/server`). This replaces the separate packages first
   proposed, and can be split later if needed.
 - **License:** GPL-3.0-or-later. That keeps us compatible with Apache-2.0
   Jinjava if we ever port code from it. Don't copy HubSpot's documentation into
@@ -66,7 +66,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS and `module_block` (done).
    - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
    - Partials; `theme` settings from `fields.json` (done, checked on a portal).
-   - Dev server with file watching, live reload and an error overlay.
+   - Dev server with file watching, live reload and an error overlay (done: `hublocal serve`; dynamic pages and blog routes still to do).
 4. **HubDB.** Largely done.
    - SQLite store and the query language, including SELECT/MULTISELECT, foreign IDs and geo_distance.
    - `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column`.

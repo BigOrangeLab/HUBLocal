@@ -46,6 +46,55 @@ warning: templates/home.html:12 Unknown filter "titlecase"
 unless you pass `--strict`. `1` means a syntax error, a missing template, a
 warning under `--strict`, or a bad argument.
 
+## `hublocal serve`
+
+A local development server for a theme. It renders a template for each URL,
+serves the theme's other files, reloads the browser when you save, and shows
+warnings in the page.
+
+```console
+$ hublocal serve --root my-theme --site site.json --db hublocal.sqlite
+hublocal serving /path/to/my-theme at http://127.0.0.1:3000/ (templates: http://127.0.0.1:3000/__hublocal)
+```
+
+It takes the same options as `render` (`--db`, `--context`, `--locale`,
+`--currency`, `--timezone`, `--site`, `--theme-settings`, `--strict`), plus:
+
+| Option | Meaning |
+|---|---|
+| `--port N` | Port to listen on (default 3000; 0 picks a free one). |
+| `--host HOST` | Address to listen on. The default, `127.0.0.1`, serves this computer only. |
+| `--routes FILE` | JSON of URL paths to templates (see below). |
+| `--no-reload` | Don't reload the browser when files change. |
+| `--no-overlay` | Don't show render warnings in the page. |
+
+**Which template a URL renders:**
+
+1. A route from `--routes`: `{"/": "templates/home.html", "/team": {"template": "templates/team.html", "context": {"department": "Engineering"}}}`. A route's `context` is laid over `--context`.
+2. A template's own path, such as `/templates/about.html`.
+3. `/about` is `templates/about.html`, `about.html`, `about/index.html` or `templates/about/index.html`, whichever exists first. `/` is `templates/home.html`, `templates/index.html`, `home.html` or `index.html`.
+
+Other files under `--root` (CSS, JavaScript, images, fonts) are served as
+they are, so the paths `get_asset_url` gives load. HubL source files (`.html`)
+are never served raw. `/__hublocal` lists the templates, with a link that
+renders each one. Paths can't reach outside `--root`.
+
+**Each request** renders with a fresh environment, and reads `--site` and
+`--context` again, so edits show up on the next load. `request.path` and
+`request.query` follow the URL. `--locale`, `--currency`, `--timezone`,
+`--theme-settings` and the locale and theme settings in `--site` are read once
+at start.
+
+**Live reload.** The server watches `--root` and the `--site`, `--context`,
+`--routes` and `--db` files. When one changes, open pages reload, through a
+small script added before `</body>`.
+
+**Warnings and errors.** Render warnings are printed to the terminal and
+listed in a box at the bottom of the page, which you can close. A syntax error
+shows an error page, which reloads once you fix the template.
+
+Not yet: HubDB dynamic pages (#36) and blog listing and post pages (#34).
+
 ## `hublocal hubdb list`
 
 Lists the tables in the database, one per line: id, name, row count and columns.

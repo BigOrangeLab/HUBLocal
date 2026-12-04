@@ -31,6 +31,7 @@ src/core/       Engine. No HubSpot-specific code here.
 src/hubl/       HubSpot layer: createHublEnvironment(), HubL functions (hubdb.ts, ...)
 src/providers/  Data sources. types.ts holds the interfaces; hubdb-sqlite.ts, hubdb-query.ts, hubdb-import.ts
 src/cli/        `hublocal` command
+src/server/     `hublocal serve`: dev server (node:http, no dependencies)
 test/           unit tests (*.test.ts)
 oracle/         Jinjava comparison harness (Maven project + compare.ts)
 oracle/hubspot/ HubSpot-portal comparison: run.ts, fixtures, HubDB snapshots

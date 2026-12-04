@@ -25,7 +25,8 @@ hublocal render templates/about.html --root . --site site.json
 }
 ```
 
-Every field is optional. `locale`, `currency`, `timeZone` and `themeSettings`
+Every field is optional. An unknown field is an error, which catches
+misspellings such as `portalID`. `locale`, `currency`, `timeZone` and `themeSettings`
 are defaults for the matching CLI flags, which win. In the library, pass
 the rest as `site` to `createHublEnvironment()`.
 
@@ -33,13 +34,13 @@ the rest as `site` to `createHublEnvironment()`.
 |---|---|
 | `portalId` | `hub_id` and `portal_id` (default `0`). |
 | `domain`, `scheme` | `content.absolute_url`, `request.domain`, `request.full_url` (default `https://localhost`). |
-| `language` | `html_lang`, lowercased (`fr-CA` gives `fr-ca`). Default: the locale. |
+| `language` | `html_lang`, lowercased (`fr-CA` gives `fr-ca`). HubSpot uses the domain's language; without this setting, HubLocal guesses from the locale. |
 | `languageDirection` | `html_lang_dir` (`rtl`). None by default, as on HubSpot. |
-| `pageType` | `builtin_body_classes`: `hs-landing-page` (default, as a template preview shows), `hs-site-page`, ... |
+| `pageType` | `builtin_body_classes` becomes `hs-<pageType>-page`. Only `landing` (the default, as a template preview shows) has been checked; HubSpot's classes for site pages and blog posts may differ. |
 | `content` | Fields laid over `content`. |
 | `request` | Fields laid over `request`. `path` and `query` drive `full_url`, `path_and_query` and `query_dict`. |
 | `pageMeta` | Fields laid over `page_meta`. |
-| `variables` | Any other global variables, such as `site_settings` or `brand_settings`. |
+| `variables` | Any other global variables, such as `site_settings` or `brand_settings`. They replace built-in globals of the same name, functions included. |
 
 ## What the variables hold
 
@@ -61,9 +62,9 @@ there are portal data, so only the shapes are checked.
   - `referrer` is `""`, `remote_ip` is `127.0.0.1`, and `contact` is none.
 - **`page_meta`**:
   - The page's SEO fields under both their camelCase and snake_case names: `canonicalUrl`/`canonical_url` (the absolute URL), `htmlTitle`, `metaDescription`, `metaKeywords`, `name`, `featuredImageUrl`, `featuredImageAltText` and `featuredImageWidth`/`Height` (0).
-  - They follow `content`, including a `content` you pass as a template variable.
+  - They follow `content`, including a `content` you pass to the render (`--context`), laid over the defaults. A loop or `set` variable named `content` doesn't change them.
 - **`builtin_body_classes`** is `  hs-content-id-<id> hs-<pageType>-page hs-page `. The leading and trailing spaces are intentional; HubSpot includes them too.
-- **Editor flags**: `is_in_editor`, `is_in_previewer`, `is_in_template_previewer`, `is_listing_view` and the other `is_in_*` flags are `false`, because a local render is never in HubSpot's editor. On HubSpot, a template preview has `is_in_previewer` true. `is_in_page_editor` and `group` are none.
+- **Editor flags**: `is_in_editor`, `is_in_previewer`, `is_in_template_previewer`, `is_listing_view` and the other `is_in_*` flags are `false`, because a local render is never in HubSpot's editor. (A probe of a HubSpot template preview showed `is_in_previewer` true.) `is_in_page_editor` and `group` are none.
 
 Not modelled: `content.keys()` lists the fields locally, but on HubSpot it
 prints nothing, because `content` is a Java object there. `type(hub_id)` is

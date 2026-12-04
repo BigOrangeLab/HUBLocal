@@ -33,3 +33,46 @@ describe('site variables', () => {
     assert.deepEqual(checkSiteConfig({ portalId: 1 }), { portalId: 1 });
   });
 });
+
+describe('site variables: review follow-ups', () => {
+  test('a partial content passed to the render keeps the derived values', () => {
+    const r = render('{{ page_meta.canonical_url }}|[{{ builtin_body_classes }}]|{{ request.path }}|{{ page_meta.name }}', {}, { content: { name: 'X' } });
+    assert.equal(r.output, 'https://localhost/about|[  hs-content-id-1 hs-landing-page hs-page ]|/about|X');
+  });
+  test('a loop or set variable named content does not change request', () => {
+    const r = render('{% for content in [{"slug": "loop"}] %}{{ request.path }}{% endfor %}|{% set content = {"slug": "s"} %}{{ request.path }}');
+    assert.equal(r.output, '/about|/about');
+  });
+  test('request: a leading "?" and a path without "/" are tidied', () => {
+    const r = render('{{ request.query }}|{{ request.full_url }}', { domain: 'ex.com', request: { query: '?a=1', path: 'nolead' } });
+    assert.equal(r.output, 'a=1|https://ex.com/nolead?a=1');
+  });
+  test('checkSiteConfig rejects unknown settings and fractional portal ids', () => {
+    assert.throws(() => checkSiteConfig({ portalID: 1 }), /"portalID" isn't a site setting/);
+    assert.throws(() => checkSiteConfig({ portalId: 1.5 }), /whole number/);
+  });
+});
+
+describe('hublocal render --site', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const cli = new URL('../src/cli/index.ts', import.meta.url).pathname;
+  const dir = mkdtempSync(join(tmpdir(), 'hublocal-site-'));
+  mkdirSync(join(dir, 'templates'));
+  writeFileSync(join(dir, 'templates/p.html'), '{{ hub_id }}|{{ local_dt.zone }}|{{ 1234.5|format_number }}');
+  writeFileSync(join(dir, 'site.json'), JSON.stringify({ portalId: 7, locale: 'de-DE', timeZone: 'Europe/Berlin' }));
+  const run = (...args: string[]) => spawnSync(process.execPath, [cli, 'render', 'templates/p.html', '--root', '.', ...args], { cwd: dir, encoding: 'utf8' });
+  test('site settings apply, and flags win', () => {
+    assert.equal(run('--site', 'site.json').stdout, '7|Europe/Berlin|1.234,5');
+    assert.equal(run('--site', 'site.json', '--locale', 'en-US', '--timezone', 'UTC').stdout, '7|UTC|1,234.5');
+  });
+  test('bad site files fail with a message', () => {
+    writeFileSync(join(dir, 'bad.json'), '{"timeZone": "Mars/Base"}');
+    const r = run('--site', 'bad.json');
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /Mars\/Base isn't a time zone/);
+    assert.match(run('--site', 'missing.json').stderr, /--site missing\.json/);
+  });
+});

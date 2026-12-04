@@ -105,14 +105,12 @@ function requestFor(content: Values, site: SiteConfig): Values {
   const given = isObj(site.request) ? site.request : {};
   const scheme = site.scheme ?? 'https';
   const domain = typeof given.domain === 'string' ? given.domain : site.domain ?? 'localhost';
-  const path = typeof given.path === 'string' ? given.path : `/${String(content.slug ?? '')}`;
+  const rawPath = typeof given.path === 'string' ? given.path : String(content.slug ?? '');
+  const path = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
   const query = typeof given.query === 'string' ? given.query.replace(/^\?/, '') : '';
   const pathAndQuery = query ? `${path}?${query}` : path;
+  // The given fields first, so the worked-out URL parts stay consistent.
   return hublObject({
-    domain, path, query, scheme,
-    full_url: `${scheme}://${domain}${pathAndQuery}`,
-    path_and_query: pathAndQuery,
-    query_dict: parseQuery(query),
     headers: {},
     cookies: {},
     postDict: {},
@@ -120,6 +118,10 @@ function requestFor(content: Values, site: SiteConfig): Values {
     remote_ip: '127.0.0.1',
     contact: null,
     ...given,
+    domain, path, query, scheme,
+    full_url: `${scheme}://${domain}${pathAndQuery}`,
+    path_and_query: pathAndQuery,
+    query_dict: parseQuery(query),
   });
 }
 
@@ -145,16 +147,25 @@ function pageMetaFor(content: Values, site: SiteConfig): Values {
 }
 
 export function registerSite(env: Environment, site: SiteConfig = {}, opts: { locale?: string } = {}): void {
-  // One content object per render, shared by request and page_meta.
-  const content = (ctx: RenderContext) => {
-    const v = ctx.resolve('content');
-    return isObj(v) ? v : contentFor(ctx, site);
+  // The content request, page_meta and builtin_body_classes follow: a
+  // `content` passed to the render (only the render's own variables, never a
+  // loop or set variable of the same name) laid over the defaults.
+  const content = (ctx: RenderContext): Values => {
+    let root = ctx.scope;
+    while (root.parent) root = root.parent;
+    const given = root.vars.get('content');
+    const base = contentFor(ctx, site);
+    if (!isObj(given)) return base;
+    const slug = typeof given.slug === 'string' ? given.slug : base.slug;
+    const scheme = site.scheme ?? 'https';
+    return { ...base, absolute_url: `${scheme}://${site.domain ?? 'localhost'}/${String(slug)}`, ...given };
   };
   env.addLazyGlobal('content', (ctx) => contentFor(ctx, site));
   env.addLazyGlobal('request', (ctx) => requestFor(content(ctx), site));
   env.addLazyGlobal('page_meta', (ctx) => pageMetaFor(content(ctx), site));
   env.addLazyGlobal('builtin_body_classes', (ctx) => `  hs-content-id-${String(content(ctx).id)} hs-${site.pageType ?? 'landing'}-page hs-page `);
   const portal = site.portalId ?? 0;
+  // site.variables can replace any global of the same name, functions included.
   env.addGlobal('hub_id', portal);
   env.addGlobal('portal_id', portal);
   // The domain's content language, lowercased ("sr-me"), else the locale's.
@@ -172,7 +183,9 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
 /** Read a site config: an object, with the documented field types. Problems are thrown as messages. */
 export function checkSiteConfig(v: unknown): SiteConfig {
   if (!isObj(v)) throw new Error('should hold a JSON object, such as {"portalId": 123, "domain": "www.example.com"}');
-  if (v.portalId !== undefined && typeof v.portalId !== 'number') throw new Error('"portalId" should be a number');
+  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings'];
+  for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
+  if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
   for (const k of ['domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
     if (v[k] !== undefined && typeof v[k] !== 'string') throw new Error(`"${k}" should be text`);
   }

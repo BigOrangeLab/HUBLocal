@@ -32,6 +32,11 @@ export function re2Regex(pattern: string): RegExp {
   // For each open group: how many extra ")" an inline flag inside it added.
   const closers: number[] = [0];
   let inClass = false;
+  // Where the current character class starts in `out`, whether it's negated,
+  // and the negated POSIX classes ([:^alpha:]) found in it.
+  let classStart = 0;
+  let classNegated = false;
+  let negPosix: string[] = [];
   let unicode = false;
   let afterQuantifier = false;
   for (let i = 0; i < pattern.length; i++) {
@@ -75,18 +80,37 @@ export function re2Regex(pattern: string): RegExp {
         const m = /^\[:(\^?)([a-z]+):\]/.exec(pattern.slice(i));
         if (m && POSIX_CLASSES[m[2]] === undefined) throw new SyntaxError(`[:${m[2]}:] is not a POSIX class`);
         if (m) {
-          if (m[1]) throw new SyntaxError(`negated POSIX classes such as [:^${m[2]}:] aren't supported here`);
-          out += POSIX_CLASSES[m[2]];
+          if (m[1]) negPosix.push(POSIX_CLASSES[m[2]]);
+          else out += POSIX_CLASSES[m[2]];
           i += m[0].length - 1;
           continue;
         }
       }
-      if (c === ']') inClass = false;
+      if (c === ']') {
+        inClass = false;
+        if (negPosix.length) {
+          // JavaScript (without the v flag) can't nest a negated class, so build
+          // the set from whole classes. Native [^...] classes keep (?i) case
+          // folding the way RE2 applies it to a negated class.
+          const body = out.slice(classStart + (classNegated ? 2 : 1));
+          const negs = negPosix.map((r) => `[^${r}]`);
+          out = out.slice(0, classStart) + (classNegated
+            // not (body or not A or not B) = A and B and not body
+            ? `(?:${negPosix.map((r) => `(?=[${r}])`).join('')}${body ? `(?![${body}])` : ''}[\\s\\S])`
+            : `(?:${[...(body ? [`[${body}]`] : []), ...negs].join('|')})`);
+          negPosix = [];
+          // Outside ASCII, a negated class must match whole code points, as in RE2.
+          unicode = true;
+          continue;
+        }
+      }
       out += c;
       continue;
     }
     if (c === '[') {
       inClass = true;
+      classStart = out.length;
+      classNegated = pattern[i + 1] === '^';
       out += c;
       if (pattern[i + 1] === '^') { out += '^'; i++; }
       if (pattern[i + 1] === ']') { out += '\\]'; i++; }

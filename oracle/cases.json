@@ -2244,5 +2244,20 @@
   "context": {
    "t": 1796317509000
   }
+ },
+ {
+  "name": "rx_posix_neg",
+  "template": "{{ \"ab1-c\"|regex_replace(\"[[:^alpha:]]\", \"_\") }}|{{ \"a1 b2\"|regex_replace(\"[[:^digit:] ]\", \"\") }}|{{ \"a1b2\"|regex_replace(\"[^[:^digit:]]\", \"#\") }}",
+  "context": {}
+ },
+ {
+  "name": "rx_posix_neg_astral",
+  "template": "{{ \"a😀b\"|regex_replace(\"[[:^alpha:]]\", \"_\") }}",
+  "context": {}
+ },
+ {
+  "name": "rx_posix_neg_case",
+  "template": "{{ \"aB1\"|regex_replace(\"(?i)[[:^lower:]]\", \"_\") }}|{{ \"aB1\"|regex_replace(\"[[:^lower:]]\", \"_\") }}",
+  "context": {}
  }
 ]

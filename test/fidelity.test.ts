@@ -286,3 +286,11 @@ describe('datetimeformat codes (dt_* cases)', () => {
     assert.match(res.warnings[0].message, /unknown format code "%q"/);
   });
 });
+
+describe('negated POSIX classes (rx_posix_neg* cases)', () => {
+  test('match the complement, whole code points, and fold case like RE2', () => {
+    assert.equal(out('{{ "ab1-c"|regex_replace("[[:^alpha:]]", "_") }}|{{ "a1 b2"|regex_replace("[[:^digit:] ]", "") }}|{{ "a1b2"|regex_replace("[^[:^digit:]]", "#") }}'), 'ab__c|12|a#b#');
+    assert.equal(out('{{ "a😀b"|regex_replace("[[:^alpha:]]", "_") }}'), 'a_b');
+    assert.equal(out('{{ "aB1"|regex_replace("(?i)[[:^lower:]]", "_") }}|{{ "aB1"|regex_replace("[[:^lower:]]+", "_") }}'), 'aB_|a_');
+  });
+});

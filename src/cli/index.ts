@@ -16,8 +16,8 @@
 //   hublocal crm pull [type ...] [--db FILE] [--account NAME] [--out FILE]
 
 import { parseArgs } from 'node:util';
-import { readFileSync, existsSync, writeFileSync, realpathSync } from 'node:fs';
-import { resolve, relative, dirname, basename } from 'node:path';
+import { readFileSync, existsSync, writeFileSync, realpathSync, statSync } from 'node:fs';
+import { resolve, relative, dirname, basename, join, isAbsolute } from 'node:path';
 import { createHublEnvironment } from '../hubl/index.ts';
 import { SqliteHubDb } from '../providers/hubdb-sqlite.ts';
 import { importJson, importCsv, pullTable, pullAllTables, hsCliApi, tokenApi, type ApiGet } from '../providers/hubdb-import.ts';
@@ -105,6 +105,10 @@ function idOption(v: string | undefined): number | undefined {
   if (v === undefined) return undefined;
   if (!/^\d+$/.test(v) || Number(v) < 1 || !Number.isSafeInteger(Number(v))) fail(`--id must be a positive whole number, got "${v}"`);
   return Number(v);
+}
+
+function isDir(p: string): boolean {
+  try { return statSync(p).isDirectory(); } catch { return false; }
 }
 
 function fail(msg: string): never {
@@ -230,14 +234,16 @@ async function main(argv: string[]): Promise<void> {
     if (!existsSync(file) && values.root && existsSync(resolve(values.root, sub))) file = resolve(values.root, sub);
     if (!existsSync(file)) fail(`no such file: ${sub}${values.root ? ` (also looked under ${values.root})` : ''}`);
     // Compare real paths: on macOS /var is a link to /private/var, and the
-    // working directory comes back resolved while --root may not be.
-    file = realpathSync(file);
-    if (values.root && !existsSync(values.root)) fail(`no such directory: --root ${values.root}`);
+    // working directory comes back resolved while --root may not be. Only the
+    // folder is resolved: a template that is itself a link keeps its name, and
+    // the loader checks where it points, as it does for includes.
+    file = join(realpathSync(dirname(file)), basename(file));
+    if (values.root && !isDir(values.root)) fail(`no such directory: --root ${values.root}`);
     const root = realpathSync(resolve(values.root ?? dirname(file)));
     const env = createHublEnvironment({ root, ...envOptions() });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
-    if (name.startsWith('..')) fail(`template must be inside --root (${root})`);
+    if (name.startsWith('..') || isAbsolute(name)) fail(`template must be inside --root (${root})`);
     try {
       const res = env.getTemplate(name).renderWithDetails(vars);
       process.stdout.write(res.output);

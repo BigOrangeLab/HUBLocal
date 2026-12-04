@@ -6,7 +6,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHublEnvironment, MemoryLoader, beanPropertyName } from '../src/index.ts';
+import { createHublEnvironment, MemoryLoader, beanPropertyName, markSafe } from '../src/index.ts';
 import { checkSiteConfig } from '../src/hubl/site.ts';
 
 const render = (t: string, site: Record<string, unknown> = {}) =>
@@ -45,6 +45,13 @@ describe('site_settings', () => {
     assert.equal(env.getTemplate('a').render({}), '3');
     assert.equal(env.getTemplate('b').render({}), '2|{}|[]');
     assert.equal(render('{{ site_settings.siteMapIncludes|length }}').output, '2');
+  });
+  test('library values keep their types, and twins share the copy', () => {
+    const r = render('{{ site_settings.footer_html }}|{{ type(site_settings.footerHtml) }}', { siteSettings: { footerHtml: markSafe('<b>x</b>') } });
+    assert.equal(r.output, '<b>x</b>|str');
+    const cfg = { siteSettings: { custom404: { a: 1 } } };
+    render("{% do site_settings.custom_404.update({'a': 99}) %}", cfg);
+    assert.equal(cfg.siteSettings.custom404.a, 1);
   });
   test('attribute= arguments read bean names in camelCase too', () => {
     const r = render("{{ [site_settings]|map(attribute='company_name')|list }}|{{ [site_settings]|selectattr('primary_font','equalto','sans-serif')|list|length }}", { siteSettings: { companyName: 'C' } });

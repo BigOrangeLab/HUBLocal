@@ -151,10 +151,14 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
   // `content` passed to the render (only the render's own variables, never a
   // loop or set variable of the same name) laid over the defaults.
   const content = (ctx: RenderContext): Values => {
-    let root = ctx.scope;
-    while (root.parent) root = root.parent;
-    const given = root.vars.get('content');
+    if (ctx.extras.has('hubl:content')) return ctx.extras.get('hubl:content') as Values;
+    const given = ctx.root.vars.get('content');
     const base = contentFor(ctx, site);
+    const out = merged(base, given);
+    ctx.extras.set('hubl:content', out);
+    return out;
+  };
+  const merged = (base: Values, given: unknown): Values => {
     if (!isObj(given)) return base;
     const slug = typeof given.slug === 'string' ? given.slug : base.slug;
     const scheme = site.scheme ?? 'https';

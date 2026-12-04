@@ -105,6 +105,8 @@ export class RenderContext {
   /** The template being run right now (an include, a parent template, ...). */
   template: string;
   scope: Scope;
+  /** The scope holding the variables the render was given (imports and includes without context start fresh scopes). */
+  readonly root: Scope;
   private readonly lazy = new Map<string, unknown>();
   autoescape: boolean;
   depth = 0;
@@ -118,6 +120,7 @@ export class RenderContext {
     this.page = template;
     this.template = template;
     this.scope = scope;
+    this.root = scope;
     this.autoescape = !!env.options.autoescape;
   }
 

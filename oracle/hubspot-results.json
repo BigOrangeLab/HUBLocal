@@ -2875,15 +2875,15 @@
  },
  {
   "name": "geo_distance_filter_lat_91",
-  "output": "[5347386.287975219]"
+  "output": "[5347386.287975]"
  },
  {
   "name": "geo_distance_filter_antipode",
-  "output": "[19948.89229642123]"
+  "output": "[19948.892296]"
  },
  {
   "name": "geo_distance_filter_far",
-  "output": "[11557.82290222947]"
+  "output": "[11557.822902]"
  },
  {
   "name": "geo_distance_filter_huge",

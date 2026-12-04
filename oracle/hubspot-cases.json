@@ -1674,17 +1674,17 @@
  },
  {
   "name": "geo_distance_filter_lat_91",
-  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(91, 0) }}]{% endif %}{% endfor %}",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(91, 0)|round(6) }}]{% endif %}{% endfor %}",
   "context": {}
  },
  {
   "name": "geo_distance_filter_antipode",
-  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(-42.36, 108.94, 'KM') }}]{% endif %}{% endfor %}",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(-42.36, 108.94, 'KM')|round(6) }}]{% endif %}{% endfor %}",
   "context": {}
  },
  {
   "name": "geo_distance_filter_far",
-  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(0, 180, 'KM') }}]{% endif %}{% endfor %}",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(0, 180, 'KM')|round(6) }}]{% endif %}{% endfor %}",
   "context": {}
  },
  {

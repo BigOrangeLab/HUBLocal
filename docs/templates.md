@@ -287,10 +287,13 @@ blocks (the `widget_block_*` cases):
 {% end_widget_block %}
 ```
 
-It renders as `{% rich_text "intro" html="<p>Hello</p>" %}` does. Anything
+It renders as `{% rich_text "intro" html="<p>Hello</p>" %}` does, and
+`no_wrapper` and `export_to_template_context` work as on the tag. Anything
 outside the `widget_attribute` blocks is dropped. When the tag and a
-`widget_attribute` set the same field, the tag wins locally, as with
-`module_block`; that part hasn't been checked on a portal.
+`widget_attribute` set the same field, the tag wins, with a warning. On
+HubSpot, `widget_attribute` and `module_attribute` work in each other's
+blocks, and so they do here. A server-rendered type (`{% widget_block form "f" %}`)
+shows the same placeholder as its tag.
 
 ### Page assets
 

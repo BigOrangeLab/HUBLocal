@@ -456,10 +456,6 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   }
 }
 
-/**
- * Run `fn` with a sink for module_attribute tags, and return what they set.
- * The last module_attribute for a field wins (mb_attr_twice).
- */
 /** Store a module_attribute or widget_attribute value; false outside a block. */
 export function setAttribute(ctx: RenderContext, field: string, value: string): boolean {
   const sink = ctx.extras.get(ATTRS) as Map<string, string> | undefined;
@@ -468,6 +464,10 @@ export function setAttribute(ctx: RenderContext, field: string, value: string): 
   return true;
 }
 
+/**
+ * Run `fn` with a sink for module_attribute and widget_attribute tags (each works in the other's block: widget_block_module_attribute, module_block_widget_attribute), and return what they set.
+ * The last module_attribute for a field wins (mb_attr_twice).
+ */
 export function collectAttributes(ctx: RenderContext, fn: () => void): Map<string, string> {
   const attrs = new Map<string, string>();
   const prev = ctx.extras.get(ATTRS);
@@ -506,11 +506,9 @@ export function registerModules(env: Environment): void {
   env.addTag('module_attribute', {
     hasBody: true,
     render(call) {
-      const sink = call.ctx.extras.get(ATTRS) as Map<string, string> | undefined;
       const field = toStr(call.args[0] ?? '');
-      if (!sink) call.ctx.warn('module_attribute only works inside a module_block or a dnd_module; HubSpot renders nothing for it here');
-      else if (!field) call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}');
-      else sink.set(field, call.body());
+      if (!field) call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}');
+      else if (!setAttribute(call.ctx, field, call.body())) call.ctx.warn('module_attribute only works inside a module_block, dnd_module or widget_block; HubSpot renders nothing for it here');
       return '';
     },
   });

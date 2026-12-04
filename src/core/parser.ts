@@ -487,7 +487,7 @@ export class Parser {
     switch (seg.name) {
       case 'if':
       case 'unless': {
-        let test = this.safe(() => { const e = p.parseExpr(); p.expectEnd(); return e; });
+        const test = this.safe(() => { const e = p.parseExpr(); p.expectEnd(); return e; });
         const endName = seg.name === 'if' ? 'endif' : 'endunless';
         const branches: Array<{ test: Expr; body: Node[] }> = [];
         let elseBody: Node[] | null = null;

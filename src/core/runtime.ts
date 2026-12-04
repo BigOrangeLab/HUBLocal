@@ -65,9 +65,12 @@ export class JDouble {
   readonly value: number;
   /** Fixed number of decimals, for Jinjava BigDecimal results such as `round(2)` ("9.50"). */
   readonly scale: number | undefined;
-  constructor(value: number, scale?: number) { this.value = value; this.scale = scale; }
+  /** Exact printed form, for a BigDecimal a double can't hold (1.2E+3, 1500...0.0). */
+  readonly text: string | undefined;
+  constructor(value: number, scale?: number, text?: string) { this.value = value; this.scale = scale; this.text = text; }
   valueOf(): number { return this.value; }
   toString(): string {
+    if (this.text !== undefined) return this.text;
     if (this.scale !== undefined) {
       // Jinjava builds a BigDecimal from Double.toString, so past ~15 digits the extra
       // places are zeros, not the double's binary expansion (0.1|round(20) is 0.1000...0).
@@ -163,7 +166,8 @@ export function isTruthy(v: unknown): boolean {
 /** Whole numbers are Java Longs; anything else is a Double, printed as Java prints it (1.5E7). */
 function formatNumber(n: number): string {
   // A whole number is a Java long, printed in full (JS would switch to 1e+21 notation).
-  if (Number.isInteger(n)) return Number.isSafeInteger(n) ? String(n) : BigInt(n).toString();
+  // A long can't reach 2^63, which is what a saturated 2 ** 70 holds here: print Long.MAX_VALUE.
+  if (Number.isInteger(n)) return Number.isSafeInteger(n) ? String(n) : n >= 2 ** 63 ? '9223372036854775807' : BigInt(n).toString();
   return javaDouble(n);
 }
 
@@ -311,7 +315,10 @@ function coerceDouble(v: unknown): number {
     const hex = /^([-+]?)0[xX]([0-9a-fA-F]*)\.?([0-9a-fA-F]*)[pP]([-+]?\d+)[fFdD]?$/.exec(s);
     if (hex && (hex[2] || hex[3])) {
       const mant = parseInt(hex[2] + hex[3] || '0', 16) / 16 ** hex[3].length;
-      return (hex[1] === '-' ? -1 : 1) * mant * 2 ** Number(hex[4]);
+      // Split the power so 2 ** exp alone can't overflow or underflow when the product wouldn't.
+      const e = Number(hex[4]);
+      const half = Math.trunc(e / 2);
+      return (hex[1] === '-' ? -1 : 1) * mant * 2 ** half * 2 ** (e - half);
     }
   }
   throw new ExpressionAbort(`Cannot compare ${describe(v)} with a number: HubSpot can't read it as one. Compare it with a string instead, or convert it with |float`);

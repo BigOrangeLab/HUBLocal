@@ -12,7 +12,7 @@
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import type { Node } from '../core/ast.ts';
 import { isTruthy, toStr } from '../core/runtime.ts';
-import { argValue, literalOrText, moduleParams, renderModule, splitModuleArgs } from './modules.ts';
+import { argValue, collectAttributes, literalOrText, moduleParams, renderModule, splitModuleArgs } from './modules.ts';
 
 type Ext = Extract<Node, { type: 'Extension' }>;
 type Kind = 'dnd_section' | 'dnd_column' | 'dnd_row' | 'dnd_module';
@@ -197,17 +197,14 @@ function renderItem(st: State, item: Item): string {
     case 'dnd_module': {
       // Field values can also come from {% module_attribute "name" %}...{% end_module_attribute %} in the body.
       // Nothing else in the body runs, not even an if around one (dnd_module_body_code, dnd_module_body_if_true).
-      const attrs = new Map<string, string>();
       let ignored = false;
-      for (const n of item.node.body ?? []) {
-        if (n.type === 'Extension' && n.tag === 'module_attribute') {
-          const prev = ctx.extras.get('dnd-attrs');
-          ctx.extras.set('dnd-attrs', attrs);
-          try { st.renderNodes([n]); } finally {
-            if (prev === undefined) ctx.extras.delete('dnd-attrs');
-            else ctx.extras.set('dnd-attrs', prev);
-          }
-        } else if (!ignored && (n.type !== 'Text' || n.value.trim())) {
+      const body = item.node.body ?? [];
+      const attrs = collectAttributes(ctx, () => {
+        for (const n of body) if (n.type === 'Extension' && n.tag === 'module_attribute') st.renderNodes([n]);
+      });
+      for (const n of body) {
+        if (n.type === 'Extension' && n.tag === 'module_attribute') continue;
+        if (!ignored && (n.type !== 'Text' || n.value.trim())) {
           ignored = true;
           ctx.warn(`dnd_module ${item.prefix}: only module_attribute tags count in its body; HubSpot ignores everything else there, including if, set and text`, item.node.line);
         }
@@ -246,15 +243,4 @@ export function registerDnd(env: Environment): void {
       },
     });
   }
-  env.addTag('module_attribute', {
-    hasBody: true,
-    render(call) {
-      const sink = call.ctx.extras.get('dnd-attrs') as Map<string, string> | undefined;
-      const field = toStr(call.args[0] ?? '');
-      if (!sink) call.ctx.warn('module_attribute only works inside a dnd_module');
-      else if (!field) call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}');
-      else sink.set(field, call.body());
-      return '';
-    },
-  });
 }

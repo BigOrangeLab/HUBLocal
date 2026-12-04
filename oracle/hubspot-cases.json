@@ -862,5 +862,90 @@
   "name": "dnd_module_own_align",
   "template": "{% dnd_area \"i\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"1\" vertical_alignment=\"MIDDLE\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
   "context": {}
+ },
+ {
+  "name": "mb_basic",
+  "template": "{% module_block module \"b1\" path=\"./_fx/hl_tiny\" %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_attr",
+  "template": "{% module_block module \"b2\" path=\"./_fx/hl_tiny\" %}{% module_attribute \"t\" %}Hi {{ 1 + 1 }}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_head_arg",
+  "template": "{% module_block module \"b3\" path=\"./_fx/hl_tiny\" t=\"head\" %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_head_and_attr",
+  "template": "{% module_block module \"b4\" path=\"./_fx/hl_tiny\" t=\"head\" %}{% module_attribute \"t\" %}attr{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_comma",
+  "template": "{% module_block module \"b5\", path=\"./_fx/hl_tiny\", label=\"L\", t=\"c\" %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_card_types",
+  "template": "{% module_block module \"b6\" path=\"./_fx/hl_card\" %}{% module_attribute \"count\" %}7{% end_module_attribute %}{% module_attribute \"show\" %}false{% end_module_attribute %}{% module_attribute \"items\" is_json=true %}[\"x\", \"y\"]{% end_module_attribute %}{% module_attribute \"meta\" is_json=true %}{\"kicker\": \"K\"}{% end_module_attribute %}{% module_attribute \"heading\" %}<i>H</i>{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_card_nojson",
+  "template": "{% module_block module \"b7\" path=\"./_fx/hl_card\" %}{% module_attribute \"items\" %}[\"x\", \"y\"]{% end_module_attribute %}{% module_attribute \"meta\" %}{\"kicker\": \"K\"}{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_body_code",
+  "template": "[{% module_block module \"b8\" path=\"./_fx/hl_tiny\" %}TEXT{% set leak = \"L\" %}{% if true %}{% module_attribute \"t\" %}IF{% end_module_attribute %}{% endif %}{% end_module_block %}][{{ leak }}]",
+  "context": {}
+ },
+ {
+  "name": "mb_missing",
+  "template": "{% module_block module \"b9\" path=\"./_fx/nope\" %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_noname",
+  "template": "{% module_block module path=\"./_fx/hl_tiny\" %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_nowrap",
+  "template": "{% module_block module \"b10\" path=\"./_fx/hl_tiny\" no_wrapper=True %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_export",
+  "template": "{% module_block module \"b11\" path=\"./_fx/hl_tiny\" export_to_template_context=True %}{% module_attribute \"t\" %}EX{% end_module_attribute %}{% end_module_block %}[{{ widget_data.b11.t }}]",
+  "context": {}
+ },
+ {
+  "name": "mb_no_module_kw",
+  "template": "{% module_block \"b12\" path=\"./_fx/hl_tiny\" %}{% end_module_block %}",
+  "context": {}
+ },
+ {
+  "name": "mb_attr_outside",
+  "template": "[{% module_attribute \"t\" %}X{% end_module_attribute %}]",
+  "context": {}
+ },
+ {
+  "name": "md_comma",
+  "template": "{% module \"c1\", path=\"./_fx/hl_tiny\", t=\"comma\" %}",
+  "context": {}
+ },
+ {
+  "name": "dnd_module_head_vs_attr",
+  "template": "{% dnd_area \"a\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\" t=\"head\" %}{% module_attribute \"t\" %}attr{% end_module_attribute %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
+  "context": {}
+ },
+ {
+  "name": "mb_attr_twice",
+  "template": "{% module_block module \"b13\" path=\"./_fx/hl_tiny\" %}{% module_attribute \"t\" %}one{% end_module_attribute %}{% module_attribute \"t\" %}two{% end_module_attribute %}{% end_module_block %}",
+  "context": {}
  }
 ]

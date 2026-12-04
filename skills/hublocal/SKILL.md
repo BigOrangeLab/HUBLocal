@@ -140,7 +140,7 @@ page.
 
 ## Not supported yet
 
-HubSpot's `@hubspot/...` modules, `module_block`, page-editor values (a
+HubSpot's `@hubspot/...` modules, page-editor values (a
 `dnd_area` renders the template's layout), most HubL globals (`menu`, `blog_*`, `request`, `site_settings`), CRM and blog data, and a dev server.
 Unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.

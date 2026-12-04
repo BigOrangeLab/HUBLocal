@@ -7,7 +7,7 @@
 // portal (the md_*, mp_*, mq_* and mr_* cases in oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
-import { isTruthy } from '../core/runtime.ts';
+import { isTruthy, toStr } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
 import { TemplateNotFoundError } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
@@ -64,7 +64,8 @@ export function splitModuleArgs(raw: string): ModuleArgs {
         if (--depth === 0) { j++; break; }
       } else if (c === '=' && depth === 0) lastEq = j;
     }
-    if (lastEq !== -1) params.push([raw.slice(i, lastEq).trim(), raw.slice(lastEq + 1, j).trim()]);
+    // Commas between arguments are allowed (md_comma).
+    if (lastEq !== -1) params.push([raw.slice(i, lastEq).replace(/^[\s,]+/, '').trim(), raw.slice(lastEq + 1, j).trim()]);
     i = j;
   }
   return { name, params };
@@ -340,7 +341,9 @@ function renderModuleTag(call: TagCall): string {
 
 /**
  * Render a module: `args` are the tag's raw arguments by key, and `attrs` field
- * values that are already text (from module_attribute in a dnd_module).
+ * values that are already text (from module_attribute tags). An argument in
+ * the tag beats a module_attribute for the same field (mb_head_and_attr,
+ * dnd_module_head_vs_attr).
  */
 export function renderModule(ctx: RenderContext, name: string | null, args: Map<string, string>, attrs?: Map<string, string>): string {
   const flag = (k: string) => args.has(k) && isTruthy(literalOrText(argValue(args.get(k)!, ctx)));
@@ -380,10 +383,13 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   const values = defaults(fields);
   for (const f of fields) {
     if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
-    if (attrs?.has(f.name)) {
+    if (args.has(f.name)) {
+      if (attrs?.has(f.name)) ctx.warn(`module "${name}": the tag sets ${f.name}, so HubSpot ignores {% module_attribute "${f.name}" %}`);
+      values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
+    } else if (attrs?.has(f.name)) {
       const text = attrs.get(f.name)!;
       values[f.name] = override(f, values[f.name], { text, value: parseLiteral(text) });
-    } else if (args.has(f.name)) values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
+    }
   }
   values.type = 'module';
 
@@ -409,6 +415,53 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   return wrap('div', ctx.renderAST(ast, ast.name, { module: values, name }).trim());
 }
 
+/**
+ * Run `fn` with a sink for module_attribute tags, and return what they set.
+ * The last module_attribute for a field wins (mb_attr_twice).
+ */
+export function collectAttributes(ctx: RenderContext, fn: () => void): Map<string, string> {
+  const attrs = new Map<string, string>();
+  const prev = ctx.extras.get(ATTRS);
+  ctx.extras.set(ATTRS, attrs);
+  try { fn(); } finally {
+    if (prev === undefined) ctx.extras.delete(ATTRS);
+    else ctx.extras.set(ATTRS, prev);
+  }
+  return attrs;
+}
+const ATTRS = 'module-attributes';
+
+/**
+ * {% module_block module "name" path="..." %}{% module_attribute "f" %}...{% end_module_attribute %}{% end_module_block %}.
+ * Unlike a dnd_module, the body runs as ordinary template code: a set there
+ * stays set and an if around a module_attribute counts (mb_body_code). Its
+ * other output is dropped.
+ */
+function renderModuleBlock(call: TagCall): string {
+  const { ctx } = call;
+  const m = /^\s*module(?![\w-])/.exec(call.raw ?? '');
+  if (!m) {
+    ctx.warn('module_block: the tag starts with the word "module", as in {% module_block module "hero" path="../modules/hero" %}; without it HubSpot renders nothing');
+    return '';
+  }
+  const { name, params } = splitModuleArgs(call.raw!.slice(m[0].length));
+  const args = moduleParams(ctx, `module_block${name ? ` "${name}"` : ''}`, params);
+  const attrs = collectAttributes(ctx, () => { call.body(); });
+  return renderModule(ctx, name, args, attrs);
+}
+
 export function registerModules(env: Environment): void {
   env.addTag('module', { hasBody: false, rawArgs: true, render: renderModuleTag });
+  env.addTag('module_block', { hasBody: true, rawArgs: true, render: renderModuleBlock });
+  env.addTag('module_attribute', {
+    hasBody: true,
+    render(call) {
+      const sink = call.ctx.extras.get(ATTRS) as Map<string, string> | undefined;
+      const field = toStr(call.args[0] ?? '');
+      if (!sink) call.ctx.warn('module_attribute only works inside a module_block or a dnd_module; HubSpot renders nothing for it here');
+      else if (!field) call.ctx.warn('module_attribute needs a field name, as in {% module_attribute "heading" %}');
+      else sink.set(field, call.body());
+      return '';
+    },
+  });
 }

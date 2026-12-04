@@ -88,24 +88,49 @@ describe('site variables inside imports', () => {
   });
 });
 
-describe('hublocal render with a symlinked --root', async () => {
+describe('hublocal render with symlinks', async () => {
   const { spawnSync } = await import('node:child_process');
-  const { mkdtempSync, writeFileSync, symlinkSync } = await import('node:fs');
+  const { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } = await import('node:fs');
   const { join } = await import('node:path');
   const { tmpdir } = await import('node:os');
-  const cli = new URL('../src/cli/index.ts', import.meta.url).pathname;
-  const real = mkdtempSync(join(tmpdir(), 'hublocal-real-'));
+  const { fileURLToPath } = await import('node:url');
+  const { after } = await import('node:test');
+  const cli = fileURLToPath(new URL('../src/cli/index.ts', import.meta.url));
+  const base = mkdtempSync(join(tmpdir(), 'hublocal-links-'));
+  after(() => rmSync(base, { recursive: true, force: true }));
+  const real = join(base, 'real');
+  const site = join(base, 'site');
+  for (const d of [real, join(site, 'templates', 'partials'), join(site, 'shared', 'partials'), join(base, 'outside')]) mkdirSync(d, { recursive: true });
   writeFileSync(join(real, 'p.html'), '{{ 2 * 3 }}');
-  const link = `${real}-link`;
-  symlinkSync(real, link);
+  const link = join(base, 'link');
+  symlinkSync(real, link, 'junction');
+  writeFileSync(join(site, 'shared', 'real.html'), 'A{% include "./partials/p.html" %}');
+  writeFileSync(join(site, 'templates', 'partials', 'p.html'), 'PART');
+  writeFileSync(join(site, 'shared', 'partials', 'p.html'), 'SHARED');
+  writeFileSync(join(base, 'outside', 's.html'), 'SECRET');
+  symlinkSync('../shared/real.html', join(site, 'templates', 'link.html'));
+  symlinkSync('../../outside/s.html', join(site, 'templates', 'out.html'));
+  const run = (args: string[], cwd: string) => spawnSync(process.execPath, [cli, 'render', ...args], { cwd, encoding: 'utf8' });
+
   test('a template given relative to the real directory is inside the linked root', () => {
-    const r = spawnSync(process.execPath, [cli, 'render', 'p.html', '--root', link], { cwd: real, encoding: 'utf8' });
+    const r = run(['p.html', '--root', link], real);
     assert.equal(r.stderr, '');
     assert.equal(r.stdout, '6');
   });
-  test('a missing --root fails with a message', () => {
-    const r = spawnSync(process.execPath, [cli, 'render', 'p.html', '--root', join(real, 'nope')], { cwd: real, encoding: 'utf8' });
+  test('a missing --root, or a file as --root, fails with a message', () => {
+    for (const root of [join(real, 'nope'), join(real, 'p.html')]) {
+      const r = run(['p.html', '--root', root], real);
+      assert.notEqual(r.status, 0);
+      assert.match(r.stderr, /no such directory: --root/);
+    }
+  });
+  test('a linked template keeps its own name, so relative includes start from the link', () => {
+    const r = run(['templates/link.html', '--root', site], site);
+    assert.equal(r.stdout, 'APART');
+  });
+  test('a linked template pointing outside its folder is refused without --root', () => {
+    const r = run(['templates/out.html'], site);
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /no such directory: --root/);
+    assert.doesNotMatch(r.stdout, /SECRET/);
   });
 });

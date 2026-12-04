@@ -2736,5 +2736,61 @@
  {
   "name": "helper_personalization_token_case",
   "output": "[|x|x|x||x||CONTACT.FIRSTNAME|{{deal.Amount}}|x]"
+ },
+ {
+  "name": "sanitize_html_kept_tags",
+  "output": "<div class=\"x\" style=\"color:red\" id=\"y\"><h1>H</h1><p>a <b>b</b> <i>i</i> <u>u</u> <em>e</em> <strong>s</strong><br>c</p><ul><li>1</li></ul><code>k</code><blockquote>q</blockquote></div>"
+ },
+ {
+  "name": "sanitize_html_removed",
+  "output": "<p>t<span class=\"s\">sp</span>plain</p>prz"
+ },
+ {
+  "name": "sanitize_html_table_img",
+  "output": "<table><tbody><tr><td>1</td><th>2</th></tr></tbody></table><img src=\"https://e.com/a.png\" alt=\"A\" width=\"10\" height=\"5\">"
+ },
+ {
+  "name": "sanitize_html_links",
+  "output": "<a href=\"https://e.com/x?a=1&amp;b=2\" target=\"_blank\" rel=\"nofollow noopener noreferrer\">L</a>J<a href=\"mailto:a@e.com\">M</a>Nbare<a href=\"https://e.com\" target=\"x\" rel=\"noopener noreferrer\">tx</a><a href=\"https://e.com\" rel=\"nofollow\">rn</a><a href=\"https://e.com\" class=\"c\" id=\"i\">ac</a>"
+ },
+ {
+  "name": "sanitize_html_text",
+  "output": "[&amp; 1 &lt; 2 &gt; 3 \"q\" ' é &nbsp; ©||5|<p>a</p>|<b>unclosed <i>x</i></b>|  lead\n trail  ]"
+ },
+ {
+  "name": "sanitize_html_more_tags",
+  "output": "<h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5><h6>e</h6><ol><li>x</li></ol>td<sub>s</sub><sup>s</sup><small>m</small><strike>k</strike><s>s</s><del>d</del><ins>i</ins><big>g</big><tt>t</tt>cqabfsahnmkf"
+ },
+ {
+  "name": "sanitize_html_forms_media",
+  "output": "<p class=\"c\">a</p><div>bot</div>m"
+ },
+ {
+  "name": "sanitize_html_urls",
+  "output": "f<a href=\"tel:123\">t</a>j<img src=\"//e.com/a.png\"><img src=\"http://e.com/b.png\"><a href=\"https://e.com\" rel=\"author\">ra</a><a href=\"https://e.com\" target=\"_self\" rel=\"noopener noreferrer\">ts</a><a href=\"https://e.com\">plain</a><a href=\"https://e.com/a%20b?x=<\">sp</a>"
+ },
+ {
+  "name": "sanitize_html_attrs",
+  "output": "<div class=\"c\" id=\"i\">div</div><p class=\"c\" id=\"i\">p</p><span class=\"c\" id=\"i\">span</span><h1 class=\"c\" id=\"i\">h1</h1><b class=\"c\" id=\"i\">b</b><code class=\"c\" id=\"i\">code</code><blockquote class=\"c\" id=\"i\">blockquote</blockquote><ul class=\"c\" id=\"i\"><li>ul</li></ul><sub class=\"c\" id=\"i\">sub</sub><img class=\"c\" id=\"i\" width=\"1\" height=\"2\" alt=\"a\" border=\"1\" src=\"https://e.com/i.png\">img<a class=\"c\" id=\"i\" target=\"_blank\" rel=\"r noopener noreferrer\" href=\"https://e.com\">a</a><br class=\"c\" id=\"i\">"
+ },
+ {
+  "name": "sanitize_html_table_attrs",
+  "output": "<table class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\"><caption class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\">c</caption><colgroup class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\"><col class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\"></colgroup><thead class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\"><tr class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\"><th class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\">h</th></tr></thead><tbody class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\"><tr><td class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\">d</td></tr></tbody><tfoot class=\"c\" id=\"i\" align=\"l\" colspan=\"3\" rowspan=\"4\" valign=\"v\"><tr><td>f</td></tr></tfoot></table>"
+ },
+ {
+  "name": "sanitize_html_css",
+  "output": "<div style=\"color:red;font-weight:bold;margin:0 auto\">a</div><p style=\"color:#fff\">b</p><span style=\"text-align:center;color:blue\">c</span><div style=\"background-color:rgb( 1 , 2 , 3 )\">d</div>"
+ },
+ {
+  "name": "sanitize_html_css_more",
+  "output": "<div style=\"font-family:'arial' , sans-serif;font-size:12px;line-height:1.5;padding:1em 2px;border:1px solid red;height:10px;max-width:100%\">e</div><div style=\"color:red !important\">f</div><div>g</div>"
+ },
+ {
+  "name": "sanitize_html_structure",
+  "output": "<p class=\"a b\">x</p><div>y</div>z<ul><li>1</li><li>2<ul><li>n</li></ul></li></ul><table><tbody><tr><td>1</td></tr></tbody></table><b>x<a href=\"https://e.com\">l</a><a href=\"https://f.com\">m</a></b><br><img src=\"https://e.com/a.png\" alt=\"&quot;q&amp;\">"
+ },
+ {
+  "name": "sanitize_html_empty_and_valueless",
+  "output": "[<div class=\"\">e</div><p id=\"id\">i</p><img src=\"https://e.com/a.png\">|<b></b>|<p></p>|<i> </i>|x<br>y|<span class=\"a\">xyz</span>]"
  }
 ]

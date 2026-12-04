@@ -76,7 +76,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `root` | yes |
 | `round` | yes |
 | `safe` | yes |
-| `sanitize_html` | #49 |
+| `sanitize_html` | yes |
 | `select` | yes |
 | `selectattr` | yes |
 | `shuffle` | yes |

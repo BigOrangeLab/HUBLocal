@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// HubSpot's built-in widget tags (src/hubl/widgets.ts), following the widget_*
+// cases in oracle/hubspot-cases.json.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHublEnvironment, MemoryLoader } from '../src/index.ts';
+
+const render = (t: string, ctx: Record<string, unknown> = {}) =>
+  createHublEnvironment({ loader: new MemoryLoader({ p: t }) }).getTemplate('p').renderWithDetails(ctx);
+const unwrap = (s: string) => s.replace(/<span id="hs_cos_wrapper_(\w*)" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_(\w+)" style="" data-hs-cos-general-type="widget" data-hs-cos-type="\2">/g, '<W:$1:$2>');
+
+test('widget tags: bodies and wrappers', () => {
+  const r = render('{% text "t" value="a &amp; &copy; <i>x</i>" %}|{% header "h" value="H", header_tag="h3" %}|{% image "i" src="https://e.com/a.png", alt="A", width=10, height=20 %}|{% linked_image "l" src="s.png", link="https://e.com", target="_blank" %}|{% boolean "b" value=True %}');
+  assert.equal(unwrap(r.output),
+    '<W:t:text>a &amp; © <i>x</i></span>|<W:h:header><h3>H</h3></span>|<W:i:image><img src="https://e.com/a.png" class="hs-image-widget " style="width:10px;border-width:0px;border:0px;" width="10" alt="A" title="A"></span>|' +
+    '<W:l:linked_image><a href="https://e.com" target="_blank" id="hs-link-l" rel="noopener" style="border-width:0px;border:0px;"><img src="s.png" class="hs-image-widget " style="border-width:0px;border:0px;" alt="" title=""></a></span>|<W:b:boolean>true</span>');
+});
+
+test('widget tags: argument values, no_wrapper and export_to_template_context', () => {
+  const r = render('{% set v = "dyn" %}{% text "a" value="{{ v }}" %}|{% text "b" value=v, no_wrapper=True %}|{% rich_text "c" html="<p>x</p>", export_to_template_context=True %}[{{ widget_data.c.html }}|{{ widget_data.c.content_editable_values }}|{{ widget_data.c.parent_widget_container }}]');
+  assert.equal(unwrap(r.output), '<W:a:text>dyn</span>|v|[<p>x</p>|[html]|]');
+});
+
+test('server-rendered tags give a marked placeholder and a warning', () => {
+  const r = render('{% form "f" form_to_use="123" %}');
+  assert.equal(unwrap(r.output), '<W:f:form><div class="hublocal-placeholder" data-tag="form">form &quot;f&quot;</div></span>');
+  assert.equal(r.warnings.length, 1);
+});

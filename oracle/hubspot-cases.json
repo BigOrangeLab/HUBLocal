@@ -1691,5 +1691,90 @@
   "name": "geo_distance_filter_huge",
   "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(1e300, 0) }}]{% endif %}{% endfor %}",
   "context": {}
+ },
+ {
+  "name": "widget_rich_text",
+  "template": "{% rich_text \"rt\" html=\"<p>Hi <b>there</b></p>\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_text_raw_html",
+  "template": "{% text \"t1\" value=\"Plain\" %}|{% raw_html \"rh\" value=\"<i>r</i>\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_headers",
+  "template": "{% header \"h\" header_tag=\"h2\", value=\"Head\" %}|{% section_header \"sh\" header=\"SH\", subheader=\"Sub\", heading_level=\"h3\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_image",
+  "template": "{% image \"im\" src=\"https://e.com/a.png\", alt=\"A\", width=10, height=20 %}",
+  "context": {}
+ },
+ {
+  "name": "widget_linked_image",
+  "template": "{% linked_image \"li\" src=\"https://e.com/a.png\", alt=\"A\", link=\"https://e.com\", target=\"_blank\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_boolean_export",
+  "template": "{% boolean \"bo\" value=True, export_to_template_context=True %}[{{ widget_data.bo.value }}]",
+  "context": {}
+ },
+ {
+  "name": "widget_choice_color",
+  "template": "{% choice \"ch\" value=\"b\", choices=\"a,b\" %}|{% color \"co\" color=\"#ff0000\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_no_wrapper_and_empty",
+  "template": "{% rich_text \"rt\" html=\"<p>x</p>\", no_wrapper=True %}|{% text \"t\" value=\"v\", no_wrapper=True %}|{% text \"t2\" %}|{% header \"h\" value=\"H\" %}|{% rich_text \"r2\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_export_keys",
+  "template": "{% rich_text \"rt\" html=\"<p>x</p>\", export_to_template_context=True %}{% text \"t\" value=\"v\", export_to_template_context=True %}{% image \"im\" src=\"https://e.com/a.png\", export_to_template_context=True %}[{{ widget_data.rt.html }}|{{ widget_data.t.value }}|{{ widget_data.im.src }}|{{ widget_data.t|length }}|{{ widget_data.rt.keys()|sort|join(\",\") }}|{{ widget_data.t.keys()|sort|join(\",\") }}|{{ widget_data.im.keys()|sort|join(\",\") }}]",
+  "context": {}
+ },
+ {
+  "name": "widget_image_defaults",
+  "template": "{% image \"i1\" src=\"https://e.com/a.png\" %}|{% image \"i2\" src=\"https://e.com/a.png\", alt=\"A\", width=10 %}|{% image \"i3\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_linked_image_forms",
+  "template": "{% linked_image \"l1\" src=\"https://e.com/a.png\", link=\"https://e.com\" %}|{% linked_image \"l2\" src=\"https://e.com/a.png\" %}|{% linked_image \"l3\" src=\"https://e.com/a.png\", alt=\"A\", link=\"https://e.com\", target=\"_self\", width=5, height=6 %}",
+  "context": {}
+ },
+ {
+  "name": "widget_arg_values",
+  "template": "{% set v = \"dyn\" %}{% text \"t\" value=\"{{ v }}\" %}|{% text \"t2\" value=v %}|{% text \"t3\" value=\"<b>&</b>\" %}|{% text \"t4\" label=\"L\", value=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_more_defaults",
+  "template": "{% boolean \"b1\" value=False %}|{% boolean \"b2\" value=True %}|{% choice \"c2\" choices=\"a,b\" %}|{% color \"c3\" %}|{% section_header \"s\" header=\"H\" %}|{% header \"h2\" value=\"x\", header_tag=\"h4\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_export_values",
+  "template": "{% text \"t\" value=\"v\", export_to_template_context=True %}[{{ widget_data.t.content_editable_values }}|{{ widget_data.t.parent_widget_container }}|{{ widget_data.t.export_to_template_context }}|{{ type(widget_data.t.parent_widget_container) }}]",
+  "context": {}
+ },
+ {
+  "name": "widget_text_entities",
+  "template": "{% text \"t\" value=\"a &amp; b &copy; & c &#38; <i>x</i>\" %}|{% header \"h\" value=\"x\", header_tag=\"div\" %}|{% section_header \"s\" header=\"H\", heading_level=\"p\" %}",
+  "context": {}
+ },
+ {
+  "name": "widget_no_name",
+  "template": "[{% text value=\"noname\" %}]",
+  "context": {}
+ },
+ {
+  "name": "widget_image_escaping",
+  "template": "{% image \"i\" src=\"https://e.com/a.png\", alt=\"A \\\"q\\\" & <\", width=\"12\" %}|{% text \"t\" value='single' %}|{% boolean \"b\" value=\"false\" %}",
+  "context": {}
  }
 ]

@@ -119,13 +119,25 @@ export function themeSpacing(v: unknown): Values {
 function merge(base: unknown, over: unknown): unknown {
   if (!isObj(base) || !isObj(over)) return over;
   const out: Values = { ...base };
-  for (const [k, v] of Object.entries(over)) out[k] = merge(base[k], v);
+  for (const [k, v] of Object.entries(over)) if (k !== '__proto__') out[k] = merge(base[k], v);
   return out;
 }
 
+type Warn = (message: string) => void;
+const OBJECT_FIELDS: Record<string, string> = {
+  color: '{"color": "#336699", "opacity": 100}',
+  font: '{"font": "Lato", "size": 16, "size_unit": "px"}',
+  spacing: '{"padding": {"top": {"value": 10, "units": "px"}}}',
+};
+
 /** The value of one field, with an optional setting laid over its default. */
-function fieldValue(f: ThemeField, setting: unknown): unknown {
-  if (f.type === 'group') return groupValue(Array.isArray(f.children) ? f.children : [], setting);
+function fieldValue(f: ThemeField, setting: unknown, path: string, warn: Warn): unknown {
+  if (f.type === 'group') return groupValue(Array.isArray(f.children) ? f.children : [], setting, `${path}.`, warn);
+  const example = OBJECT_FIELDS[String(f.type)];
+  if (example && setting !== undefined && !isObj(setting)) {
+    warn(`theme setting ${path}: a ${String(f.type)} field's value is an object, such as ${example}, so this setting is ignored`);
+    setting = undefined;
+  }
   const raw = setting === undefined ? structuredClone(f.default) : merge(structuredClone(f.default), setting);
   switch (f.type) {
     case 'color': return themeColor(raw);
@@ -135,19 +147,27 @@ function fieldValue(f: ThemeField, setting: unknown): unknown {
   }
 }
 
-function groupValue(fields: unknown[], settings: unknown): Values {
+function groupValue(fields: unknown[], settings: unknown, prefix: string, warn: Warn): Values {
   const s = isObj(settings) ? settings : {};
   const entries: Array<[string, unknown]> = [];
   for (const f of fields) {
     if (!isObj(f) || typeof f.name !== 'string' || !f.name || f.name === '__proto__') continue;
-    entries.push([f.name, fieldValue(f as ThemeField, has(s, f.name) ? s[f.name] : undefined)]);
+    entries.push([f.name, fieldValue(f as ThemeField, has(s, f.name) ? s[f.name] : undefined, prefix + f.name, warn)]);
   }
+  const names = new Set(entries.map(([k]) => k));
+  for (const k of Object.keys(s)) {
+    if (!names.has(k)) warn(`theme setting ${prefix}${k}: fields.json has no such field, so it's ignored`);
+  }
+  if (settings !== undefined && !isObj(settings)) warn(`theme setting ${prefix.replace(/\.$/, '')}: a group's value is an object of its fields, so this setting is ignored`);
   return themeDict(entries);
 }
 
-/** The theme values for a fields.json list, with settings laid over the defaults. */
-export function themeValues(fields: unknown, settings?: Record<string, unknown>): Values {
-  return groupValue(Array.isArray(fields) ? fields : [], settings);
+/**
+ * The theme values for a fields.json list, with settings laid over the
+ * defaults. The settings aren't changed or shared with the result.
+ */
+export function themeValues(fields: unknown, settings?: Record<string, unknown>, warn: Warn = () => {}): Values {
+  return groupValue(Array.isArray(fields) ? fields : [], settings === undefined ? undefined : structuredClone(settings), '', warn);
 }
 
 /** The nearest folder above `page` (from the loader's root) with a theme.json, or null. */
@@ -168,24 +188,57 @@ export interface ThemeOptions {
   themeSettings?: Record<string, unknown>;
 }
 
+/**
+ * The theme's fields: its fields.json, or for a child theme without one, its
+ * parent's (theme.json "extends", a path from the root). Null with a warning
+ * when they can't be read.
+ */
+function themeFields(ctx: RenderContext, root: string, seen = new Set<string>()): unknown[] | null {
+  const loader = ctx.env.loader!;
+  const file = (name: string) => (root ? `${root}/${name}` : name);
+  const r = loader.resolve(file('fields.json'));
+  if (!r) {
+    let parent: unknown;
+    try { parent = (JSON.parse(loader.resolve(file('theme.json'))?.load() ?? '{}') as Values).extends; } catch { parent = undefined; }
+    if (typeof parent !== 'string' || !parent) return [];
+    if (parent.startsWith('@hubspot/')) {
+      ctx.warn(`theme extends ${parent}, a HubSpot theme that isn't available locally, so theme only has your settings; copy its fields.json into ${root || 'the theme'} to use its defaults`);
+      return [];
+    }
+    const p = parent.replace(/^\/+|\/+$/g, '');
+    if (seen.has(p) || !loader.resolve(`${p}/theme.json`)) {
+      ctx.warn(`theme extends "${parent}", which isn't a theme folder under the root (or extends itself), so theme has no defaults`);
+      return [];
+    }
+    seen.add(p);
+    return themeFields(ctx, p, seen);
+  }
+  let text: string;
+  try { text = r.load(); } catch (e) {
+    ctx.warn(`Couldn't read ${r.name}, so theme is empty: ${(e as Error).message}`);
+    return null;
+  }
+  let fields: unknown;
+  try { fields = JSON.parse(text); } catch (e) {
+    ctx.warn(`${r.name} isn't valid JSON, so theme is empty: ${(e as Error).message}`);
+    return null;
+  }
+  if (!Array.isArray(fields)) {
+    ctx.warn(`${r.name} should be a list of fields, so theme is empty`);
+    return null;
+  }
+  return fields;
+}
+
 export function registerTheme(env: Environment, opts: ThemeOptions = {}): void {
   env.addLazyGlobal('theme', (ctx) => {
     const root = themeRoot(ctx);
-    if (root === null) return {};
-    const fieldsName = root ? `${root}/fields.json` : 'fields.json';
-    const r = ctx.env.loader?.resolve(fieldsName);
-    if (!r) return themeValues([], opts.themeSettings);
-    let fields: unknown;
-    try {
-      fields = JSON.parse(r.load());
-    } catch (e) {
-      ctx.warn(`${r.name} isn't valid JSON, so theme is empty: ${(e as Error).message}`);
+    if (root === null) {
+      if (opts.themeSettings) ctx.warn(`Theme settings were given, but there's no theme.json in a folder above ${ctx.page} (within the root), so theme is {}; make the root the theme's folder or one above it`);
       return {};
     }
-    if (!Array.isArray(fields)) {
-      ctx.warn(`${r.name} should be a list of fields, so theme is empty`);
-      return {};
-    }
-    return themeValues(fields, opts.themeSettings);
+    const fields = themeFields(ctx, root);
+    if (!fields) return {};
+    return themeValues(fields, opts.themeSettings, (m) => ctx.warn(m));
   });
 }

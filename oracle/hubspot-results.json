@@ -2452,5 +2452,9 @@
  {
   "name": "crm_associations_category",
   "output": "[|]"
+ },
+ {
+  "name": "date_attributes",
+  "output": "[2026|3|3|5|10|20|30|0|true|2026/03/05 10||]"
  }
 ]

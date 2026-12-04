@@ -2828,5 +2828,65 @@
  {
   "name": "hs_round_none",
   "output": "[||]"
+ },
+ {
+  "name": "geo_distance_function_zero_lat",
+  "output": "[]"
+ },
+ {
+  "name": "geo_distance_function_zero_lon",
+  "output": "[0.0]"
+ },
+ {
+  "name": "geo_distance_function_text_coords",
+  "output": "[0.0]"
+ },
+ {
+  "name": "geo_distance_function_text_zero",
+  "output": "[0.0]"
+ },
+ {
+  "name": "geo_distance_function_double_zero",
+  "output": "[]"
+ },
+ {
+  "name": "geo_distance_function_empty_unit",
+  "output": "[0.0]"
+ },
+ {
+  "name": "geo_distance_function_five_args",
+  "output": "[0.0]"
+ },
+ {
+  "name": "geo_distance_filter_no_args",
+  "output": "[]"
+ },
+ {
+  "name": "geo_distance_filter_empty_coords",
+  "output": "[]"
+ },
+ {
+  "name": "geo_distance_filter_none_coords",
+  "output": "[]"
+ },
+ {
+  "name": "geo_distance_filter_loose_numbers",
+  "output": "[]"
+ },
+ {
+  "name": "geo_distance_filter_lat_91",
+  "output": "[5347386.287975219]"
+ },
+ {
+  "name": "geo_distance_filter_antipode",
+  "output": "[19948.89229642123]"
+ },
+ {
+  "name": "geo_distance_filter_far",
+  "output": "[11557.82290222947]"
+ },
+ {
+  "name": "geo_distance_filter_huge",
+  "output": "[NaN]"
  }
 ]

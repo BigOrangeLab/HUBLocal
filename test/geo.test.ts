@@ -33,13 +33,12 @@ test('|geo_distance: unknown units give nothing; other values come back unchange
 });
 
 test('geo_distance() as a function: 0.0, or nothing', () => {
-  const r = render("{{ geo_distance(r.place, 40.71, -74.0, 'MI') }}|{{ geo_distance(r.place, 40.71, -74.0) }}|{{ type(geo_distance(r.place, 0, 0, 'KM')) }}");
-  assert.equal(r.output, '0.0||;||;');
+  const r = render("{{ geo_distance(r.place, 40.71, -74.0, 'MI') }}|{{ geo_distance(r.place, 40.71, -74.0) }}|{{ type(geo_distance(r.place, 0, 0, 'KM')) }}|{{ geo_distance(r.place, 5, 0, '') }}|{{ geo_distance(r.place, 0.0, 5, 'KM') }}");
+  assert.equal(r.output, '0.0|||0.0|;||||;');
 });
 
-test('round: none gives nothing; text that isn\'t a number fails the expression', () => {
-  const env = createHublEnvironment({ loader: new MemoryLoader({}) });
-  const r = env.fromString("[{{ none|round(2) }}|{{ true|round }}|{{ 'abc'|round(2) }}|{{ '12.345'|round(2) }}]").renderWithDetails({});
-  assert.equal(r.output, '[|||12.35]');
-  assert.equal(r.warnings.length, 2);
+test('|geo_distance: strict coordinates, latitudes past the pole, and NaN', () => {
+  const r = render("{{ r.place|geo_distance }}|{{ r.place|geo_distance(' 40 ', '0x10') }}|{{ r.place|geo_distance(91, 0) }}|{{ r.place|geo_distance(1e300, 0) }}");
+  assert.equal(r.output, '||5347386.287975219|NaN;|||;');
 });
+

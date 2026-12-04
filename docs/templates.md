@@ -274,7 +274,9 @@ include up (`|truncate`, a slice) leaves its assets out, with a warning. An
 `in` test doesn't see the assets, on HubSpot as here (`"x.js" in
 standard_footer_includes` is false even after `require_js`), and neither does
 `|length`. Text in the page that merely looks like an escaped placeholder,
-such as the regex `/[\uFDD0-\uFDEF]/`, is left alone. The
+such as the regex `/[\uFDD0-\uFDEF]/`, is left alone; so is the rare piece
+left when an include is cut *after* escaping it and only part of the
+placeholder's first character remains. The
 functions also take keyword arguments: `require_js(url, position="head")`.
 `position` is read in any case (`"HEAD"` works), and a `{% require_css %}` or
 `{% require_js %}` block with the same body as an earlier one is added once.

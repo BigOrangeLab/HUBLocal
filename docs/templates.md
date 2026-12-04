@@ -60,7 +60,9 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 
 **Methods on values**
 - Lists: `append`, `extend`, `insert`, `pop`, `remove`, `index`, `count`,
-  `reverse`, `sort`, `copy`, `clear`.
+  `reverse`, `sort`, `copy`, `clear`, `contains`. `remove`, `index`, `count`
+  and `contains` don't convert types, unlike `in`: `[1].contains("1")` and
+  `[1.0].contains(1)` are false.
 - Dicts: `items`, `keys`, `values`, `get`, `update`, `pop`, `setdefault`,
   `copy`, `clear`. `items()` returns entries with `.key` and `.value` that
   unpack in `for k, v in d.items()`.
@@ -83,6 +85,10 @@ End tags can be written `{% endfor %}` or `{% end_for %}`.
 False values are `false`, `none`, undefined variables, `0`, an empty string,
 list or dict, and the string `"false"` in any case (`"False"`, `"FALSE"`).
 The last one catches out data from forms and CSV files.
+
+A test that fails (comparing `"abc"` with a number, say) counts as false and
+warns, so the next `elif` or the `else` runs. For `unless`, a failing test
+also counts as false, so the `unless` body runs.
 
 ### `for`
 

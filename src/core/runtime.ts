@@ -279,6 +279,9 @@ function jClass(v: unknown): 'long' | 'double' | 'boolean' | 'string' | 'other' 
   if (v instanceof JDouble) return 'double';
   if (typeof v === 'number') return Number.isInteger(v) ? 'long' : 'double';
   if (typeof v === 'boolean') return 'boolean';
+  // In Jinjava only |safe makes a SafeString (its own class, which can't be read
+  // as a number and only equals itself). hublocal also uses SafeString for
+  // escaped filter output that is a plain String in Jinjava, so it counts as a string.
   if (isString(v)) return 'string';
   return 'other';
 }
@@ -292,7 +295,7 @@ function coerceLong(v: unknown): number {
   if (isNone(v) || (isString(v) && str(v) === '')) return 0;
   if (v instanceof JDouble) return Math.trunc(v.value);
   if (typeof v === 'number') return Math.trunc(v);
-  if (isString(v) && /^[-+]?\d+$/.test(str(v))) return Number(str(v));
+  if (isString(v) && /^[-+]?\d+$/.test(str(v)) && BigInt(str(v)) >= -(2n ** 63n) && BigInt(str(v)) < 2n ** 63n) return Number(str(v));
   throw new ExpressionAbort(`Cannot compare ${describe(v)} with a whole number: HubSpot can't read it as one. Compare it with a string instead, or convert it with |int`);
 }
 
@@ -304,6 +307,12 @@ function coerceDouble(v: unknown): number {
   if (isString(v)) {
     const s = str(v).replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
     if (/^[-+]?(NaN|Infinity|(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?[fFdD]?)$/.test(s)) return Number(s.replace(/[fFdD]$/, ''));
+    // Java's hexadecimal form: 0x1.8p3 is 12.0.
+    const hex = /^([-+]?)0[xX]([0-9a-fA-F]*)\.?([0-9a-fA-F]*)[pP]([-+]?\d+)[fFdD]?$/.exec(s);
+    if (hex && (hex[2] || hex[3])) {
+      const mant = parseInt(hex[2] + hex[3] || '0', 16) / 16 ** hex[3].length;
+      return (hex[1] === '-' ? -1 : 1) * mant * 2 ** Number(hex[4]);
+    }
   }
   throw new ExpressionAbort(`Cannot compare ${describe(v)} with a number: HubSpot can't read it as one. Compare it with a string instead, or convert it with |float`);
 }
@@ -457,17 +466,17 @@ export function builtinMethod(obj: unknown, name: string): Callable | undefined 
         return list.splice(idx, 1)[0];
       };
       case 'remove': return (x: unknown) => {
-        const idx = list.findIndex((y) => looseEquals(y, x));
+        const idx = list.findIndex((y) => javaEquals(y, x));
         if (idx >= 0) list.splice(idx, 1);
         return idx >= 0;
       };
       case 'clear': return () => { list.length = 0; return true; };
-      case 'index': return (x: unknown) => list.findIndex((y) => looseEquals(y, x));
-      case 'count': return (x: unknown) => list.filter((y) => looseEquals(y, x)).length;
+      case 'index': return (x: unknown) => list.findIndex((y) => javaEquals(y, x));
+      case 'count': return (x: unknown) => list.filter((y) => javaEquals(y, x)).length;
       case 'reverse': return () => { list.reverse(); return null; };
       case 'sort': return () => { list.sort(compare); return null; };
       case 'copy': return () => [...list];
-      case 'contains': return (x: unknown) => contains(list, x);
+      case 'contains': return (x: unknown) => list.some((y) => javaEquals(y, x));
       case 'size': return () => list.length;
       case 'isEmpty': return () => list.length === 0;
     }

@@ -616,7 +616,8 @@ export const defaultFilters: Record<string, Filter> = {
     // Only bound the width when some line will actually be indented.
     if (!first && lines.length < 2) return toStr(v);
     const pad = typeof w === 'string' ? w : ' '.repeat(Math.max(0, Math.trunc(bounded(num(w, 4), 'indent: width'))));
-    return lines.map((l, i) => ((i === 0 && !first) || l === '' ? l : pad + l)).join('\n');
+    // Blank lines are indented too (Guava's splitter keeps them).
+    return lines.map((l, i) => (i === 0 && !first ? l : pad + l)).join('\n');
   },
   format: (v, a) => pyFormat(toStr(v), a),
   // Jinjava's urlize returns a plain string, so with autoescape on the whole

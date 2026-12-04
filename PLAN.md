@@ -62,7 +62,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Functions: `today`, `unixtimestamp`, `local_dt`, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant`, `cta`, `blog_*`, `menu`, and so on.
    - The HubSpot-only filters missing from open-source Jinjava.
 3. **Themes.**
-   - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS (done); `module_block` still to do.
+   - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS and `module_block` (done).
    - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
    - Partials, `theme` settings from `fields.json`.
    - Dev server with file watching, live reload and an error overlay.

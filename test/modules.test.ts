@@ -131,3 +131,36 @@ describe('module wrappers and paths', () => {
     assert.equal(out('{% module "e" path="../modules/card" t="E" export_to_template_context=True %}[{{ widget_data.e.t }}]'), '[E]');
   });
 });
+
+describe('module_block', () => {
+  const e = createHublEnvironment({ loader: new MemoryLoader({
+    'theme/modules/m.module/module.html': '{{ name }}:{{ module.t }}:{{ module.n + 1 }}:{{ module.l|join(",") }}',
+    'theme/modules/m.module/fields.json': '[{ "name": "t", "type": "text", "default": "dt" }, { "name": "n", "type": "number", "default": 1 }, { "name": "l", "type": "text", "occurrence": { "default": 1 }, "default": ["a"] }]',
+  }) });
+  const r = (tpl: string) => e.fromString(tpl, 'theme/templates/page.html').renderWithDetails({});
+  const W = (id: string, body: string) => `<div id="hs_cos_wrapper_${id}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module">${body}</div>`;
+  test('module_attribute sets fields, typed like tag arguments (mb_attr, mb_card_types)', () => {
+    const res = r('{% module_block module "b" path="../modules/m" %}{% module_attribute "t" %}Hi {{ 1 + 1 }}{% end_module_attribute %}{% module_attribute "n" %}7{% end_module_attribute %}{% module_attribute "l" is_json=true %}["x", "y"]{% end_module_attribute %}{% end_module_block %}');
+    assert.equal(res.output, W('b', 'b:Hi 2:8:x,y'));
+    assert.equal(res.warnings.length, 0);
+  });
+  test('the body runs as template code; the last attribute wins (mb_body_code, mb_attr_twice)', () => {
+    assert.equal(r('{% module_block module "b" path="../modules/m" %}TEXT{% set leak = "L" %}{% if true %}{% module_attribute "t" %}one{% end_module_attribute %}{% endif %}{% module_attribute "t" %}two{% end_module_attribute %}{% end_module_block %}[{{ leak }}]').output,
+      W('b', 'b:two:2:a') + '[L]');
+  });
+  test('a tag argument beats a module_attribute, with a warning; commas are allowed (mb_head_and_attr, mb_comma)', () => {
+    const res = r('{% module_block module "b", path="../modules/m", t="head" %}{% module_attribute "t" %}attr{% end_module_attribute %}{% end_module_block %}');
+    assert.equal(res.output, W('b', 'b:head:2:a'));
+    assert.match(res.warnings[0].message, /ignores \{% module_attribute "t" %\}/);
+  });
+  test('without the word module it renders nothing (mb_no_module_kw)', () => {
+    const res = r('[{% module_block "b" path="../modules/m" %}{% end_module_block %}]');
+    assert.equal(res.output, '[]');
+    assert.match(res.warnings[0].message, /starts with the word "module"/);
+  });
+  test('module_attribute outside a block renders nothing (mb_attr_outside)', () => {
+    const res = r('[{% module_attribute "t" %}X{% end_module_attribute %}]');
+    assert.equal(res.output, '[]');
+    assert.equal(res.warnings.length, 1);
+  });
+});

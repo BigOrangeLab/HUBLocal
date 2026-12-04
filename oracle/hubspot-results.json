@@ -2196,5 +2196,73 @@
  {
   "name": "dnd_module_own_align",
   "output": "<div class=\"container-fluid\">\n<div class=\"row-fluid-wrapper\">\n<div class=\"row-fluid\">\n<div class=\"span12 widget-span widget-type-cell \" style=\"\" data-widget-type=\"cell\" data-x=\"0\" data-w=\"12\">\n\n<div class=\"row-fluid-wrapper row-depth-1 row-number-1 dnd-section\">\n<div class=\"row-fluid \">\n<div class=\"span12 widget-span widget-type-custom_widget dnd-module\" style=\"\" data-widget-type=\"custom_widget\" data-x=\"0\" data-w=\"12\">\n<div id=\"hs_cos_wrapper_i-module-1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">i-module-1:1</div>\n\n</div><!--end widget-span -->\n</div><!--end row-->\n</div><!--end row-wrapper -->\n\n</div><!--end widget-span -->\n</div>\n</div>\n</div>"
+ },
+ {
+  "name": "mb_basic",
+  "output": "<div id=\"hs_cos_wrapper_b1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b1:dt</div>"
+ },
+ {
+  "name": "mb_attr",
+  "output": "<div id=\"hs_cos_wrapper_b2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b2:Hi 2</div>"
+ },
+ {
+  "name": "mb_head_arg",
+  "output": "<div id=\"hs_cos_wrapper_b3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b3:head</div>"
+ },
+ {
+  "name": "mb_head_and_attr",
+  "output": "<div id=\"hs_cos_wrapper_b4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b4:head</div>"
+ },
+ {
+  "name": "mb_comma",
+  "output": "<div id=\"hs_cos_wrapper_b5\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b5:c</div>"
+ },
+ {
+  "name": "mb_card_types",
+  "output": "<div id=\"hs_cos_wrapper_b6\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b><i>H</i></b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":7,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"<i>H</i>\",\"items\":[\"x\",\"y\"],\"meta\":{\"kicker\":\"K\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":false,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|b6|x,y|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_card_nojson",
+  "output": "<div id=\"hs_cos_wrapper_b7\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><b>Hello</b>|{\"blurb\":\"<p>Body text</p>\",\"cards\":[{\"title\":\"A\"},{\"title\":\"B\"}],\"count\":3,\"cta\":{\"no_follow\":false,\"open_in_new_tab\":true,\"rel\":\"noopener\",\"sponsored\":false,\"url\":{\"content_id\":null,\"href\":\"https://example.com\",\"href_with_scheme\":\"https://example.com\",\"type\":\"EXTERNAL\"},\"user_generated_content\":false},\"heading\":\"Hello\",\"items\":[\"x\",\"y\"],\"meta\":{\"kicker\":\"K\",\"level\":2},\"page\":{\"content_id\":null,\"href\":\"https://example.org\",\"href_with_scheme\":\"https://example.org\",\"type\":\"EXTERNAL\"},\"photo\":{\"alt\":\"A\",\"height\":50,\"loading\":\"lazy\",\"src\":\"https://example.com/a.png\",\"width\":100},\"show\":true,\"size\":\"l\",\"tint\":{\"color\":\"#ff0000\",\"css\":\"rgba(255, 0, 0, 50%)\",\"hex\":\"#ff0000\",\"opacity\":50,\"rgb\":\"rgb(255, 0, 0)\",\"rgba\":\"rgba(255, 0, 0, 0.5)\"},\"type\":\"module\"}|b7|x,y|B|https://example.com/a.png|https://example.com|K|true0</div>"
+ },
+ {
+  "name": "mb_body_code",
+  "output": "[<div id=\"hs_cos_wrapper_b8\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b8:IF</div>][L]"
+ },
+ {
+  "name": "mb_missing",
+  "output": "<span id=\"hs_cos_wrapper_b9\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><!-- custom widget definition not found (portalId: null, path: null, moduleId: null) --></span>"
+ },
+ {
+  "name": "mb_noname",
+  "output": "<span id=\"hs_cos_wrapper_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><!-- error rendering module tag: no name provided --></span>"
+ },
+ {
+  "name": "mb_nowrap",
+  "output": "b10:dt"
+ },
+ {
+  "name": "mb_export",
+  "output": "[EX]"
+ },
+ {
+  "name": "mb_no_module_kw",
+  "output": ""
+ },
+ {
+  "name": "mb_attr_outside",
+  "output": "[]"
+ },
+ {
+  "name": "md_comma",
+  "output": "<div id=\"hs_cos_wrapper_c1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">c1:comma</div>"
+ },
+ {
+  "name": "dnd_module_head_vs_attr",
+  "output": "<div class=\"container-fluid\">\n<div class=\"row-fluid-wrapper\">\n<div class=\"row-fluid\">\n<div class=\"span12 widget-span widget-type-cell \" style=\"\" data-widget-type=\"cell\" data-x=\"0\" data-w=\"12\">\n\n<div class=\"row-fluid-wrapper row-depth-1 row-number-1 dnd-section\">\n<div class=\"row-fluid \">\n<div class=\"span12 widget-span widget-type-custom_widget dnd-module\" style=\"\" data-widget-type=\"custom_widget\" data-x=\"0\" data-w=\"12\">\n<div id=\"hs_cos_wrapper_a-module-1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">a-module-1:head</div>\n\n</div><!--end widget-span -->\n</div><!--end row-->\n</div><!--end row-wrapper -->\n\n</div><!--end widget-span -->\n</div>\n</div>\n</div>"
+ },
+ {
+  "name": "mb_attr_twice",
+  "output": "<div id=\"hs_cos_wrapper_b13\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">b13:two</div>"
  }
 ]

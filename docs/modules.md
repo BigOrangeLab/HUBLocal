@@ -18,7 +18,7 @@ and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
 Modules in drag-and-drop areas use `{% dnd_module %}`: see
 [Drag-and-drop areas](drag-and-drop.md).
 
-Not supported yet: `{% module_block %}`, HubSpot's own
+Not supported yet: HubSpot's own
 modules (`@hubspot/...`), and per-page values entered in the page editor.
 `module.html` renders with the defaults and whatever the tag passes.
 
@@ -84,6 +84,33 @@ follows it:
   heading="Hi"` avoids it.
 - Quotes inside a value are dropped: `heading=heading ~ "!"` is the text
   `heading ~ !`.
+- Commas between arguments are allowed: `{% module "hero", path="...", heading="Hi" %}`.
+
+## module_block and module_attribute
+
+`{% module_block %}` places a module like `{% module %}`, but can set fields
+from blocks of HubL, which is handy for long or multi-line values:
+
+```hubl
+{% module_block module "hero" path="../modules/hero" label="Hero" %}
+  {% module_attribute "heading" %}Welcome, {{ contact.firstname }}{% end_module_attribute %}
+  {% module_attribute "items" is_json=true %}["One", "Two"]{% end_module_attribute %}
+{% end_module_block %}
+```
+
+- The word `module` after `module_block` is required. Without it, HubSpot
+  renders nothing.
+- A `module_attribute` sets a field to its rendered body. That text is then
+  converted by field type, as a tag argument is, so JSON works with or without
+  `is_json`.
+- An argument in the tag beats a `module_attribute` for the same field
+  (**HubL**ocal warns). If the same field has two `module_attribute`s, the
+  last one wins.
+- The block's body runs as ordinary HubL: a `{% set %}` in it stays set, and an
+  `{% if %}` around a `module_attribute` counts. Other output in the body is
+  dropped. (A `dnd_module`'s body is different: see
+  [Drag-and-drop areas](drag-and-drop.md).)
+- `module_attribute` outside a `module_block` or `dnd_module` renders nothing.
 
 ## The wrapper
 

@@ -118,3 +118,8 @@ test('format_address warns about a locale that is no language', () => {
   assert.equal(render(`{{ format_address('xx', ${A})|join('~') }}`).warnings.length, 1);
   assert.equal(render(`{{ format_address(' en-US', ${A})|join('~') }}{{ format_address('en_GB', ${A})|join('~') }}`).warnings.length, 0);
 });
+
+test('format_currency: more root-format symbols', () => {
+  assert.equal(render("[{{ 1234.5|format_currency('xx-bad', 'AUD') }}|{{ 1234.5|format_currency('xx-bad', 'CAD') }}|{{ 1234.5|format_currency('xx-bad', 'SEK') }}|{{ 1234.5|format_currency('xx-bad', 'TWD') }}]").output,
+    '[AU$\u00a01,234.50|$\u00a01,234.50|SEK\u00a01,234.50|NT$\u00a01,234.50]');
+});

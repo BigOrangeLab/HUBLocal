@@ -1261,5 +1261,10 @@
   "name": "zd_today_bad_zone",
   "template": "[{{ today('utc') }}|{{ today('asia/tokyo') }}]",
   "context": {}
+ },
+ {
+  "name": "site_shapes",
+  "template": "[{{ content.id }}|{{ type(content) }}|{{ type(content.publish_date) }}|{{ type(content.created) }}|{{ content.created == content.updated }}|{{ content.state }}|{{ content.name }}|[{{ content.html_title }}]|{{ type(content.widgets) }}|{{ content.translated_content }}|[{{ content.featured_image }}]|{{ type(content.meta_description) }}|{{ type(content.slug) }}]\n[{{ type(request) }}|{{ type(request.query_dict) }}|{{ type(request.headers) }}|{{ request.cookies }}|{{ type(request.referrer) }}|{{ type(request.full_url) }}|{{ type(request.remote_ip) }}]\n[{{ type(page_meta) }}|{{ page_meta.canonicalUrl == page_meta.canonical_url }}|{{ page_meta.canonicalUrl == content.absolute_url }}|[{{ page_meta.htmlTitle }}]|{{ page_meta.featuredImageWidth }}|{{ page_meta.langHeaders }}]\n[{{ hub_id == portal_id }}|{{ hub_id is number }}|{{ html_lang }}|[{{ html_lang_dir }}]|[{{ builtin_body_classes }}]|{{ is_listing_view }}|{{ is_in_editor }}|{{ type(group) }}|[{{ is_in_page_editor }}]]",
+  "context": {}
  }
 ]

@@ -56,9 +56,13 @@ export function colorVariant(ctx: RenderContext, color: unknown, amount: unknown
   return `#${ch(0)}${ch(2)}${ch(4)}`;
 }
 
+/** Marks an object standing for one of HubSpot's Java objects (content, request): type() gives "unknown". */
+export const HUBL_OBJECT: unique symbol = Symbol('hublocal.hublObject');
+
 /** type(value): the Java-ish type name HubSpot prints. */
 export function typeName(v: unknown): string {
   if (v === null || v === undefined || isUndefined(v)) return 'null';
+  if (typeof v === 'object' && (v as { [HUBL_OBJECT]?: boolean })[HUBL_OBJECT]) return 'unknown';
   if (typeof v === 'boolean') return 'bool';
   if (isString(v)) return 'str';
   if (isNum(v)) return isFloat(v) ? 'float' : 'long';

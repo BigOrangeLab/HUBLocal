@@ -2544,5 +2544,9 @@
  {
   "name": "zd_today_bad_zone",
   "output": "[|]"
+ },
+ {
+  "name": "site_shapes",
+  "output": "[1|unknown|datetime|long|true|DRAFT||[]|dict|{}|[]|null|str]\n[unknown|dict|dict|{}|str|str|str]\n[unknown|true|true|[]|0|]\n[true|true|sr-me|[]|[  hs-content-id-1 hs-landing-page hs-page ]|false|false|null|[]]"
  }
 ]

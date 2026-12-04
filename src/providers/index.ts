@@ -5,3 +5,8 @@ export type { TableDefinition, ColumnDefinition, RowInput } from './hubdb-sqlite
 export { importJson, importCsv, pullTable, pullAllTables, tokenApi, hsCliApi, parseCsv } from './hubdb-import.ts';
 export type { ApiGet, ImportOptions, CsvImportOptions, PullOptions } from './hubdb-import.ts';
 export { parseHubDbQuery, buildSql } from './hubdb-query.ts';
+export { SqliteCrm, crmType } from './crm-sqlite.ts';
+export type { AssociationInput } from './crm-sqlite.ts';
+export { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from './crm-import.ts';
+export type { CrmSnapshot } from './crm-import.ts';
+export { parseCrmQuery, applyCrmQuery } from './crm-query.ts';

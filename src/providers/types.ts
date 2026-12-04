@@ -69,4 +69,45 @@ export class HubDbQueryError extends Error {
 
 export interface Providers {
   hubdb?: HubDbProvider;
+  crm?: CrmProvider;
+}
+
+// ---- CRM ------------------------------------------------------------------
+
+/** A CRM property's definition, as the CRM v3 properties API gives it. */
+export interface CrmPropertyDefinition {
+  name: string;
+  label?: string;
+  /** string, number, date, datetime, enumeration, bool, ... */
+  type: string;
+  fieldType?: string;
+  options?: { label: string; value: string; [k: string]: unknown }[];
+  showCurrencySymbol?: boolean;
+  [k: string]: unknown;
+}
+
+/** A CRM record. Property values are the API's strings (null when unset). */
+export interface CrmRecord {
+  type: string;
+  id: string;
+  properties: Record<string, string | null>;
+}
+
+export interface CrmAssociation {
+  toType: string;
+  toId: string;
+}
+
+export interface CrmProvider {
+  /** Object types with data or property definitions (singular, lowercase: "contact", "company", ...). */
+  types(): string[];
+  getRecord(type: string, id: string): CrmRecord | null;
+  /** Every record of a type, in id order. */
+  listRecords(type: string): CrmRecord[];
+  /** The records `fromId` is associated with through association type `typeId`. */
+  associations(fromId: string, typeId: number): CrmAssociation[];
+  /** Whether any association of this type id is stored. */
+  hasAssociationType(typeId: number): boolean;
+  /** Property definitions for a type, in the order they were stored. */
+  properties(type: string): CrmPropertyDefinition[];
 }

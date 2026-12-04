@@ -252,7 +252,7 @@ function apiFor(opts: PullOptions): ApiGet {
 }
 
 /** Every page of a paged v3 list endpoint. */
-async function allPages(get: ApiGet, path: string): Promise<Record<string, unknown>[]> {
+export async function allPages(get: ApiGet, path: string): Promise<Record<string, unknown>[]> {
   const out: Record<string, unknown>[] = [];
   const seen = new Set<string>();
   let after: string | undefined;

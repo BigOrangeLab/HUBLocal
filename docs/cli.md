@@ -19,7 +19,7 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 |---|---|---|
 | `<template>` | (required) | Path to the template file. If it doesn't exist from the current folder, it's looked up under `--root`, so `--root theme templates/page.html` works from anywhere. |
 | `--root DIR` | the template's folder | Theme or design-manager root. `include`, `import` and `extends` resolve against it, and templates can't load files outside it (symlinks are resolved first, so a link can't point outside either). The template itself must be inside the root. |
-| `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB data, opened read-only. Without `--db`, a missing `hublocal.sqlite` means HubDB functions return no rows and print a warning. A `--db` file that doesn't exist is an error. |
+| `--db FILE` | `hublocal.sqlite` | SQLite file with HubDB and CRM data, opened read-only. Without `--db`, a missing `hublocal.sqlite` means HubDB and CRM functions return nothing and print a warning. A `--db` file that doesn't exist is an error. |
 | `--context FILE` | none | JSON object whose keys become template variables. |
 | `--locale TAG` | `en-US` | The portal's language (`de-DE`, `fr`, `sr-Cyrl-ME`), for number and date formatting. HubSpot uses the portal's or page's language. |
 | `--currency CODE` | `USD` | The portal's currency, the default for `format_currency_value`. |
@@ -117,3 +117,25 @@ leaves the local copy as it was.
 `hs hubdb fetch` followed by `hublocal hubdb import` also works, but its files
 have no table or row ids, so templates that use ids, and FOREIGN_ID columns,
 won't find the rows. Prefer `pull` for themes that use ids.
+
+## `hublocal crm ...`
+
+CRM records for `crm_object`, `crm_objects` and `crm_associations` live in the
+same database as HubDB. See [CRM objects](crm.md).
+
+```
+hublocal crm pull [type ...] --account <hs-account> [--db FILE] [--out FILE]
+HUBSPOT_ACCESS_TOKEN=<token> hublocal crm pull [type ...] [--db FILE] [--out FILE]
+hublocal crm import <snapshot.json> [--db FILE] [--replace]
+hublocal crm list [--db FILE]
+hublocal crm query <type> [query] [--db FILE]
+```
+
+| Command | Description |
+|---|---|
+| `pull` | Reads every record of each type (default: `contact company deal ticket product`) with all its properties, the property definitions, and the associations between those types. It only reads from HubSpot. The token or personal access key needs the `crm.objects.*.read` and `crm.schemas.*.read` scopes. The pulled types replace what the database had for them. |
+| `pull --out FILE` | Writes a snapshot file instead of changing the database. |
+| `import` | Loads a snapshot file (the format is in [CRM objects](crm.md#loading-records)). `--replace` clears each type in the file first. |
+| `list` | Each type, with how many records and property definitions it has. |
+| `query` | Runs a CRM query (`"lifecyclestage=lead&order=-createdate"`) and prints the raw records as JSON, with warnings for filters HubSpot would ignore. |
+

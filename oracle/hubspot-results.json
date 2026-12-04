@@ -2324,5 +2324,101 @@
  {
   "name": "fn_bad_precision_undefined",
   "output": "[]"
+ },
+ {
+  "name": "crm_object_contact",
+  "output": "[{firstname=Maria, id=538462742226, email=emailmaria@hubspot.com}]"
+ },
+ {
+  "name": "crm_object_company",
+  "output": "[{domain=hubspot.com, name=HubSpot, id=341162154729}|HubSpot|hubspot.com|3|]"
+ },
+ {
+  "name": "crm_object_args",
+  "output": "[{domain=hubspot.com, name=HubSpot, id=341162154729}|{website=hubspot.com, domain=hubspot.com, name=HubSpot, createdate=8/20/26, id=341162154729}|{name=HubSpot, id=341162154729}]"
+ },
+ {
+  "name": "crm_object_defaults",
+  "output": "[{website=hubspot.com, domain=hubspot.com, name=HubSpot, createdate=8/20/26, id=341162154729}|{firstname=Brian, createdate=8/20/26, id=538464030430, email=bh@hubspot.com, lastname=Halligan (Sample Contact)}|{pipeline=hs-eco-trx-pipeline, dealname=Pillbox Input, amount=$0, closedate=9/8/26, dealstage=hs-eco-trx-sold, createdate=9/8/26, id=347122577097}]"
+ },
+ {
+  "name": "crm_object_many_props",
+  "output": "[{firstname=Brian, jobtitle=Executive Chairperson, lastmodifieddate=8/23/26, hs_object_id=538464030430, createdate=8/20/26, company=HubSpot, id=538464030430, lifecyclestage=Lead, email=bh@hubspot.com, lastname=Halligan (Sample Contact)}]"
+ },
+ {
+  "name": "crm_object_types",
+  "output": "[true|false|true|341162154729|true|4]"
+ },
+ {
+  "name": "crm_object_missing",
+  "output": "[{}|{}|F|{has_more=false, offset=0, total=0, results=[]}]"
+ },
+ {
+  "name": "crm_object_bad_type",
+  "output": "[||{name=HubSpot, id=341162154729}||]"
+ },
+ {
+  "name": "crm_object_unformatted",
+  "output": "[{createdate=1787257243662, id=538464030430, lifecyclestage=lead}|{createdate=1787257243126, id=538462742226, email=emailmaria@hubspot.com}|{amount=0, closedate=1788898393655, id=347122577097}]"
+ },
+ {
+  "name": "crm_object_dates",
+  "output": "[{hs_lastmodifieddate=8/23/26, createdate=8/20/26, id=341162154729}|8/20/26|true|]"
+ },
+ {
+  "name": "crm_objects_filter",
+  "output": "[{has_more=false, offset=2, total=2, results=[{firstname=Maria, id=538462742226, email=emailmaria@hubspot.com}, {firstname=Brian, id=538464030430, email=bh@hubspot.com}]}|{has_more=false, offset=1, total=1, results=[{domain=hubspot.com, name=HubSpot, id=341162154729}]}]"
+ },
+ {
+  "name": "crm_objects_contains",
+  "output": "[2|0|2|2|2]"
+ },
+ {
+  "name": "crm_objects_order",
+  "output": "[{has_more=false, offset=2, total=2, results=[{firstname=Brian, id=538464030430, email=bh@hubspot.com}, {firstname=Maria, id=538462742226, email=emailmaria@hubspot.com}]}|{has_more=false, offset=2, total=2, results=[{firstname=Brian, id=538464030430, email=bh@hubspot.com}]}|Maria,Brian,|Maria,Brian,]"
+ },
+ {
+  "name": "crm_objects_operators",
+  "output": "[1|{has_more=false, offset=1, total=1, results=[{firstname=Brian, id=538464030430, email=bh@hubspot.com}]}|{has_more=false, offset=1, total=1, results=[{firstname=Maria, id=538462742226, email=emailmaria@hubspot.com}]}|{has_more=false, offset=1, total=1, results=[{firstname=Brian, hs_object_id=538464030430, id=538464030430, email=bh@hubspot.com}]}|1]"
+ },
+ {
+  "name": "crm_objects_ignored_filters",
+  "output": "[{has_more=false, offset=2, total=2, results=[{firstname=Maria, id=538462742226, email=emailmaria@hubspot.com, lastname=Johnson (Sample Contact)}, {firstname=Brian, id=538464030430, email=bh@hubspot.com, lastname=Halligan (Sample Contact)}]}|2|2]"
+ },
+ {
+  "name": "crm_objects_case",
+  "output": "[1|2|0]"
+ },
+ {
+  "name": "crm_objects_null_ops",
+  "output": "[0|2|1]"
+ },
+ {
+  "name": "crm_objects_paging",
+  "output": "[{has_more=false, offset=2, total=2, results=[{firstname=Brian, id=538464030430, email=bh@hubspot.com}]}|{has_more=true, offset=1, total=2, results=[{firstname=Maria, id=538462742226, email=emailmaria@hubspot.com}]}|2]"
+ },
+ {
+  "name": "crm_associations",
+  "output": "[{has_more=false, offset=2, total=2, results=[{firstname=Maria, createdate=8/20/26, id=538462742226, email=emailmaria@hubspot.com, lastname=Johnson (Sample Contact)}, {firstname=Brian, createdate=8/20/26, id=538464030430, email=bh@hubspot.com, lastname=Halligan (Sample Contact)}]}|{has_more=true, offset=1, total=2, results=[{firstname=Maria, id=538462742226, lastname=Johnson (Sample Contact)}]}|{has_more=false, offset=1, total=1, results=[{name=HubSpot, id=341162154729}]}]"
+ },
+ {
+  "name": "crm_associations_query",
+  "output": "[{has_more=false, offset=1, total=1, results=[{firstname=Brian, id=538464030430}]}|{has_more=false, offset=2, total=2, results=[{firstname=Maria, id=538462742226}, {firstname=Brian, id=538464030430}]}]"
+ },
+ {
+  "name": "crm_associations_missing",
+  "output": "[|{has_more=false, offset=0, total=0, results=[]}]"
+ },
+ {
+  "name": "crm_property_definition",
+  "output": "[lifecyclestage|Lifecycle Stage|enumeration|radio|subscriber:Subscriber,lead:Lead,marketingqualifiedlead:Marketing Qualified Lead,salesqualifiedlead:Sales Qualified Lead,opportunity:Opportunity,customer:Customer,evangelist:Evangelist,other:Other,]"
+ },
+ {
+  "name": "crm_property_definitions",
+  "output": "[jobtitle,company,lifecyclestage,email,firstname,lastname,|domain=Company Domain Name;name=Company name;|2]"
+ },
+ {
+  "name": "crm_property_definition_missing",
+  "output": "[||true]"
  }
 ]

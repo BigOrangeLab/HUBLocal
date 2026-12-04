@@ -56,8 +56,8 @@ The known differences we accept are listed in `oracle/known-differences.json`.
 1. **Core engine.** Done.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
-   - Jinjava comparison suite: 147/153 match, and the rest are documented.
-   - HubSpot-portal comparison: 186/195 match, and the rest are documented.
+   - Jinjava comparison suite: 398/418 match, and the rest are documented.
+   - HubSpot-portal comparison: 592/608 match, and the rest are documented.
 2. **HubL globals and functions.** Next.
    - Functions: `today`, `unixtimestamp`, `local_dt`, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant`, `cta`, `blog_*`, `menu`, and so on.
    - The HubSpot-only filters missing from open-source Jinjava.
@@ -72,7 +72,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Import from `hs hubdb fetch` JSON, API JSON and CSV; `hubdb pull` from the live API.
    - Still to do: dynamic pages (`dynamic_page_hubdb_row`, `/prefix/{hs_path}` routing) and child tables.
 5. **Other providers.**
-   - CRM: `crm_object(s)`, `crm_associations`, stored as a generic SQLite object store.
+   - CRM: `crm_object(s)`, `crm_associations`, `crm_property_definition(s)`, stored as a generic SQLite object store, with `crm pull`/`crm import` (done, checked on a portal).
    - Blog posts, menus (YAML), forms (stub embed), per-route context (`request`, `contact`).
    - A recorder for each.
 6. **Email templates and polish.**

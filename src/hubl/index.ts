@@ -10,6 +10,7 @@ import { registerHubDb } from './hubdb.ts';
 import { registerModules } from './modules.ts';
 import { registerAssets } from './assets.ts';
 import { registerDnd } from './dnd.ts';
+import { registerCrm } from './crm.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -31,6 +32,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
     },
   });
   registerHubDb(env, opts.providers?.hubdb);
+  registerCrm(env, opts.providers?.crm);
   registerModules(env);
   registerAssets(env);
   registerDnd(env);

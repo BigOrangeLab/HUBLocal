@@ -1,6 +1,6 @@
 ---
 name: hublocal
-description: Render and check HubSpot HubL templates locally with HubLocal, with HubDB data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, or working out why a template renders differently on HubSpot than in Jinja2.
+description: Render and check HubSpot HubL templates locally with HubLocal, with HubDB and CRM data in SQLite. Use when previewing or testing HubSpot CMS templates without uploading them, linting HubL in CI, loading HubDB data from CSV, hs hubdb fetch or the API, using crm_object/crm_objects/crm_associations with local records, or working out why a template renders differently on HubSpot than in Jinja2.
 ---
 
 # **HubL**ocal
@@ -41,6 +41,24 @@ hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit
 - Warnings go to stderr with `template:line`. The output is what HubSpot would
   show. A warning means "HubSpot would do this too, but you probably didn't mean
   it". Read them; don't just look at the HTML.
+
+## CRM data
+
+`crm_object`, `crm_objects`, `crm_associations` and `crm_property_definition(s)`
+read records from the same database:
+
+```console
+hublocal crm pull --account <hs-account>               # contacts, companies, deals, tickets, products (read-only)
+hublocal crm pull contact company --account <hs-account>
+hublocal crm list
+hublocal crm query contact "lifecyclestage=lead&order=-createdate"
+```
+
+Types are singular (`"company"`, not `"companies"`). CRM queries aren't HubDB
+queries: there's no `__icontains` or `__startswith` (HubSpot silently ignores
+the filter); `__contains` matches whole words; sorting is `order=-prop`. Records
+print dates as `8/20/26` and enumerations as labels unless the last argument is
+`false`. A missing record is `{}`. See `docs/crm.md`.
 
 ## HubDB data
 
@@ -141,7 +159,7 @@ page.
 ## Not supported yet
 
 HubSpot's `@hubspot/...` modules, page-editor values (a
-`dnd_area` renders the template's layout), most HubL globals (`menu`, `blog_*`, `request`, `site_settings`), CRM and blog data, and a dev server.
+`dnd_area` renders the template's layout), most HubL globals (`menu`, `blog_*`, `request`, `site_settings`), blog data, and a dev server.
 Unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.
 

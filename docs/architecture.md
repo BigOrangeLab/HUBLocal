@@ -15,6 +15,9 @@
  │ Environment (filters, tests, globals, tags,      │   │  └ SqliteHubDb         │
  │   loader, cache)                                 │   │     hubdb-query (SQL)  │
  │ runtime (values), filters, tests, dates, loader  │   │     hubdb-import       │
+ │                                                  │   │ CrmProvider (types)    │
+ │                                                  │   │  └ SqliteCrm           │
+ │                                                  │   │     crm-query, -import │
  └──────────────────────────────────────────────────┘   └────────────────────────┘
 ```
 
@@ -83,7 +86,8 @@ HubSpot data call a **provider** defined in `src/providers/types.ts`:
 ```ts
 interface Providers {
   hubdb?: HubDbProvider;
-  // planned: crm, blog, menus, forms, ...
+  crm?: CrmProvider;
+  // planned: blog, menus, forms, ...
 }
 ```
 
@@ -94,7 +98,8 @@ swap:
 |---|---|
 | `SqliteHubDb` | Local development. Persistent, fast and inspectable. |
 | An in-memory `SqliteHubDb(':memory:')` or a custom object | Unit tests. |
-| `pullTable` / import helpers | Copy real data from HubSpot into SQLite. |
+| `SqliteCrm` | CRM records, associations and property definitions, in the same file. |
+| `pullTable`, `fetchCrm` / import helpers | Copy real data from HubSpot into SQLite. |
 
 Providers are **synchronous** (node:sqlite is synchronous), so rendering stays
 synchronous and simple. Network access (`pullTable`) happens only in the CLI or
@@ -114,10 +119,17 @@ Structured column types (SELECT, MULTISELECT, IMAGE, LOCATION, FOREIGN_ID) are
 stored as JSON and queried with SQLite's `json_extract` and `json_each`.
 `geo_distance` is a SQLite function registered at startup.
 
+### CRM queries
+
+CRM records are stored as JSON, one row per record. `crm-query.ts` parses a
+query and applies it in memory, since local CRM data is small and HubSpot's CRM
+search rules (word matching, ignored filters) are easier to follow in code than
+in SQL. SQL is used only to store and load records, with bound parameters.
+
 ## Planned pieces
 
 - `src/server`: a dev server that maps URLs to templates, serves theme assets,
   reloads on changes, routes HubDB dynamic pages and shows an error overlay.
-- More providers: CRM objects, blog posts, menus, forms and request context.
+- More providers: blog posts, menus, forms and request context.
 
 See [PLAN.md](../PLAN.md).

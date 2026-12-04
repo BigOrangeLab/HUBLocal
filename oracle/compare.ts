@@ -10,7 +10,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Environment, createHublEnvironment, MemoryLoader, SqliteHubDb, importJson } from '../src/index.ts';
+import { Environment, createHublEnvironment, MemoryLoader, SqliteHubDb, SqliteCrm, importJson, importCrmJson } from '../src/index.ts';
 
 type Case = { name: string; template: string; context: Record<string, unknown> };
 type Expected = { name: string; output: string | null; errors?: string[]; blankPage?: boolean; error?: string };
@@ -51,7 +51,10 @@ if (against === 'hubspot') {
   const tables = readdirSync(hubdbDir).filter((f) => f.endsWith('.json')).map((f) => read(join(hubdbDir, f)));
   tables.sort((a, b) => (a.columns.some((c: { type: string }) => c.type === 'FOREIGN_ID') ? 1 : 0) - (b.columns.some((c: { type: string }) => c.type === 'FOREIGN_ID') ? 1 : 0));
   importJson(hubdb, tables);
-  env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb }, ...config });
+  // CRM records the crm_* cases read (HubSpot's sample records), as `hublocal crm pull --out` writes them.
+  const crm = new SqliteCrm(':memory:');
+  importCrmJson(crm, read(join(hs, 'crm.json')));
+  env = createHublEnvironment({ loader: new MemoryLoader(files), providers: { hubdb, crm }, ...config });
   for (const c of cases) c.template = c.template.replaceAll('{{FOLDER}}', folder);
   templateName = (c) => `${folder}/${c.name}.html`;
 }

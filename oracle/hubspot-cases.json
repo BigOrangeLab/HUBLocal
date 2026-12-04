@@ -982,5 +982,125 @@
   "name": "dnd_module_comma",
   "template": "{% dnd_area \"a\" %}{% dnd_section %}{% dnd_module path=\"./_fx/hl_tiny\", t=\"c\" %}{% end_dnd_module %}{% end_dnd_section %}{% end_dnd_area %}",
   "context": {}
+ },
+ {
+  "name": "crm_object_contact",
+  "template": "[{{ crm_object(\"contact\", 538462742226, \"firstname,email\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_company",
+  "template": "[{% set c = crm_object(\"company\", 341162154729, \"name,domain\") %}{{ c }}|{{ c.name }}|{{ c[\"domain\"] }}|{{ c.items()|list|length }}|{{ c.website }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_args",
+  "template": "[{{ crm_object(\"company\", \"341162154729\", \"name, domain\") }}|{{ crm_object(\"company\", 341162154729, \"\") }}|{{ crm_object(\"company\", 341162154729, \"name,nosuchprop\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_defaults",
+  "template": "[{{ crm_object(\"company\", 341162154729) }}|{{ crm_object(\"contact\", \"email=bh@hubspot.com\") }}|{{ crm_object(\"deal\", 347122577097) }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_many_props",
+  "template": "[{{ crm_object(\"contact\", 538464030430, \"firstname,lastname,email,company,jobtitle,lifecyclestage,createdate,lastmodifieddate,hs_object_id\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_types",
+  "template": "[{% set c = crm_object(\"company\", 341162154729, \"name,createdate,hs_object_id\") %}{{ c.id is number }}|{{ c.id is string }}|{{ c.createdate is string }}|{{ c.hs_object_id }}|{{ c.hs_object_id is string }}|{{ c|length }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_missing",
+  "template": "[{{ crm_object(\"company\", 1, \"name\") }}|{{ crm_object(\"company\", \"domain=nope.invalid\", \"name\") }}|{% if crm_object(\"company\", 1) %}T{% else %}F{% endif %}|{{ crm_objects(\"company\", \"domain=nope.invalid\", \"name\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_bad_type",
+  "template": "[{{ crm_object(\"widget\", 1, \"name\") }}|{{ crm_object(\"companies\", 341162154729, \"name\") }}|{{ crm_object(\"COMPANY\", 341162154729, \"name\") }}|{{ crm_object(\"0-2\", 341162154729, \"name\") }}|{{ crm_objects(\"widget\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_unformatted",
+  "template": "[{{ crm_object(\"contact\", 538464030430, \"createdate,lifecyclestage\", false) }}|{{ crm_objects(\"contact\", \"email__contains=hubspot.com\", \"createdate\", false).results[0] }}|{{ crm_object(\"deal\", 347122577097, \"amount,closedate\", false) }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_object_dates",
+  "template": "[{% set c = crm_object(\"company\", 341162154729, \"createdate,hs_lastmodifieddate,numberofemployees,city\") %}{{ c }}|{{ c.createdate }}|{{ c.city is none }}|{{ c.numberofemployees }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_filter",
+  "template": "[{{ crm_objects(\"contact\", \"email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"company\", \"domain=hubspot.com\", \"name,domain\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_contains",
+  "template": "[{{ crm_objects(\"contact\", \"email__contains=hubspot&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"email__contains=spot.com&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"lastname__contains=Sample&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"lastname__contains=sample contact&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"lastname__contains=contact sample&email__contains=hubspot.com\", \"firstname\").total }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_order",
+  "template": "[{{ crm_objects(\"contact\", \"order=firstname&email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"contact\", \"order=-firstname&limit=1&offset=1&email__contains=hubspot.com\", \"firstname\") }}|{% for x in crm_objects(\"contact\", \"order=lifecyclestage&order=-firstname&email__contains=hubspot.com\", \"firstname\").results %}{{ x.firstname }},{% endfor %}|{% for x in crm_objects(\"contact\", \"order=createdate&email__contains=hubspot.com\", \"firstname\").results %}{{ x.firstname }},{% endfor %}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_operators",
+  "template": "[{{ crm_objects(\"company\", \"name__in=HubSpot,Nothing\", \"name\").total }}|{{ crm_objects(\"contact\", \"firstname__neq=Maria&email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"contact\", \"email__nin=bh@hubspot.com,x@y.z&email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"contact\", \"hs_object_id__gt=538462742226&email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"contact\", \"hs_object_id__lte=538462742226&email__contains=hubspot.com\", \"firstname\").total }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_ignored_filters",
+  "template": "[{{ crm_objects(\"contact\", \"lastname__icontains=zzz&email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"contact\", \"firstname__startswith=zzz&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"nosuchprop=1&email__contains=hubspot.com\", \"firstname\").total }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_case",
+  "template": "[{{ crm_objects(\"contact\", \"firstname=maria&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"lifecyclestage=lead&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"lifecyclestage=Lead&email__contains=hubspot.com\", \"firstname\").total }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_null_ops",
+  "template": "[{{ crm_objects(\"contact\", \"jobtitle__is_null=&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"contact\", \"jobtitle__not_null=&email__contains=hubspot.com\", \"firstname\").total }}|{{ crm_objects(\"company\", \"domain=hubspot.com&city__is_null=\", \"name\").total }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_objects_paging",
+  "template": "[{{ crm_objects(\"contact\", \"offset=1&email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"contact\", \"limit=1&email__contains=hubspot.com\", \"firstname\") }}|{{ crm_objects(\"contact\", \"limit=0&email__contains=hubspot.com\", \"firstname\").results|length }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_associations",
+  "template": "[{{ crm_associations(341162154729, \"HUBSPOT_DEFINED\", 280) }}|{{ crm_associations(341162154729, \"HUBSPOT_DEFINED\", 280, \"limit=1\", \"firstname,lastname\") }}|{{ crm_associations(538462742226, \"HUBSPOT_DEFINED\", 1, \"\", \"name\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_associations_query",
+  "template": "[{{ crm_associations(341162154729, \"HUBSPOT_DEFINED\", 280, \"firstname=Brian\", \"firstname\") }}|{{ crm_associations(341162154729, \"HUBSPOT_DEFINED\", 280, \"order=-firstname\", \"firstname\") }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_associations_missing",
+  "template": "[{{ crm_associations(341162154729, \"HUBSPOT_DEFINED\", 999999) }}|{{ crm_associations(1, \"HUBSPOT_DEFINED\", 280) }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_property_definition",
+  "template": "[{% set d = crm_property_definition(\"contact\", \"lifecyclestage\") %}{{ d.name }}|{{ d.label }}|{{ d.type }}|{{ d.fieldType }}|{% for o in d.options %}{{ o.value }}:{{ o.label }},{% endfor %}]",
+  "context": {}
+ },
+ {
+  "name": "crm_property_definitions",
+  "template": "[{% for d in crm_property_definitions(\"contact\", \"lastname,firstname,email,company,jobtitle,lifecyclestage\") %}{{ d.name }},{% endfor %}|{% for d in crm_property_definitions(\"company\", \"name,domain\") %}{{ d.name }}={{ d.label }};{% endfor %}|{{ crm_property_definitions(\"company\", \"name,domain\")|length }}]",
+  "context": {}
+ },
+ {
+  "name": "crm_property_definition_missing",
+  "template": "[{{ crm_property_definition(\"company\", \"nosuch\") }}|{{ crm_property_definition(\"widget\", \"name\") }}|{{ crm_property_definitions(\"company\")|length > 50 }}]",
+  "context": {}
  }
 ]

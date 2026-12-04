@@ -51,7 +51,7 @@ describe('require_css and require_js', () => {
     }
   });
   test('an include that a filter cut up is dropped, with a warning', () => {
-    for (const f of ['[0:2]', '[0:3]', '[0:2]|escapejs', '[1:]|urlencode', '|escapejs)[0:5]', '|escapejs)[8:]', '|urlencode)[0:6]', '|urlencode)[0:14]']) {
+    for (const f of ['[0:2]', '[0:3]', '[0:2]|escapejs', '[1:]|urlencode', '|escapejs)[1:]', '|escapejs)[8:]', '|escapejs)[11:]', '|escapejs)[0:13]', '|urlencode)[0:20]', '|urlencode)[17:]']) {
       const expr = f.includes(')') ? `(standard_footer_includes${f}` : `standard_footer_includes${f}`;
       const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ ${expr} }}]`, 'theme/templates/page.html').renderWithDetails({});
       assert.equal(res.output, '[]', f);
@@ -60,11 +60,15 @@ describe('require_css and require_js', () => {
   });
   test('escape text that looks like a marker in the page itself is left alone', () => {
     const B = String.fromCharCode(92);
-    for (const t of [`<script>var re=/[${B}uFDD0-${B}uFDEF]/;</script>`, `<script>var s="${B}uFDD0${B}uFDD2${B}uFDD3";</script>`, '<a href="?q=%EF%B7%90">x</a>']) {
+    for (const t of [`<script>var re=/[${B}uFDD0-${B}uFDEF]/;</script>`, `<script>var s="${B}uFDD0${B}uFDD2${B}uFDD3";</script>`, '<a href="?q=%EF%B7%90">x</a>',
+      `<script>var s="${B}ufdd0${B}n";</script>`, `<p>C:${B}Users${B}ufo${B}x</p>`, `<p>C:${B}ufd${B}x</p>`, `${B}ufde-x`, '<a href="?q=%ef&r=1">', '?q=%EF%B7%90%']) {
       const res = env.fromString(t, 'theme/templates/page.html').renderWithDetails({});
       assert.equal(res.output, t);
       assert.equal(res.warnings.length, 0, t);
     }
+  });
+  test('a cut after escaping that leaves only part of the opening character can\'t be told from real text, and is left', () => {
+    assert.equal(out('{{ require_js("https://e.com/a.js") }}[{{ (standard_footer_includes|urlencode)[0:6] }}]'), '[%EF%B7]');
   });
   test('filters applied twice still get the assets', () => {
     for (const f of ['|escapejs|urlencode', '|urlencode|urlencode', '|escapejs|upper']) {

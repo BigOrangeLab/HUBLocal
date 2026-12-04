@@ -41,13 +41,19 @@ const ESC = (hexes: string) => String.raw`(?:\\u${hexes}|%5cu${hexes}|%ef%b7%XX|
 const DELIM = ESC('fdd[03]').replaceAll('XX', '9[03]');
 const MID = ESC('fde[0-3]').replaceAll('XX', 'a[0-3]');
 /**
- * What a filter that cut a marker up leaves of it: any raw noncharacter; an
+ * What a filter that cut a marker up leaves of it: any raw noncharacter, or an
  * escaped run with one of the middle characters (U+FDE0 to U+FDE3, which real
- * text never has, so the regex /[﷐-﷯]/ in a page is left alone),
- * with the hex digits a cut left in front of it; or a delimiter cut short after
- * escaping (\uFDD, %EF%B7), which isn't valid JS or UTF-8 anywhere else.
+ * text never has), together with the partial escapes a cut left at either end
+ * of it. Escaped text without a middle character, such as the regex
+ * /[﷐-﷯]/, is real text and left alone; so is a cut that left only
+ * part of the opening character.
  */
-const LEFTOVER = new RegExp(String.raw`[﷐-﷯]|[0-9a-f]{0,4}${DELIM}?${MID}+${DELIM}?|${DELIM}(?:\\(?:u(?:f(?:de?)?)?)?|%(?:e(?:f(?:%(?:b(?:7(?:%a?)?)?)?)?)?)?)(?![0-9a-f%u])|\\uf(?:d(?:[d-e])?)?(?![0-9a-f])|%ef(?:%b7(?:%[9a])?)?(?![0-9a-f%])`, 'gi');
+const HEAD_CUT = String.raw`(?:\\?u?f?d?e?[0-3]|%?b?7?%?a?[0-3])`;
+const HEAD_CUT_E = String.raw`(?:\\?u?f?d?e[0-3]|%?b?7?%?a[0-3])`;
+const TAIL_CUT = String.raw`(?:\\(?:u(?:f(?:d(?:[de])?)?)?)?|%(?:5(?:c(?:u(?:f(?:d(?:[de])?)?)?)?)?|e(?:f(?:%(?:b(?:7(?:%[9a]?)?)?)?)?)?)?)?`;
+// What's left of an opening character cut from the front, kept only when a middle character follows.
+const OPEN_CUT = String.raw`(?:\\?u?f?d?d?0?|%?e?f?%?b?7?%?9?0?|%?5?c?u?f?d?d?0?)`;
+const LEFTOVER = new RegExp(String.raw`[﷐-﷯]|(?:${DELIM}|${OPEN_CUT})?(?:${MID}|${HEAD_CUT}(?=${MID})|${HEAD_CUT_E}(?=${DELIM}))${MID}*${DELIM}?${TAIL_CUT}|${DELIM}(?:\\ufde|%5cufde|%ef%b7%a)(?![0-9a-f])`, 'gi');
 
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;

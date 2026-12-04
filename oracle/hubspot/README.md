@@ -14,6 +14,7 @@ renders the same cases on a real portal and records what it produced.
 | `fixtures/` | Partials the include cases use, and test modules (`*.module/`) for the module cases, uploaded to `<folder>/cases/_fx/`. |
 | `hubdb/` | Snapshots (HubDB v3 API JSON) of the tables the HubDB cases read; `compare.ts` loads them into SQLite. |
 | `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. |
+| `crm-snapshot.ts` | Refreshes `crm.json` from the portal, trimmed. |
 | `crm.json` | CRM snapshot (the `crm import` format) for the `crm_*` cases: only HubSpot's sample records (the HubSpot company and its two sample contacts) and one deal, with property definitions trimmed to name, label and type except for those the cases read. Every definition is kept, because their number decides the HashMap order of `crm_property_definitions`. |
 | `known-differences.json` | Accepted differences, each with its reason. |
 
@@ -30,7 +31,7 @@ CI runs this on every push.
 You need the HubSpot CLI (`hs`) authenticated for a **test portal**. The script
 uploads one page template per case to the folder named in `portal.json`.
 
-1. Set `locale` and `currency` in `portal.json` to the portal's own settings.
+1. Set `locale`, `currency` and `timeZone` in `portal.json` to the portal's own settings.
    HubSpot formats numbers and dates in the portal's language.
 2. Once per portal, create the HubDB tables, tags first:
 
@@ -44,8 +45,11 @@ uploads one page template per case to the folder named in `portal.json`.
    Remove account details (`portalId`, user ids) before committing them.
 3. The `crm_*` cases read HubSpot's sample CRM records (a new portal has them:
    the HubSpot company and two "(Sample Contact)" contacts), by id. On another
-   portal, change the ids in those cases, and refresh `crm.json` with
-   `hublocal crm pull contact company deal --out` (then trim it the same way).
+   portal, change the ids in those cases and in `crm-snapshot.ts`, and refresh
+   `crm.json` with `node oracle/hubspot/crm-snapshot.ts -a <account>`, which
+   keeps only those records and the properties the cases read. Don't commit a
+   full `crm pull --out` file: it has every property of every record.
+   Set `timeZone` in `portal.json` to the portal's time zone; CRM dates use it.
 4. Render:
 
    ```console

@@ -2420,5 +2420,37 @@
  {
   "name": "crm_property_definition_missing",
   "output": "[||true]"
+ },
+ {
+  "name": "crm_object_key_collision",
+  "output": "[{firstname=Maria, website=http://www.HubSpot.com, id=538462742226}|{firstname=Maria, website=http://www.HubSpot.com, id=538462742226}|{has_more=false, offset=1, total=1, results=[{firstname=Maria, website=http://www.HubSpot.com, id=538462742226, email=emailmaria@hubspot.com, lastname=Johnson (Sample Contact)}]}|{has_more=false, offset=1, total=1, results=[{firstname=Maria, website=http://www.HubSpot.com, id=538462742226, email=emailmaria@hubspot.com}]}]"
+ },
+ {
+  "name": "crm_object_timezone",
+  "output": "[8/20/26]"
+ },
+ {
+  "name": "crm_object_empty_id",
+  "output": "[||{name=HubSpot, id=341162154729}|{name=HubSpot, id=341162154729}|{name=HubSpot, id=341162154729}]"
+ },
+ {
+  "name": "crm_objects_decoding",
+  "output": "[0|1]"
+ },
+ {
+  "name": "crm_objects_null_negation",
+  "output": "[1|1|Brian,Maria,]"
+ },
+ {
+  "name": "crm_objects_dates",
+  "output": "[{has_more=false, offset=0, total=0, results=[]}|1|0]"
+ },
+ {
+  "name": "crm_objects_in_case",
+  "output": "[2|Maria]"
+ },
+ {
+  "name": "crm_associations_category",
+  "output": "[|]"
  }
 ]

@@ -138,13 +138,13 @@ describe('CLI and HubDB files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'hublocal-'));
     const q = run(['hubdb', 'query', 't'], dir);
     assert.equal(q.status, 1);
-    assert.match(q.stderr, /no HubDB database/);
+    assert.match(q.stderr, /no database at/);
     assert.equal(existsSync(join(dir, 'hublocal.sqlite')), false);
     // The template exists, so render really gets as far as opening the database.
     spawnSync('sh', ['-c', `printf 'x' > ${JSON.stringify(join(dir, 'p.html'))}`]);
     const r = run(['render', 'p.html', '--db', 'other.txt'], dir);
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /no HubDB database at other\.txt/);
+    assert.match(r.stderr, /no database at other\.txt/);
     assert.equal(existsSync(join(dir, 'other.txt')), false);
   });
   test('hubdb pull and import check --id and --name before doing anything', () => {

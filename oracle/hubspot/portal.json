@@ -1,5 +1,6 @@
 {
  "locale": "sr-Cyrl-ME",
  "currency": "USD",
- "folder": "hublocal-conformance"
+ "folder": "hublocal-conformance",
+ "timeZone": "America/New_York"
 }

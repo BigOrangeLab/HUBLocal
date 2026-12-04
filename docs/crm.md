@@ -31,7 +31,10 @@ hublocal crm query contact "lifecyclestage=lead&order=lastname"
 `crm pull` only reads from HubSpot. It copies every record of each type with all
 their properties, the property definitions, and the associations between the
 types it copies. A token needs the `crm.objects.*.read` and `crm.schemas.*.read`
-scopes for those types. A pull replaces what the database held for those types.
+scopes for those types. A pull replaces what the database held for those
+types, and the associations between them; associations with types you didn't
+pull are kept. Associations take one request per record and type pair, so a
+large portal takes a while.
 
 A snapshot file looks like this. `results` works in place of `records`, so you
 can paste in a CRM v3 list response:
@@ -51,7 +54,8 @@ can paste in a CRM v3 list response:
 ```
 
 `hublocal render` reads CRM data from the database given by `--db` (by default
-`./hublocal.sqlite`), the same as HubDB.
+`./hublocal.sqlite`), the same as HubDB. Pass `--timezone` with the portal's
+time zone (`America/New_York`): HubSpot shows CRM dates in it.
 
 ## Functions
 
@@ -66,8 +70,9 @@ can paste in a CRM v3 list response:
 - **Types** are singular names, in any case: `contact`, `company`, `deal`,
   `ticket`, `product`, or a custom object's name. HubSpot returns nothing for
   `"companies"` or for type ids such as `"0-2"`; **HubL**ocal warns.
-- **`id_or_query`** is a record id (a number, or digits in a string) or a query.
-  With a query, `crm_object` gives the first match.
+- **`id_or_query`** is a record id (a whole number, `341162154729.0` too, or
+  digits in a string) or a query. With a query, `crm_object` gives the first
+  match. With an empty one, HubSpot returns nothing.
 - **`properties`** is a comma-separated list. Without it, a record shows the
   type's defaults:
   - contacts: `firstname`, `lastname`, `email`, `createdate`;
@@ -77,7 +82,8 @@ can paste in a CRM v3 list response:
   For other types, **HubL**ocal shows every property it has, because the portal
   had no records of them to check.
 - **`category`** is `"HUBSPOT_DEFINED"` for HubSpot's association types, or
-  `"USER_DEFINED"` for labels you made. **`type_id`** is the association type's
+  `"USER_DEFINED"` for labels you made. It must match exactly, case included,
+  or HubSpot returns nothing. **`type_id`** is the association type's
   number, such as 280 for a company's contacts. `GET /crm/v4/associations/{from}/{to}/labels`
   lists them.
 - With an unknown `type_id`, HubSpot returns nothing. **HubL**ocal knows the
@@ -92,11 +98,15 @@ can paste in a CRM v3 list response:
 ```
 
 - Its keys are the properties asked for, plus those a query filters on, plus
-  `id`. They print in Java `HashMap` order, as on HubSpot.
+  `id`. They print in Java `HashMap` order, as on HubSpot. Keys that share a
+  bucket came out alphabetically (`firstname` before `website`, whichever was
+  asked for first); that's the one such pair checked.
 - Properties with no value are left out, so `c.city is none` is true.
 - `id` is a number. Every property, `hs_object_id` included, is a string.
 - With `formatting` on (the default):
-  - dates print as a short US date (`8/20/26`), in UTC;
+  - dates print as a short US date (`8/20/26`), in the portal's time zone
+    (`--timezone`, UTC by default): `2026-08-21T03:46Z` was `8/20/26` on a
+    New York portal;
   - enumeration values print as their labels (`Lead`, not `lead`);
   - amounts print with the currency symbol (`$0`).
 
@@ -110,8 +120,8 @@ can paste in a CRM v3 list response:
 
 `crm_property_definition` gives the definition as `crm pull` stored it, which
 is the shape the CRM v3 properties API returns. HubSpot's own has more keys
-(and the portal id), but `name`, `label`, `type`, `fieldType`, `options` and
-`description` are the same. `crm_property_definitions` lists them in HashMap order,
+(and the portal id), but `name`, `label`, `type`, `fieldType` and `options`
+are the same. `crm_property_definitions` lists them in HashMap order,
 as HubSpot does.
 
 ## Queries
@@ -123,9 +133,9 @@ prop=value&prop__op=value&order=prop&order=-prop&limit=10&offset=20
 | Operator | Matches |
 |---|---|
 | `prop=v`, `prop__eq=v` | equal, ignoring case. Enumerations compare their internal value exactly: `lifecyclestage=lead` matches, `lifecyclestage=Lead` doesn't |
-| `__neq` | not equal |
-| `__lt`, `__lte`, `__gt`, `__gte` | numbers as numbers; dates as dates (a date or milliseconds) |
-| `__in`, `__nin` | one of / none of a comma-separated list |
+| `__neq` | not equal; records with no value match |
+| `__lt`, `__lte`, `__gt`, `__gte` | numbers as numbers. Dates only as milliseconds since 1970 (`createdate__lt=1787257243500`): any other value on a date property, such as `2026-08-20`, matches nothing |
+| `__in`, `__nin` | one of / none of a comma-separated list, ignoring case; `__nin` matches records with no value |
 | `__contains` | every word of the value is a word of the property, in any order and ignoring case: `hubspot` and `hubspot.com` match `bh@hubspot.com`, `spot.com` doesn't |
 | `__is_null`, `__not_null` | no value / a value |
 
@@ -136,10 +146,13 @@ These are different from HubDB's queries:
   property that doesn't exist is ignored too. **HubL**ocal warns about both.
 - A property a filter names is added to each result, even when the filter is
   ignored.
-- Sorting is `order=prop` (repeatable, `-` for descending). Without it, records
-  come in id order.
-- `limit` defaults to 10, and `limit=0` means the default. **HubL**ocal returns
-  at most 100 records at a time; the portal had too few records to check
-  either number.
+- Sorting is `order=prop` or `orderBy=prop` (repeatable, `-` for descending).
+  Without it, records come in id order. **HubL**ocal puts records with no value
+  last, which wasn't checked.
+- Values are percent-decoded (`%20`), but `+` stays a plus sign, unlike in a
+  URL: `lastname=Johnson+(Sample+Contact)` matched nothing on HubSpot.
+- **HubL**ocal gives 10 records by default, treats `limit=0` as the default,
+  and returns at most 100 at a time. The portal had too few records to check
+  any of these; `limit=0` may also mean "no limit".
 - In the result, `offset` is where the next page starts, and `has_more` says
   whether there is one.

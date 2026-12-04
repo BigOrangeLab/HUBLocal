@@ -600,8 +600,8 @@ export function escapeHtml(s: string): string {
 }
 
 /**
- * Java's HashSet<String> order (default capacity 16), which HubSpot's class
- * lists and CRM records come out in. Items that land in the same bucket keep insertion order.
+ * Java's HashSet<String> order (default capacity 16), which Java code that
+ * keeps strings in a HashSet or HashMap lists them in. Items that land in the same bucket keep insertion order.
  * `size` is how many entries the set held, when `items` is only part of it
  * (the capacity, and so the order, depends on it).
  */

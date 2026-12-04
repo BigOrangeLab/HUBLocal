@@ -34,7 +34,7 @@ let templateName = (c: Case) => c.name;
 if (against === 'hubspot') {
   const hs = join(dir, 'hubspot');
   // The portal's settings, and the folder the cases were uploaded to (see oracle/hubspot/run.ts).
-  const { folder: portalFolder, ...config } = read(join(hs, 'portal.json')) as { locale: string; currency: string; folder: string };
+  const { folder: portalFolder, ...config } = read(join(hs, 'portal.json')) as { locale: string; currency: string; timeZone: string; folder: string };
   const folder = `${portalFolder}/cases`;
   cases = cases.concat(read(join(dir, 'hubspot-cases.json')));
   resultsPath = join(dir, 'hubspot-results.json');

@@ -13,13 +13,13 @@
 //   query filters on, plus "id" (a number), in Java HashMap order. Unset
 //   properties are left out.
 // - With formatting on (the default), dates print as a
-//   US short date ("8/20/26"), enumeration values as their labels ("Lead"), and
+//   US short date in the portal's time zone ("8/20/26"), enumeration values as their labels ("Lead"), and
 //   currency amounts with the currency symbol ("$0"). Without it, dates are
 //   milliseconds since 1970 and enumerations their internal values.
 
 import type { Environment, RenderContext } from '../core/environment.ts';
 import type { CrmPropertyDefinition, CrmProvider, CrmRecord } from '../providers/types.ts';
-import { hashSetOrder, isTruthy, splitKwargs, toStr } from '../core/runtime.ts';
+import { hashSetOrder, isNum, isTruthy, splitKwargs, toStr } from '../core/runtime.ts';
 import { formatStyled } from '../core/dates.ts';
 import { applyCrmQuery, parseCrmQuery, type CrmPage, type CrmQuery } from '../providers/crm-query.ts';
 import { compareIds, crmType } from '../providers/crm-sqlite.ts';
@@ -36,7 +36,7 @@ const DEFAULT_PROPERTIES: Record<string, string[]> = {
 
 const PLURALS: Record<string, string> = { contacts: 'contact', companies: 'company', deals: 'deal', tickets: 'ticket', products: 'product' };
 
-interface Ctx { p: CrmProvider; ctx: RenderContext; fn: string }
+interface Ctx { p: CrmProvider; ctx: RenderContext; fn: string; tz: string }
 
 function knownType(c: Ctx, raw: unknown): string | null {
   const t = crmType(toStr(raw));
@@ -66,12 +66,12 @@ function toMs(v: string): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
-function formatValue(ctx: RenderContext, v: string, def: CrmPropertyDefinition | undefined, formatting: boolean): string {
+function formatValue(c: Ctx, v: string, def: CrmPropertyDefinition | undefined, formatting: boolean): string {
   if (!def) return v;
   if (def.type === 'date' || def.type === 'datetime') {
     const ms = toMs(v);
     if (ms === null) return v;
-    return formatting ? formatStyled(new Date(ms), 'date', 'short', 'UTC', CRM_LOCALE) : String(ms);
+    return formatting ? formatStyled(new Date(ms), 'date', 'short', c.tz, CRM_LOCALE) : String(ms);
   }
   if (!formatting) return v;
   if (def.type === 'enumeration' && def.options?.length) {
@@ -81,7 +81,7 @@ function formatValue(ctx: RenderContext, v: string, def: CrmPropertyDefinition |
     const n = Number(v);
     if (Number.isNaN(n)) return v;
     try {
-      return new Intl.NumberFormat(CRM_LOCALE, { style: 'currency', currency: ctx.env.options.currency || 'USD', minimumFractionDigits: 0 }).format(n).replace(/ /g, ' ');
+      return new Intl.NumberFormat(CRM_LOCALE, { style: 'currency', currency: c.ctx.env.options.currency || 'USD', minimumFractionDigits: 0 }).format(n).replace(/ /g, ' ');
     } catch { return v; }
   }
   return v;
@@ -92,11 +92,13 @@ function recordView(c: Ctx, r: CrmRecord, props: string[], defs: Map<string, Crm
   for (const p of props) {
     const v = r.properties[p];
     if (v === undefined || v === null || v === '') continue;
-    values.set(p, formatValue(c.ctx, v, defs.get(p), formatting));
+    values.set(p, formatValue(c, v, defs.get(p), formatting));
   }
   values.set('id', /^\d+$/.test(r.id) && Number.isSafeInteger(Number(r.id)) ? Number(r.id) : r.id);
   const out: Record<string, unknown> = {};
-  for (const k of hashSetOrder([...values.keys()])) out[k] = values.get(k);
+  // Keys that share a HashMap bucket came out alphabetically on HubSpot
+  // (firstname before website, whichever was asked for first).
+  for (const k of hashSetOrder([...values.keys()].sort())) out[k] = values.get(k);
   return out;
 }
 
@@ -108,7 +110,8 @@ function propsFor(type: string, raw: unknown, q: CrmQuery | null, records: () =>
 
 function query(c: Ctx, type: string, raw: unknown, defs: Map<string, CrmPropertyDefinition>, records: () => CrmRecord[]): CrmQuery {
   const known = (p: string) => p === 'id' || p === 'hs_object_id' || defs.has(p) || records().some((r) => p in r.properties);
-  const q = parseCrmQuery(raw === undefined || raw === null ? '' : toStr(raw), known);
+  const isDate = (p: string) => ['date', 'datetime'].includes(defs.get(p)?.type ?? '');
+  const q = parseCrmQuery(raw === undefined || raw === null ? '' : toStr(raw), known, isDate);
   for (const w of q.warnings) c.ctx.warn(`${c.fn}: ${w}`);
   return q;
 }
@@ -124,10 +127,16 @@ function pageView(c: Ctx, page: CrmPage, props: string[], defs: Map<string, CrmP
 
 const formattingArg = (v: unknown) => v === undefined || isTruthy(v);
 
-export function registerCrm(env: Environment, provider: CrmProvider | undefined): void {
+export interface CrmOptions {
+  /** The portal's time zone, which formatted dates are shown in. Default "UTC". */
+  timeZone?: string;
+}
+
+export function registerCrm(env: Environment, provider: CrmProvider | undefined, opts: CrmOptions = {}): void {
+  const tz = opts.timeZone ?? 'UTC';
   const guard = <T>(ctx: RenderContext, fn: string, fallback: T, run: (c: Ctx) => T): T => {
     if (!provider) { ctx.warn(`${fn}: no CRM data source configured; load records with "hublocal crm import" or "hublocal crm pull"`); return fallback; }
-    return run({ p: provider, ctx, fn });
+    return run({ p: provider, ctx, fn, tz });
   };
 
   env.addGlobal('crm_object', function (this: RenderContext, ...raw: unknown[]) {
@@ -138,7 +147,13 @@ export function registerCrm(env: Environment, provider: CrmProvider | undefined)
       const defs = definitions(c, type);
       let cache: CrmRecord[] | null = null;
       const records = () => (cache ??= c.p.listRecords(type));
-      const key = toStr(args[1] ?? '').trim();
+      const arg = args[1];
+      // A whole number is an id, even as a float (341162154729.0 works on HubSpot).
+      const key = (typeof arg === 'number' || isNum(arg)) && Number.isInteger(Number(arg)) ? String(BigInt(Math.round(Number(arg)))) : toStr(arg ?? '').trim();
+      if (!key) {
+        c.ctx.warn('crm_object needs an id or a query; HubSpot returns nothing without one');
+        return null;
+      }
       let q: CrmQuery | null = null;
       let rec: CrmRecord | null;
       if (/^\d+$/.test(key)) rec = c.p.getRecord(type, key);
@@ -175,16 +190,17 @@ export function registerCrm(env: Environment, provider: CrmProvider | undefined)
       if (!['HUBSPOT_DEFINED', 'USER_DEFINED', 'INTEGRATOR_DEFINED'].includes(category)) {
         c.ctx.warn(`crm_associations: the category is "HUBSPOT_DEFINED" for HubSpot's own association types, or "USER_DEFINED" for labels you made; got "${category}"`);
       }
-      if (!Number.isInteger(typeId) || !c.p.hasAssociationType(typeId)) {
-        c.ctx.warn(`crm_associations: no association type ${toStr(args[2] ?? '')} in the CRM data, so HubSpot returns nothing. Type ids are numbers, such as 280 for a company's contacts; list them with GET /crm/v4/associations/{from}/{to}/labels`);
+      if (!Number.isInteger(typeId) || !c.p.hasAssociationType(typeId, category)) {
+        c.ctx.warn(`crm_associations: no ${category} association type ${toStr(args[2] ?? '')} in the CRM data, so HubSpot returns nothing. Type ids are numbers, such as 280 for a company's contacts (list them with GET /crm/v4/associations/{from}/{to}/labels), and the category must match exactly`);
         return null;
       }
-      const links = c.p.associations(id, typeId);
+      const links = c.p.associations(id, typeId, category);
       const toType = links[0]?.toType;
+      if (!toType) return { has_more: false, offset: 0, total: 0, results: [] };
       const records = links.map((l) => c.p.getRecord(l.toType, l.toId)).filter((r): r is CrmRecord => r !== null).sort(compareIds);
-      const defs = toType ? definitions(c, toType) : new Map<string, CrmPropertyDefinition>();
-      const q = query(c, toType ?? '', args[3], defs, () => records);
-      return pageView(c, applyCrmQuery(records, q, defs), propsFor(toType ?? '', args[4], q, () => records), defs, formattingArg(args[5]));
+      const defs = definitions(c, toType);
+      const q = query(c, toType, args[3], defs, () => records);
+      return pageView(c, applyCrmQuery(records, q, defs), propsFor(toType, args[4], q, () => records), defs, formattingArg(args[5]));
     });
   });
 

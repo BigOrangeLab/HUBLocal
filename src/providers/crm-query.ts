@@ -15,14 +15,24 @@
 // - A filter with an operator HubSpot's CRM search doesn't have (icontains,
 //   startswith, ...) or on a property that doesn't exist is ignored, so every
 //   record passes it.
-// - Without an order, records come in id order.
+// - Without an order, records come in id order. "orderBy" works as "order".
+// - Values are percent-decoded, but "+" stays a plus sign.
+// - Dates are compared as milliseconds since 1970: a filter with any other
+//   value on a date property ("2026-08-20") matches nothing.
+// - neq and nin match records with no value.
 
 import type { CrmPropertyDefinition, CrmRecord } from './types.ts';
 
 export const CRM_OPERATORS = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'nin', 'contains', 'is_null', 'not_null'] as const;
 export type CrmOperator = (typeof CRM_OPERATORS)[number];
 
-export interface CrmFilter { property: string; op: CrmOperator; value: string }
+export interface CrmFilter {
+  property: string;
+  op: CrmOperator;
+  value: string;
+  /** A date filter whose value isn't milliseconds: HubSpot matches nothing. */
+  never?: boolean;
+}
 export interface CrmOrder { property: string; desc: boolean }
 
 export interface CrmQuery {
@@ -51,11 +61,10 @@ const NOT_OPS: Record<string, string> = {
  * Parse a query string. `known` says whether a property exists; filters on
  * properties that don't are dropped, as on HubSpot.
  */
-export function parseCrmQuery(query: string | undefined | null, known: (prop: string) => boolean): CrmQuery {
+export function parseCrmQuery(query: string | undefined | null, known: (prop: string) => boolean, isDate: (prop: string) => boolean = () => false): CrmQuery {
   const out: CrmQuery = { filters: [], order: [], limit: CRM_DEFAULT_LIMIT, offset: 0, filterProperties: [], warnings: [] };
   if (!query) return out;
-  const params = new URLSearchParams(String(query).trim().replace(/^[?&]+/, ''));
-  for (const [rawKey, value] of params) {
+  for (const [rawKey, value] of queryPairs(String(query))) {
     const key = rawKey.trim();
     if (!key) continue;
     if (key === 'order' || key === 'orderBy') {
@@ -92,9 +101,26 @@ export function parseCrmQuery(query: string | undefined | null, known: (prop: st
       out.warnings.push(`"${key}": there's no "${property}" property, so HubSpot ignores this filter`);
       continue;
     }
-    out.filters.push({ property, op: op as CrmOperator, value });
+    const filter: CrmFilter = { property, op: op as CrmOperator, value };
+    if (isDate(property) && !['is_null', 'not_null', 'contains'].includes(op)) {
+      const values = op === 'in' || op === 'nin' ? value.split(',').map((s) => s.trim()) : [value];
+      if (!values.every((v) => /^-?\d+$/.test(v))) {
+        filter.never = true;
+        out.warnings.push(`"${key}=${value}": HubSpot compares dates as milliseconds since 1970 (such as 1787257243500), so this filter matches nothing`);
+      }
+    }
+    out.filters.push(filter);
   }
   return out;
+}
+
+/** key=value pairs, percent-decoded; unlike a URL, "+" is not a space (checked on a portal). */
+function queryPairs(query: string): [string, string][] {
+  const dec = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+  return query.trim().replace(/^[?&]+/, '').split('&').filter(Boolean).map((part) => {
+    const i = part.indexOf('=');
+    return i < 0 ? [dec(part), ''] : [dec(part.slice(0, i)), dec(part.slice(i + 1))];
+  });
 }
 
 const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -134,6 +160,7 @@ function valueOf(r: CrmRecord, prop: string): string | null {
 
 function matches(r: CrmRecord, f: CrmFilter, def: CrmPropertyDefinition | undefined): boolean {
   const v = valueOf(r, f.property);
+  if (f.never) return false;
   if (f.op === 'is_null') return v === null;
   if (f.op === 'not_null') return v !== null;
   if (f.op === 'contains') return v !== null && containsWords(v, f.value);

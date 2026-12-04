@@ -3,7 +3,7 @@
 //
 // hublocal command-line interface.
 //
-//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--strict]
+//   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--strict]
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
 //   hublocal hubdb query <table> [query] [--db FILE]
@@ -20,7 +20,7 @@ import { createHublEnvironment } from '../hubl/index.ts';
 import { SqliteHubDb } from '../providers/hubdb-sqlite.ts';
 import { importJson, importCsv, pullTable, pullAllTables, hsCliApi, tokenApi, type ApiGet } from '../providers/hubdb-import.ts';
 import type { HubDbColumnType } from '../providers/types.ts';
-import { SqliteCrm } from '../providers/crm-sqlite.ts';
+import { SqliteCrm, crmType } from '../providers/crm-sqlite.ts';
 import { importCrmJson, fetchCrm, DEFAULT_CRM_TYPES } from '../providers/crm-import.ts';
 import { applyCrmQuery, parseCrmQuery } from '../providers/crm-query.ts';
 import { TemplateError } from '../core/errors.ts';
@@ -28,7 +28,7 @@ import { TemplateError } from '../core/errors.ts';
 const HELP = `hublocal — render HubL templates locally
 
 Usage:
-  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--strict]
+  hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--strict]
   hublocal hubdb list [--db FILE]
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE]...
   hublocal hubdb query <table> [query] [--db FILE]
@@ -45,6 +45,7 @@ Options:
   --context FILE  JSON file with template variables
   --locale TAG    Your portal's language, for number and date formatting (default: en-US)
   --currency CODE Your portal's currency, for format_currency_value (default: USD)
+  --timezone ZONE Your portal's time zone, for CRM dates (default: UTC)
   --strict        Fail on the first warning
   --replace       Replace tables that already exist when importing
   --type col=T    Column type for CSV import, e.g. --type category=SELECT
@@ -100,6 +101,7 @@ async function main(argv: string[]): Promise<void> {
       context: { type: 'string' },
       locale: { type: 'string' },
       currency: { type: 'string' },
+      timezone: { type: 'string' },
       strict: { type: 'boolean', default: false },
       name: { type: 'string' },
       replace: { type: 'boolean', default: false },
@@ -114,7 +116,7 @@ async function main(argv: string[]): Promise<void> {
   const dbPath = values.db ?? DEFAULT_DB;
   // Rendering and querying only read the database: never create one, or write a schema into some other file.
   const openExisting = (): SqliteHubDb => {
-    if (!existsSync(dbPath)) fail(`no HubDB database at ${dbPath}; create one with "hublocal hubdb import" or "hublocal hubdb pull", or pass --db`);
+    if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal hubdb import", "hublocal hubdb pull", "hublocal crm import" or "hublocal crm pull", or pass --db`);
     return new SqliteHubDb(dbPath, { readOnly: true });
   };
 
@@ -126,7 +128,7 @@ async function main(argv: string[]): Promise<void> {
     const root = resolve(values.root ?? dirname(file));
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
-    const env = createHublEnvironment({ root, strict: values.strict, locale: values.locale, currency: values.currency, providers: { hubdb, crm } });
+    const env = createHublEnvironment({ root, strict: values.strict, locale: values.locale, currency: values.currency, timeZone: values.timezone, providers: { hubdb, crm } });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');
     if (name.startsWith('..')) fail(`template must be inside --root (${root})`);
@@ -208,7 +210,9 @@ async function main(argv: string[]): Promise<void> {
       case 'list': {
         if (!existsSync(dbPath)) fail(`no database at ${dbPath}; create one with "hublocal crm import" or "hublocal crm pull", or pass --db`);
         const db = new SqliteCrm(dbPath, { readOnly: true });
-        for (const t of db.types()) process.stdout.write(`${t}\t${db.listRecords(t).length} records\t${db.properties(t).length} properties\n`);
+        const types = db.types();
+        if (!types.length) process.stderr.write(`no CRM data in ${dbPath}; load some with "hublocal crm import" or "hublocal crm pull"\n`);
+        for (const t of types) process.stdout.write(`${t}\t${db.listRecords(t).length} records\t${db.properties(t).length} properties\n`);
         return;
       }
       case 'import': {
@@ -224,9 +228,11 @@ async function main(argv: string[]): Promise<void> {
         if (!type) fail('crm query needs an object type, such as contact');
         if (!existsSync(dbPath)) fail(`no database at ${dbPath}`);
         const db = new SqliteCrm(dbPath, { readOnly: true });
+        if (!db.types().includes(crmType(type))) fail(`no ${type} records or properties in ${dbPath}; types are singular (contact, company), and "hublocal crm list" shows what's there`);
         const records = db.listRecords(type);
         const defs = new Map(db.properties(type).map((d) => [d.name, d]));
-        const q = parseCrmQuery(query ?? '', (p) => p === 'id' || defs.has(p) || records.some((r) => p in r.properties));
+        const q = parseCrmQuery(query ?? '', (p) => p === 'id' || p === 'hs_object_id' || defs.has(p) || records.some((r) => p in r.properties),
+          (p) => ['date', 'datetime'].includes(defs.get(p)?.type ?? ''));
         for (const w of q.warnings) process.stderr.write(`warning: ${w}\n`);
         process.stdout.write(JSON.stringify(applyCrmQuery(records, q, defs), null, 2) + '\n');
         return;

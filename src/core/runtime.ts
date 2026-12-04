@@ -146,9 +146,11 @@ export function setOwn(d: Record<string, unknown>, key: string, value: unknown):
 export const hasOwn = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key);
 
 export function dictGet(v: unknown, key: string): unknown {
-  if (v instanceof Map) return v.has(key) ? v.get(key) : undefined;
+  if (v instanceof Map && v.has(key)) return v.get(key);
   if (isDict(v) && Object.prototype.hasOwnProperty.call(v, key)) return (v as Record<string, unknown>)[key];
-  return undefined;
+  // Objects whose every property exists (ATTR_FALLBACK) answer for missing keys too.
+  const fallback = (v instanceof Map || isDict(v)) ? (v as { [ATTR_FALLBACK]?: unknown })[ATTR_FALLBACK] : undefined;
+  return typeof fallback === 'function' ? fallback(key) : undefined;
 }
 
 export function isTruthy(v: unknown): boolean {
@@ -203,13 +205,13 @@ export function beanPropertyName(name: string): string {
   return lower(first) + rest.map((w) => (w ? upper(w[0]) + lower(w.slice(1)) : '')).join('');
 }
 
-/** An object can give the value |tojson writes for it (a Java object's JSON form can differ from its fields). */
 /**
  * A function giving the value of a missing attribute or key, for objects
  * whose every property exists (such as an email preview's contact).
  */
 export const ATTR_FALLBACK: unique symbol = Symbol('hublocal.attrFallback');
 
+/** An object can give the value |tojson writes for it (a Java object's JSON form can differ from its fields). */
 export const TO_JSON: unique symbol = Symbol('hublocal.toJson');
 
 /** The JAVA_TYPE an object declares, if any. */

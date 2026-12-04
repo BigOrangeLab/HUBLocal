@@ -120,11 +120,20 @@ function dayOfYear(p: DateParts): number {
   return Math.floor((utc(p.year, p.month - 1, p.day) - utc(p.year, 0, 1)) / 86400000) + 1;
 }
 
-/** "+05:30" or "+0530". Seconds are dropped, as Java's +HH:MM and +HHMM patterns drop them. */
-function offsetString(mins: number, colon = false): string {
-  const sign = mins >= 0 ? '+' : '-';
-  const whole = Math.trunc(Math.abs(mins));
-  return sign + pad(Math.floor(whole / 60)) + (colon ? ':' : '') + pad(whole % 60);
+/** An offset in minutes (possibly with seconds, for local mean time) as sign, hours, minutes and seconds. */
+function offsetParts(mins: number): { sign: string; h: number; m: number; s: number } {
+  const secs = Math.round(Math.abs(mins) * 60);
+  return { sign: mins >= 0 ? '+' : '-', h: Math.floor(secs / 3600), m: Math.floor(secs / 60) % 60, s: secs % 60 };
+}
+
+/**
+ * "+05:30" or "+0530". Seconds only with `seconds` and when not zero, as
+ * Java's +HH:MM:ss and +HHMMss patterns; +HH:MM and +HHMM drop them.
+ */
+function offsetString(mins: number, colon = false, seconds = false): string {
+  const o = offsetParts(mins);
+  const sep = colon ? ':' : '';
+  return o.sign + pad(o.h) + sep + pad(o.m) + (seconds && o.s ? sep + pad(o.s) : '');
 }
 
 /**
@@ -254,10 +263,10 @@ function zoneName(d: Date, tz: string, locale: string, width: 'short' | 'long'):
 /** Java's localized offset: "GMT", "GMT+5", "GMT+5:30" (short) or "GMT+05:00" (full). */
 function gmtOffset(mins: number, full: boolean): string {
   if (mins === 0) return 'GMT';
-  const sign = mins > 0 ? '+' : '-';
-  const h = Math.floor(Math.abs(mins) / 60);
-  const m = Math.abs(mins) % 60;
-  return full ? `GMT${sign}${pad(h)}:${pad(m)}` : `GMT${sign}${h}${m ? ':' + pad(m) : ''}`;
+  const { sign, h, m, s } = offsetParts(mins);
+  // Seconds show when they aren't zero ("GMT+0:17:30" for local mean time).
+  const sec = s ? `:${pad(s)}` : '';
+  return full ? `GMT${sign}${pad(h)}:${pad(m)}${sec}` : `GMT${sign}${h}${m || s ? ':' + pad(m) : ''}${sec}`;
 }
 
 const QUARTER_WORDS = ['1st', '2nd', '3rd', '4th'];
@@ -339,8 +348,8 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
     switch (c) {
       // y is the year of the era (10 BC is 0010), u the proleptic year (-0009).
       case 'y': { const y = p.year > 0 ? p.year : 1 - p.year; out += n === 2 ? pad(y % 100) : String(y).padStart(n, '0'); break; }
-      case 'u': out += n === 2 ? pad(((p.year % 100) + 100) % 100) : (p.year < 0 ? '-' : '') + String(Math.abs(p.year)).padStart(n, '0'); break;
-      case 'Y': { const y = weekOfYear(p, locale).year; out += n === 2 ? pad(y % 100) : String(y).padStart(n, '0'); break; }
+      case 'u': out += n === 2 ? pad(Math.abs(p.year) % 100) : (p.year < 0 ? '-' : '') + String(Math.abs(p.year)).padStart(n, '0'); break;
+      case 'Y': { const y = weekOfYear(p, locale).year; out += n === 2 ? pad(Math.abs(y) % 100) : (y < 0 ? '-' : '') + String(Math.abs(y)).padStart(n, '0'); break; }
       case 'w': out += pad(weekOfYear(p, locale).week, n); break;
       case 'Q': case 'q': {
         const q = Math.floor((p.month - 1) / 3);
@@ -365,13 +374,14 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
       case 'S': out += pad(p.ms, 3).slice(0, n).padEnd(n, '0'); break;
       case 'z': out += zone === undefined ? 'Z' : /^[+-]\d{2}:\d{2}$/.test(tz) ? tz : zoneName(d, tz, locale, n >= 4 ? 'long' : 'short'); break;
       case 'Z':
-        out += n <= 3 ? offsetString(p.offsetMinutes) : n === 4 ? gmtOffset(p.offsetMinutes, true) : p.offsetMinutes === 0 ? 'Z' : offsetString(p.offsetMinutes, true);
+        out += n <= 3 ? offsetString(p.offsetMinutes) : n === 4 ? gmtOffset(p.offsetMinutes, true) : p.offsetMinutes === 0 ? 'Z' : offsetString(p.offsetMinutes, true, true);
         break;
       case 'O': out += gmtOffset(p.offsetMinutes, n >= 4); break;
       case 'X': case 'x': {
         if (c === 'X' && p.offsetMinutes === 0) { out += 'Z'; break; }
-        const s = offsetString(p.offsetMinutes, n === 3 || n === 5);
-        out += n === 1 && p.offsetMinutes % 60 === 0 ? s.slice(0, 3) : s;
+        // X/x: +HHmm (minutes when not zero), +HHMM, +HH:MM, +HHMMss, +HH:MM:ss.
+        const s = offsetString(p.offsetMinutes, n === 3 || n === 5, n >= 4);
+        out += n === 1 && offsetParts(p.offsetMinutes).m === 0 ? s.slice(0, 3) : s;
         break;
       }
       case 'V': out += tz; break;

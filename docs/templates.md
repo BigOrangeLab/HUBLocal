@@ -235,9 +235,13 @@ contents as ordinary content.
 
 `{% flip %}...{% endflip %}` renders nothing, as on HubSpot, with a warning.
 
-Module and theme tags (`module`, `dnd_area`, `require_css`, `require_js` and so
-on) are on the [roadmap](../PLAN.md). Until they land, an unknown tag produces a
-warning and renders nothing, and the rest of the template still renders.
+`{% module %}` renders custom modules from `module.html` and the defaults in
+`fields.json`: see [Modules](modules.md). Its arguments aren't HubL
+expressions, so quote every value.
+
+The other theme tags (`dnd_area`, `require_css`, `require_js` and so on) are on
+the [roadmap](../PLAN.md). Until they land, an unknown tag produces a warning
+and renders nothing, and the rest of the template still renders.
 
 ## Global functions
 

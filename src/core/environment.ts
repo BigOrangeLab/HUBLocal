@@ -22,6 +22,8 @@ export interface TagCall {
   name: string;
   args: unknown[];
   kwargs: Record<string, unknown>;
+  /** The unparsed text after the tag's name, for tags registered with rawArgs. */
+  raw?: string;
   /** Render the tag's body (if it has one) in the current scope. */
   body(): string;
   ctx: RenderContext;
@@ -145,7 +147,13 @@ export class RenderContext {
   renderString(src: string, name = '<string>', vars?: Record<string, unknown>): string {
     const max = this.env.options.maxDepth ?? 50;
     if (this.depth >= max) throw new ExpressionAbort(`Maximum render depth (${max}) exceeded; is a string rendering itself?`);
-    const ast = this.env.parseString(src, name);
+    return this.renderAST(this.env.parseString(src, name), name, vars);
+  }
+
+  /** Render a parsed template in a child of the current scope, as if it were inlined. */
+  renderAST(ast: TemplateAST, name: string, vars?: Record<string, unknown>): string {
+    const max = this.env.options.maxDepth ?? 50;
+    if (this.depth >= max) throw new ExpressionAbort(`Maximum render depth (${max}) exceeded; does a template render itself?`);
     if (ast.fatal) throw new PageFatal(ast);
     const r = new Renderer(this);
     const prevScope = this.scope;
@@ -496,7 +504,7 @@ export class Renderer {
         for (const [k, v] of n.kwargs) setOwn(kwargs, k, this.eval(v));
         const body = n.body;
         const result = tag.render({
-          name: n.tag, args, kwargs, ctx: this.ctx, line: n.line,
+          name: n.tag, args, kwargs, raw: n.raw, ctx: this.ctx, line: n.line,
           body: () => (body ? this.renderToString(body) : ''),
         });
         if (result !== undefined && result !== null) out.push(result instanceof SafeString ? result.value : toStr(result));
@@ -898,7 +906,7 @@ export class Environment {
 
   private parseOpts() {
     const extensionTags = new Map<string, ExtensionTagSpec>();
-    for (const [k, v] of this.tags) extensionTags.set(k, { hasBody: v.hasBody });
+    for (const [k, v] of this.tags) extensionTags.set(k, { hasBody: v.hasBody, rawArgs: v.rawArgs });
     return { trimBlocks: this.options.trimBlocks, lstripBlocks: this.options.lstripBlocks, extensionTags };
   }
 

@@ -2329,5 +2329,15 @@
   "context": {
    "t": 1796317509000
   }
+ },
+ {
+  "name": "none_missing",
+  "template": "{% set d = {\"a\": 1} %}[{{ d.x is none }}][{{ nope is none }}][{{ d.x is undefined }}][{{ d.x is defined }}][{{ nope.y is none }}]",
+  "context": {}
+ },
+ {
+  "name": "tojson_sorted_keys",
+  "template": "{{ {\"b\": 1, \"a\": {\"d\": 1, \"c\": 2} }|tojson }}",
+  "context": {}
  }
 ]

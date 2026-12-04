@@ -1,0 +1,20 @@
+[
+ { "name": "heading", "label": "Heading", "type": "text", "default": "Hello" },
+ { "name": "count", "label": "Count", "type": "number", "default": 3 },
+ { "name": "show", "label": "Show", "type": "boolean", "default": true },
+ { "name": "size", "label": "Size", "type": "choice", "choices": [["s", "Small"], ["l", "Large"]], "default": "l" },
+ { "name": "blurb", "label": "Blurb", "type": "richtext", "default": "<p>Body text</p>" },
+ { "name": "photo", "label": "Photo", "type": "image", "default": { "src": "https://example.com/a.png", "alt": "A", "width": 100, "height": 50, "loading": "lazy" } },
+ { "name": "cta", "label": "CTA", "type": "link", "default": { "url": { "type": "EXTERNAL", "href": "https://example.com", "content_id": null }, "open_in_new_tab": true, "no_follow": false } },
+ { "name": "page", "label": "Page", "type": "url", "default": { "type": "EXTERNAL", "href": "https://example.org", "content_id": null } },
+ { "name": "tint", "label": "Tint", "type": "color", "default": { "color": "#ff0000", "opacity": 50 } },
+ { "name": "empty_text", "label": "Empty", "type": "text" },
+ { "name": "meta", "label": "Meta", "type": "group", "children": [
+   { "name": "kicker", "label": "Kicker", "type": "text", "default": "New" },
+   { "name": "level", "label": "Level", "type": "number", "default": 2 }
+ ], "default": { "kicker": "New", "level": 2 } },
+ { "name": "items", "label": "Items", "type": "text", "occurrence": { "min": 0, "max": 5, "default": 2 }, "default": ["One", "Two"] },
+ { "name": "cards", "label": "Cards", "type": "group", "occurrence": { "min": 0, "max": 5, "default": 2 }, "children": [
+   { "name": "title", "label": "Title", "type": "text", "default": "Card" }
+ ], "default": [{ "title": "A" }, { "title": "B" }] }
+]

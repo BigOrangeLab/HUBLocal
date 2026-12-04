@@ -1,2268 +1,1641 @@
-[
- {
-  "name": "bool",
-  "output": "true false true",
-  "errors": []
- },
- {
-  "name": "none",
-  "output": "[][]",
-  "errors": []
- },
- {
-  "name": "undefined",
-  "output": "[][][]",
-  "errors": []
- },
- {
-  "name": "list_repr",
-  "output": "[1, a, true, null]",
-  "errors": []
- },
- {
-  "name": "dict_repr",
-  "output": "{a=1, b=x}",
-  "errors": []
- },
- {
-  "name": "nested_repr",
-  "output": "{l=[1, {k=v}]}",
-  "errors": []
- },
- {
-  "name": "bare_dict_key",
-  "output": "x",
-  "errors": []
- },
- {
-  "name": "float_render",
-  "output": "1.0 1.5 0.30000000000000004",
-  "errors": []
- },
- {
-  "name": "division",
-  "output": "3.5 2.0 3 3 1 1",
-  "errors": []
- },
- {
-  "name": "int_float_math",
-  "output": "3.0 2.0 1024 1.4142135623730951",
-  "errors": []
- },
- {
-  "name": "big_int",
-  "output": "99999999990",
-  "errors": []
- },
- {
-  "name": "string_plus",
-  "output": "ab a1",
-  "errors": []
- },
- {
-  "name": "string_plus_num",
-  "output": "a1|11",
-  "errors": []
- },
- {
-  "name": "list_plus",
-  "output": "[1, 2]",
-  "errors": []
- },
- {
-  "name": "string_times",
-  "output": "",
-  "errors": [
-   "FATAL: Cannot coerce 'ab' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "compare_mixed",
-  "output": "true true true",
-  "errors": []
- },
- {
-  "name": "chained_compare",
-  "output": " ",
-  "errors": [
-   "FATAL: Error parsing '1 < 2 < 3': syntax error at position 9, encountered '<', expected '}'",
-   "FATAL: Error parsing '3 > 2 > 2': syntax error at position 25, encountered '>', expected '}'"
-  ]
- },
- {
-  "name": "and_or_values",
-  "output": "[fb][true][]",
-  "errors": []
- },
- {
-  "name": "juel_ops",
-  "output": "true false true true true",
-  "errors": []
- },
- {
-  "name": "ternary_juel",
-  "output": "y",
-  "errors": []
- },
- {
-  "name": "inline_if_no_else",
-  "output": "[]",
-  "errors": []
- },
- {
-  "name": "in_ops",
-  "output": "true true true",
-  "errors": []
- },
- {
-  "name": "unary_filter",
-  "output": "3",
-  "errors": []
- },
- {
-  "name": "neg_index",
-  "output": "3 [2, 3]  el",
-  "errors": [
-   "FATAL: Error parsing 'l[::-1]': syntax error at position 30, encountered ':', expected ']'"
-  ]
- },
- {
-  "name": "attr_numeric",
-  "output": "",
-  "errors": [
-   "FATAL: Error parsing 'l.0': syntax error at position 4, encountered '.0', expected '}'"
-  ]
- },
- {
-  "name": "not_precedence",
-  "output": "",
-  "errors": [
-   "FATAL: Cannot coerce 'false' of class java.lang.Boolean to class java.lang.Long (incompatible type)"
-  ]
- },
- {
-  "name": "set_in_for",
-  "output": "0",
-  "errors": []
- },
- {
-  "name": "set_in_if",
-  "output": "5",
-  "errors": []
- },
- {
-  "name": "for_dict",
-  "output": "1;2;",
-  "errors": []
- },
- {
-  "name": "for_dict_kv",
-  "output": "a=1;b=2;",
-  "errors": []
- },
- {
-  "name": "for_dict_kv_direct",
-  "output": "=;",
-  "errors": []
- },
- {
-  "name": "loop_vars",
-  "output": "103truefalse3;212falsefalse3;321falsetrue3;",
-  "errors": []
- },
- {
-  "name": "loop_cycle",
-  "output": "aba",
-  "errors": []
- },
- {
-  "name": "cycle_tag",
-  "output": "oeo",
-  "errors": []
- },
- {
-  "name": "for_filter",
-  "output": "",
-  "errors": []
- },
- {
-  "name": "for_else",
-  "output": "",
-  "errors": []
- },
- {
-  "name": "for_string",
-  "output": "[ab]",
-  "errors": []
- },
- {
-  "name": "range_variants",
-  "output": "[0, 1, 2] [1, 2, 3] [0, 3, 6, 9] [3, 2, 1]",
-  "errors": []
- },
- {
-  "name": "do_append",
-  "output": "[1, 2]",
-  "errors": []
- },
- {
-  "name": "dict_update",
-  "output": "{a=1}",
-  "errors": []
- },
- {
-  "name": "append_output",
-  "output": "true",
-  "errors": []
- },
- {
-  "name": "multi_set",
-  "output": "",
-  "errors": [
-   "FATAL: Syntax error in '{% set a, b = [1, 2] %}': Tag 'set' declares an uneven number of variables and assigned values"
-  ]
- },
- {
-  "name": "block_set",
-  "output": "[hi 1]",
-  "errors": []
- },
- {
-  "name": "filter_block",
-  "output": "abc",
-  "errors": [
-   "FATAL: Syntax error in '{% filter upper %}': Unknown tag: filter",
-   "FATAL: Syntax error in '{% endfilter %}': Unknown tag: endfilter"
-  ]
- },
- {
-  "name": "macro_basic",
-  "output": "1B 12",
-  "errors": []
- },
- {
-  "name": "macro_varargs",
-  "output": "[2, 3]|{z=4}",
-  "errors": []
- },
- {
-  "name": "macro_outer_var",
-  "output": "G",
-  "errors": []
- },
- {
-  "name": "call_block",
-  "output": "<b>hi</b>",
-  "errors": []
- },
- {
-  "name": "unless",
-  "output": "no",
-  "errors": []
- },
- {
-  "name": "elif_else_if",
-  "output": "bc",
-  "errors": []
- },
- {
-  "name": "whitespace_dash",
-  "output": "abc",
-  "errors": []
- },
- {
-  "name": "whitespace_default",
-  "output": "<ul>\n  \n  <li>1</li>\n  \n  <li>2</li>\n  \n</ul>",
-  "errors": []
- },
- {
-  "name": "raw",
-  "output": "{{ x }}",
-  "errors": []
- },
- {
-  "name": "unknown_tag",
-  "output": "ab",
-  "errors": [
-   "FATAL: Syntax error in '{% frobnicate 1 %}': Unknown tag: frobnicate"
-  ]
- },
- {
-  "name": "unknown_filter",
-  "output": "",
-  "errors": []
- },
- {
-  "name": "string_methods",
-  "output": "[Ljava.lang.String;@62a739fd   x ",
-  "errors": [
-   "FATAL: Cannot find method upper with 0 parameters in class java.lang.String",
-   "FATAL: Cannot find method lower with 0 parameters in class java.lang.String",
-   "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String"
-  ]
- },
- {
-  "name": "list_methods",
-  "output": "1 1 2 [3, 1]",
-  "errors": []
- },
- {
-  "name": "dict_methods",
-  "output": "[a] [1] def [a=1]",
-  "errors": []
- },
- {
-  "name": "tests",
-  "output": "true true true true true true true",
-  "errors": []
- },
- {
-  "name": "test_sameas",
-  "output": "true true",
-  "errors": []
- },
- {
-  "name": "test_truthy",
-  "output": "true false false",
-  "errors": []
- },
- {
-  "name": "test_containing",
-  "output": "true true",
-  "errors": []
- },
- {
-  "name": "f_case",
-  "output": "Hello World Hello It's Ok",
-  "errors": []
- },
- {
-  "name": "f_split",
-  "output": "[a, b, c] [a, b] [a, b,c]",
-  "errors": []
- },
- {
-  "name": "f_truncate",
-  "output": "The quick ...|The quick br...|The quick ..",
-  "errors": []
- },
- {
-  "name": "f_truncatehtml",
-  "output": "<p>Hello <b>...</b></p>",
-  "errors": []
- },
- {
-  "name": "f_striptags",
-  "output": "a b",
-  "errors": []
- },
- {
-  "name": "f_replace",
-  "output": "bbb bba",
-  "errors": []
- },
- {
-  "name": "f_trim",
-  "output": "[x]",
-  "errors": []
- },
- {
-  "name": "f_center",
-  "output": "[  x  ]",
-  "errors": []
- },
- {
-  "name": "f_wordcount",
-  "output": "3",
-  "errors": []
- },
- {
-  "name": "f_format",
-  "output": "x is 4",
-  "errors": []
- },
- {
-  "name": "f_indent",
-  "output": "a\n  b|  a\n  b",
-  "errors": []
- },
- {
-  "name": "f_escape",
-  "output": "&lt;a href=&quot;x&quot;&gt;&amp;",
-  "errors": []
- },
- {
-  "name": "f_urlencode",
-  "output": "a+b%26c%2Fd q=x+y",
-  "errors": []
- },
- {
-  "name": "f_xmlattr",
-  "output": "<a href=\"/x\"\nskip=\"\">",
-  "errors": []
- },
- {
-  "name": "f_tojson",
-  "output": "{\"a\":[1,\"b\",true,null]}",
-  "errors": []
- },
- {
-  "name": "f_fromjson",
-  "output": "2",
-  "errors": []
- },
- {
-  "name": "f_int_float",
-  "output": "42 7 1.5 3 3",
-  "errors": []
- },
- {
-  "name": "f_round",
-  "output": "3 4 3.14 3 2",
-  "errors": []
- },
- {
-  "name": "f_math",
-  "output": "8 10.0 3 true 4",
-  "errors": []
- },
- {
-  "name": "f_filesize",
-  "output": "1.5 KB 2.0 KiB 1 Byte",
-  "errors": []
- },
- {
-  "name": "f_length",
-  "output": "3 2 1 0",
-  "errors": []
- },
- {
-  "name": "f_first_last",
-  "output": "1 3 abc",
-  "errors": []
- },
- {
-  "name": "f_join",
-  "output": "1, 2, 3 12",
-  "errors": []
- },
- {
-  "name": "f_join_attr",
-  "output": "a, b",
-  "errors": []
- },
- {
-  "name": "f_sort",
-  "output": "[1, 2, 3] [3, 2, 1] [A, b, c] [A, b, c]",
-  "errors": []
- },
- {
-  "name": "f_sort_attr",
-  "output": "ab",
-  "errors": []
- },
- {
-  "name": "f_selectattr",
-  "output": "a",
-  "errors": []
- },
- {
-  "name": "f_select",
-  "output": "[1, 3, 5] [1, 3]",
-  "errors": []
- },
- {
-  "name": "f_map_filter",
-  "output": "AB",
-  "errors": []
- },
- {
-  "name": "f_groupby",
-  "output": "x:2;y:1;",
-  "errors": []
- },
- {
-  "name": "f_batch_slice",
-  "output": "[[0, 1], [2, 3], [4, null]] [[0, 1], [2, 3], [4]]",
-  "errors": []
- },
- {
-  "name": "f_unique_sum",
-  "output": "[1, 2, 3] 6  ",
-  "errors": []
- },
- {
-  "name": "f_sets",
-  "output": "[1, 2, 3] [2] [1] [1, 3]",
-  "errors": []
- },
- {
-  "name": "f_dictsort",
-  "output": "a2b1",
-  "errors": []
- },
- {
-  "name": "f_reverse",
-  "output": "cba [Ljava.lang.Object;@3851753",
-  "errors": []
- },
- {
-  "name": "f_default",
-  "output": "[d][][d][d]",
-  "errors": []
- },
- {
-  "name": "f_pprint",
-  "output": "(String: x) (Long: 3) (Double: 1.5) (SizeLimitingPyList: [1]) (Boolean: true)",
-  "errors": []
- },
- {
-  "name": "f_md5",
-  "output": "5d41402abc4b2a76b9719d911017c592",
-  "errors": []
- },
- {
-  "name": "f_render",
-  "output": "2",
-  "errors": []
- },
- {
-  "name": "f_list",
-  "output": "[a, b] [0, 1]",
-  "errors": []
- },
- {
-  "name": "f_string",
-  "output": "12x",
-  "errors": []
- },
- {
-  "name": "f_bool",
-  "output": "true false true",
-  "errors": []
- },
- {
-  "name": "f_cut",
-  "output": "abc",
-  "errors": []
- },
- {
-  "name": "f_regex_replace",
-  "output": "a#b#",
-  "errors": []
- },
- {
-  "name": "f_urlize",
-  "output": "see <a href=\"https://x.io\">https://x.io</a> now",
-  "errors": []
- },
- {
-  "name": "f_wordwrap",
-  "output": "aaa bbb\nccc",
-  "errors": []
- },
- {
-  "name": "f_log_root",
-  "output": "2.0 4.0 3.0",
-  "errors": []
- },
- {
-  "name": "f_escapejs",
-  "output": "a'b",
-  "errors": []
- },
- {
-  "name": "f_format_number",
-  "output": "1,234,567.891 1.234,5",
-  "errors": []
- },
- {
-  "name": "f_currency",
-  "output": "",
-  "errors": []
- },
- {
-  "name": "d_datetimeformat",
-  "output": "2026-12-03 17:05:09 Thu December PM 05 337",
-  "errors": []
- },
- {
-  "name": "d_datetimeformat_default",
-  "output": "17:05 / 03-12-2026",
-  "errors": []
- },
- {
-  "name": "d_datetimeformat_tz",
-  "output": "12:05 -0500",
-  "errors": []
- },
- {
-  "name": "d_format_date",
-  "output": "Dec 3, 2026|12/3/26|December 3, 2026|Thursday, December 3, 2026|2026/12/03 Thursday",
-  "errors": []
- },
- {
-  "name": "d_format_time",
-  "output": "5:05:09 PM|5:05 PM|5:05 PM",
-  "errors": []
- },
- {
-  "name": "d_format_datetime",
-  "output": "Dec 3, 2026, 5:05:09 PM|12/3/26, 5:05 PM",
-  "errors": []
- },
- {
-  "name": "d_unixtimestamp",
-  "output": "1796317509000",
-  "errors": []
- },
- {
-  "name": "d_plus_minus",
-  "output": "1796403909000 1796310309000",
-  "errors": []
- },
- {
-  "name": "d_strtotime",
-  "output": "",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-12-03 10:00 with datetime format yyyy-MM-dd HH:mm"
-  ]
- },
- {
-  "name": "d_between",
-  "output": "3",
-  "errors": []
- },
- {
-  "name": "d_render_raw",
-  "output": "2026-12-03 17:05:09",
-  "errors": []
- },
- {
-  "name": "neg_math_vars",
-  "output": "-4 -1 -7 -3 7 -4",
-  "errors": []
- },
- {
-  "name": "float_math_more",
-  "output": "2.5 6 3.0 2 2.0 3 3 6",
-  "errors": []
- },
- {
-  "name": "float_context",
-  "output": "2.0 3.0",
-  "errors": []
- },
- {
-  "name": "for_else_nonempty",
-  "output": "xE",
-  "errors": []
- },
- {
-  "name": "not_in_prec",
-  "output": "false false",
-  "errors": []
- },
- {
-  "name": "not_filter_prec",
-  "output": "false",
-  "errors": []
- },
- {
-  "name": "with_tag",
-  "output": "",
-  "errors": [
-   "FATAL: Syntax error in '{% with a = 1 %}': Unknown tag: with",
-   "FATAL: Syntax error in '{% endwith %}': Unknown tag: endwith"
-  ]
- },
- {
-  "name": "autoescape_tag",
-  "output": "&lt;b&gt;",
-  "errors": []
- },
- {
-  "name": "ifchanged_tag",
-  "output": "",
-  "errors": [
-   "FATAL: Syntax error in '{% ifchanged %}': Tag 'ifchanged' expects a variable parameter"
-  ]
- },
- {
-  "name": "call_args",
-  "output": "",
-  "errors": [
-   "FATAL: Error parsing '(i) e([1,2])': syntax error at position 7, encountered 'e', expected '}'"
-  ]
- },
- {
-  "name": "set_tuple",
-  "output": "12",
-  "errors": []
- },
- {
-  "name": "truncate_edge",
-  "output": "S...|ab ...|abcdef|abc ...",
-  "errors": []
- },
- {
-  "name": "truncatehtml_more",
-  "output": "<p>Hello...</p>|<p>Hello</p>\n<p>...</p>|<p>ab</p>",
-  "errors": []
- },
- {
-  "name": "loop_nested",
-  "output": "11",
-  "errors": [
-   "WARNING: Cannot resolve property 'parent' in '<ForLoop: 1>'"
-  ]
- },
- {
-  "name": "items_entries",
-  "output": "a:1|a=1;",
-  "errors": []
- },
- {
-  "name": "strtotime_zone",
-  "output": "1796292000000",
-  "errors": []
- },
- {
-  "name": "escape_js_json",
-  "output": "a\\\"b/c\\\\d<|a\\\"b\\/c",
-  "errors": []
- },
- {
-  "name": "bool_num_compare",
-  "output": "",
-  "errors": [
-   "FATAL: Cannot coerce 'true' of class java.lang.Boolean to class java.lang.Long (incompatible type)"
-  ]
- },
- {
-  "name": "range_big",
-  "output": "1000",
-  "errors": []
- },
- {
-  "name": "string_java_methods",
-  "output": "AB true true 3 a+b",
-  "errors": []
- },
- {
-  "name": "list_in_for_unpack",
-  "output": "12;34;",
-  "errors": []
- },
- {
-  "name": "dict_attr_vs_item",
-  "output": "I|v",
-  "errors": []
- },
- {
-  "name": "int_filter_floats",
-  "output": "4 8 3",
-  "errors": []
- },
- {
-  "name": "float_repr_list",
-  "output": "[1.0, 2.5]",
-  "errors": []
- },
- {
-  "name": "undefined_filter_chain",
-  "output": "[][0][D]",
-  "errors": []
- },
- {
-  "name": "is_string_methods_attr",
-  "output": "",
-  "errors": [
-   "WARNING: Cannot resolve property 'length' in 'abc'"
-  ]
- },
- {
-  "name": "min_max_globals",
-  "output": "",
-  "errors": []
- },
- {
-  "name": "sum_float",
-  "output": "4.0",
-  "errors": []
- },
- {
-  "name": "selectattr_noargs",
-  "output": "1",
-  "errors": []
- },
- {
-  "name": "defined_null",
-  "output": "[false][false][false][true][true]",
-  "errors": []
- },
- {
-  "name": "rb_wordwrap_width",
-  "output": "a\nb\nc\nd|ab|ab cd ef|ab\ncd\nef",
-  "errors": []
- },
- {
-  "name": "rb_indent_negative",
-  "output": "[a\nb]",
-  "errors": []
- },
- {
-  "name": "rb_round_scale",
-  "output": "1.500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000|0.10000000000000000000|2.50000",
-  "errors": []
- },
- {
-  "name": "rb_unescape_bad_entity",
-  "output": "|&#99999999999;x&#x80000000;",
-  "errors": [
-   "FATAL: java.lang.IllegalArgumentException: Not a valid Unicode code point: 0x5F5E0FF"
-  ]
- },
- {
-  "name": "rb_center_width",
-  "output": "[                                       ab                                       ][  ab  ][                                       ab                                       ]",
-  "errors": []
- },
- {
-  "name": "rb_slice_batch_large",
-  "output": "[[1, 2, 3]]|[[1, 2, 3, null, null]]|[[1, 2], [3, 0]]",
-  "errors": [
-   "WARNING: The value of the 'slices' parameter is greater than 1000. It's been reduced to 1000"
-  ]
- },
- {
-  "name": "rb_bad_expr_local",
-  "output": "before  after",
-  "errors": [
-   "FATAL: Error parsing 'a @ b': lexical error at position 12, encountered invalid character '@', expected expression token"
-  ]
- },
- {
-  "name": "rb_slice_sizes",
-  "output": "[[1, 2, 3]]|[[1, 2, 3], [4, 5]]|1000",
-  "errors": [
-   "WARNING: The value of the 'slices' parameter is greater than 1000. It's been reduced to 1000"
-  ]
- },
- {
-  "name": "rb_slice_zero",
-  "output": "[]",
-  "errors": [
-   "FATAL: Invalid argument in 'slice': 1st argument with value 0 must be a positive number"
-  ]
- },
- {
-  "name": "rb_batch_sizes",
-  "output": "[[]][[[1, 2, 3]]][[]]",
-  "errors": []
- },
- {
-  "name": "rb_round_digits",
-  "output": "1.2345678901234567|1.0000000000000002|0.000123456789012346|0|2.35",
-  "errors": []
- },
- {
-  "name": "rb_indent_one_line",
-  "output": "1",
-  "errors": []
- },
- {
-  "name": "fx_is_number_double",
-  "output": "true true false true false false",
-  "errors": []
- },
- {
-  "name": "fx_plus_months_clamp",
-  "output": "2026-02-28 2025-02-28",
-  "errors": []
- },
- {
-  "name": "fx_plus_unknown_unit",
-  "output": "[]",
-  "errors": [
-   "FATAL: Invalid argument in 'plus_time': 2nd argument with value fortnights must be a valid temporal unit"
-  ]
- },
- {
-  "name": "fx_strtotime_adjacent",
-  "output": "1767366240000",
-  "errors": []
- },
- {
-  "name": "fx_strtotime_z",
-  "output": "1767366240000",
-  "errors": []
- },
- {
-  "name": "fx_strtotime_V",
-  "output": "1767362640000",
-  "errors": []
- },
- {
-  "name": "fx_strtotime_O",
-  "output": "1767359040000",
-  "errors": []
- },
- {
-  "name": "fx_strtotime_X1",
-  "output": "1767359040000",
-  "errors": []
- },
- {
-  "name": "fx_strtotime_bad_field",
-  "output": "[]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-13-45 15:04 +0000 with datetime format yyyy-MM-dd HH:mm Z"
-  ]
- },
- {
-  "name": "fx_strtotime_yy",
-  "output": "1767366240000 -61346537760000",
-  "errors": []
- },
- {
-  "name": "fx_pattern_quote",
-  "output": "3 o'clock PM",
-  "errors": []
- },
- {
-  "name": "fx_pattern_Y_w",
-  "output": "2026 01 2027 01",
-  "errors": []
- },
- {
-  "name": "fx_pattern_Q",
-  "output": "1 01 Q1 1st quarter",
-  "errors": []
- },
- {
-  "name": "fx_pattern_narrow",
-  "output": "J F",
-  "errors": []
- },
- {
-  "name": "fx_pattern_zone_long",
-  "output": "Eastern Standard Time",
-  "errors": []
- },
- {
-  "name": "fx_pattern_X",
-  "output": "+0530 +0530 +05:30 Z",
-  "errors": []
- },
- {
-  "name": "fx_pattern_ZZZZ",
-  "output": "GMT+05:30 +05:30",
-  "errors": []
- },
- {
-  "name": "fx_pattern_eee",
-  "output": "6 06 Fri Friday",
-  "errors": []
- },
- {
-  "name": "fx_regex_flags",
-  "output": "Jello",
-  "errors": []
- },
- {
-  "name": "fx_regex_group0",
-  "output": "a[b]c",
-  "errors": []
- },
- {
-  "name": "fx_regex_invalid",
-  "output": "[]",
-  "errors": [
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value ( must be valid regex"
-  ]
- },
- {
-  "name": "fx_truncatehtml_entity",
-  "output": "<p>a &amp;...</p>",
-  "errors": []
- },
- {
-  "name": "fx_truncatehtml_lt",
-  "output": "a &lt; b...|x &lt; y <i>zz</i>",
-  "errors": []
- },
- {
-  "name": "fx_split_limit",
-  "output": "[a, b,c,d] [a, b,c]",
-  "errors": []
- },
- {
-  "name": "fx_ipaddr",
-  "output": "true true false  false ",
-  "errors": []
- },
- {
-  "name": "fx_int_base",
-  "output": "0 7 12 12 3",
-  "errors": []
- },
- {
-  "name": "fx_float_trim",
-  "output": "0.0 9.0",
-  "errors": []
- },
- {
-  "name": "fx_replace_empty",
-  "output": "abc",
-  "errors": []
- },
- {
-  "name": "fx_odd_even",
-  "output": "true false false true true true",
-  "errors": []
- },
- {
-  "name": "fx_odd_none",
-  "output": "[false]",
-  "errors": []
- },
- {
-  "name": "fx_bad_timezone",
-  "output": "[]",
-  "errors": [
-   "FATAL: Invalid timezone: Mars/Base"
-  ]
- },
- {
-  "name": "fx_bad_timezone_fd",
-  "output": "[]",
-  "errors": [
-   "FATAL: Invalid time zone: Nope/Nope"
-  ]
- },
- {
-  "name": "fx_unicode_ident",
-  "output": "[1]",
-  "errors": []
- },
- {
-  "name": "fx_divisibleby_neg",
-  "output": " true",
-  "errors": [
-   "FATAL: Syntax error in 'divisibleby': requires 1 argument (name of expression test to filter by)"
-  ]
- },
- {
-  "name": "fx_unary_minus_filter",
-  "output": "-2 -2 -2",
-  "errors": []
- },
- {
-  "name": "fx_recursive_macro",
-  "output": "3",
-  "errors": [
-   "WARNING: Cycle detected for macro 'f'"
-  ]
- },
- {
-  "name": "fx_double_exp",
-  "output": "1.0E20 1.5E7 1.0E-4 0.001 1234567.0 1.23456789E7",
-  "errors": []
- },
- {
-  "name": "fx_double_exp2",
-  "output": "1.0E20 9.5367431640625E-7",
-  "errors": []
- },
- {
-  "name": "fx_long_pow_overflow",
-  "output": "9223372036854775807",
-  "errors": []
- },
- {
-  "name": "fx_strtotime_dateonly",
-  "output": "[]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-01-02 +0000 with datetime format yyyy-MM-dd Z"
-  ]
- },
- {
-  "name": "fx_string_subscript",
-  "output": "[][]",
-  "errors": [
-   "WARNING: Cannot resolve property '1' in 'abc'",
-   "WARNING: Cannot resolve property '0' in 'xyz'"
-  ]
- },
- {
-  "name": "fx_regex_more",
-  "output": "a$b$c baa2 xA",
-  "errors": []
- },
- {
-  "name": "fx_ipaddr_functions",
-  "output": "192.168.1.0 255.255.255.0 192.168.1.255 192.168.1.1 24 192.168.1.5 true true [1.2.3.4, ::1]",
-  "errors": []
- },
- {
-  "name": "fx_truncatehtml_untruncated",
-  "output": "<div>\n a &amp; b\n</div>\n<p>c</p>|a&nbsp;b &lt; c",
-  "errors": []
- },
- {
-  "name": "fx_comma_numbers",
-  "output": "1000 1000.0 false 1,0001",
-  "errors": []
- },
- {
-  "name": "fx_comma_numbers2",
-  "output": " ",
-  "errors": [
-   "FATAL: Cannot coerce '1,000' of class java.lang.String to class java.lang.Long (incompatible value)",
-   "FATAL: Cannot coerce '1,000' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "fx_string_arith",
-  "output": "10 5.0 true  4 true",
-  "errors": [
-   "FATAL: Cannot coerce ' 5' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "fx_string_arith_bad",
-  "output": "[][][100.0]",
-  "errors": [
-   "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)",
-   "FATAL: Cannot coerce 'x' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "fx_utf16_index",
-  "output": "|5|?...|😀|cba??|😀abc|5",
-  "errors": [
-   "WARNING: Cannot resolve property '1' in '😀abc'"
-  ]
- },
- {
-  "name": "fx_utf16_center",
-  "output": "[ 😀ab ] 1 😀AB",
-  "errors": []
- },
- {
-  "name": "fx_empty_compare",
-  "output": "n|0|true",
-  "errors": []
- },
- {
-  "name": "fx_bad_compare_else",
-  "output": "e",
-  "errors": [
-   "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "fx_pow_negative",
-  "output": "0|0|0.5",
-  "errors": []
- },
- {
-  "name": "fx_pow_floordiv_string",
-  "output": "[][]",
-  "errors": [
-   "FATAL: InterpretException: Error resolving expression ['2' ** 2]: IllegalArgumentException: Unsupported operand type(s) for **: '2' (String) and '2' (Long)",
-   "FATAL: InterpretException: Error resolving expression ['7' // 2]: IllegalArgumentException: Unsupported operand type(s) for //: '7' (String) and '2' (Long)"
-  ]
- },
- {
-  "name": "fx_odd_even_float",
-  "output": "true|true|true",
-  "errors": []
- },
- {
-  "name": "dv_break_continue",
-  "output": "13",
-  "errors": []
- },
- {
-  "name": "dv_dict_list",
-  "output": "[{a=1, b=2}]|12",
-  "errors": []
- },
- {
-  "name": "dv_is_true",
-  "output": "[true][false]",
-  "errors": []
- },
- {
-  "name": "dv_is_false",
-  "output": "[true][false]",
-  "errors": []
- },
- {
-  "name": "dv_is_notequalto",
-  "output": "[]",
-  "errors": []
- },
- {
-  "name": "dv_range_limit",
-  "output": "1000|1000|999",
-  "errors": []
- },
- {
-  "name": "dv_truncate_second_arg",
-  "output": "h...|h~|hello~",
-  "errors": []
- },
- {
-  "name": "dv_truncate_kwargs",
-  "output": "The quick ...|The quick ...|The quick br...|The quick br...",
-  "errors": []
- },
- {
-  "name": "dv_or_and",
-  "output": "1|b|a|true|false",
-  "errors": []
- },
- {
-  "name": "dv_floordiv_negative",
-  "output": "3|-4|3.0|3",
-  "errors": []
- },
- {
-  "name": "dv_bool_print",
-  "output": "true|true|false|[true]",
-  "errors": []
- },
- {
-  "name": "dv_lte_gte_tests",
-  "output": "||true|true|true",
-  "errors": []
- },
- {
-  "name": "dv_le_test",
-  "output": "[true]",
-  "errors": []
- },
- {
-  "name": "dv_ge_test",
-  "output": "[true]",
-  "errors": []
- },
- {
-  "name": "dv_selectattr_lte",
-  "output": "|",
-  "errors": [
-   "FATAL: Invalid argument in 'selectattr': 2nd argument with value lte must be the name of an expression test",
-   "FATAL: Invalid argument in 'selectattr': 2nd argument with value gte must be the name of an expression test"
-  ]
- },
- {
-  "name": "dv_escapejs",
-  "output": "It's <b>\\\"q\\\"</b>",
-  "errors": []
- },
- {
-  "name": "dv_escape_js",
-  "output": "[]",
-  "errors": []
- },
- {
-  "name": "dv_xmlattr",
-  "output": "<div class=\"bold\"\nid=\"sidebar\"></div>|<div class=\"bold\"\nid=\"sidebar\"></div>",
-  "errors": []
- },
- {
-  "name": "dv_plus_half_days",
-  "output": "[]",
-  "errors": [
-   "FATAL: Invalid argument in 'plus_time': 2nd argument with value half_days must be a valid temporal unit"
-  ]
- },
- {
-  "name": "dv_plus_halfdays",
-  "output": "[43200000]",
-  "errors": []
- },
- {
-  "name": "dv_regex_java_only",
-  "output": "|",
-  "errors": [
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value (a)\\1 must be valid regex",
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value a(?=b) must be valid regex"
-  ]
- },
- {
-  "name": "dv_default_kwargs",
-  "output": "[x][x][][]",
-  "errors": [
-   "FATAL: Argument named 'boolean' is invalid for filter default"
-  ]
- },
- {
-  "name": "dv_round_kwargs",
-  "output": "2|2|2",
-  "errors": []
- },
- {
-  "name": "dv_map_forms",
-  "output": "A,B|x|x",
-  "errors": []
- },
- {
-  "name": "dv_loop_depth",
-  "output": "101",
-  "errors": []
- },
- {
-  "name": "dv_truncatehtml_doc",
-  "output": "<p>I want to truncate this..</p>|<p>I want to truncate this...</p>",
-  "errors": []
- },
- {
-  "name": "dv_ternary",
-  "output": "y|n",
-  "errors": []
- },
- {
-  "name": "dv_unless_else",
-  "output": "a|b",
-  "errors": []
- },
- {
-  "name": "dv_concat_tilde",
-  "output": "a1[2]|[1, 2]|ab",
-  "errors": []
- },
- {
-  "name": "dv_strtodate_no_zone",
-  "output": "before[2025-12-01 00:00:00]after",
-  "errors": []
- },
- {
-  "name": "dv_namespace",
-  "output": "before[3]after",
-  "errors": []
- },
- {
-  "name": "dv_flip",
-  "output": "beforeaafter",
-  "errors": [
-   "FATAL: Syntax error in '{% flip %}': Unknown tag: flip",
-   "FATAL: Syntax error in '{% endflip %}': Unknown tag: endflip"
-  ]
- },
- {
-  "name": "dv_escape_js_chars",
-  "output": "",
-  "errors": []
- },
- {
-  "name": "dv_flip_blocks",
-  "output": "[<div>1</div><div>2</div>]",
-  "errors": [
-   "FATAL: Syntax error in '{% flip %}': Unknown tag: flip",
-   "FATAL: Syntax error in '{% endflip %}': Unknown tag: endflip"
-  ]
- },
- {
-  "name": "dv_break_nested_if",
-  "output": "after[2]|1121",
-  "errors": []
- },
- {
-  "name": "dv_set_dotted",
-  "output": "1|y|{a=1}|2|true",
-  "errors": []
- },
- {
-  "name": "dv_strtodate_forms",
-  "output": "2025-12-01 00:00:00|2025-12-01 00:00:00|1764547200000|2025",
-  "errors": []
- },
- {
-  "name": "dv_is_true_strings",
-  "output": "false|false|false",
-  "errors": []
- },
- {
-  "name": "dv_truncate_bool",
-  "output": "hello...|hello...|hello...",
-  "errors": []
- },
- {
-  "name": "dv_xmlattr_autospace",
-  "output": "<ax=\"1\">|<a x=\"1\">",
-  "errors": []
- },
- {
-  "name": "dv_break_outside",
-  "output": "",
-  "errors": [
-   "FATAL: NotInLoopException: `break` called while not in a for loop"
-  ]
- },
- {
-  "name": "dv_strtodate_bad",
-  "output": "before[]after",
-  "errors": [
-   "FATAL: Error invoking function 'strtodate'"
-  ]
- },
- {
-  "name": "dv_regex_re2",
-  "output": "a#|[${n}]b|||||xb",
-  "errors": [
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value (?<n>a) must be valid regex",
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value a++ must be valid regex",
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value b\\Z must be valid regex",
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value (?>a) must be valid regex"
-  ]
- },
- {
-  "name": "dv_kwargs_sort",
-  "output": "[2,1][2,1]",
-  "errors": []
- },
- {
-  "name": "dv_kwargs_join",
-  "output": "[2,1][{n=2}n{n=1}]",
-  "errors": []
- },
- {
-  "name": "dv_kwargs_groupby",
-  "output": "[21]",
-  "errors": []
- },
- {
-  "name": "dv_kwargs_unique",
-  "output": "[1][1]",
-  "errors": []
- },
- {
-  "name": "dv_kwargs_misc",
-  "output": "[x b][  ab  ][1.5 KiB][5][[a, b]][ab]",
-  "errors": []
- },
- {
-  "name": "dv_kwargs_regex",
-  "output": "[axc][ayc]",
-  "errors": []
- },
- {
-  "name": "dv_escape_js_ctrl",
-  "output": "",
-  "errors": []
- },
- {
-  "name": "dv_xmlattr_null",
-  "output": "<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nk=\"v\">",
-  "errors": []
- },
- {
-  "name": "dv_xmlattr_div",
-  "output": "<div href=\"/x\"\nskip=\"\"></div>|<p a=\"1\"\nb=\"2\">x</p>|[ a=\"1\"\nb=\"2\"]",
-  "errors": []
- },
- {
-  "name": "dv_cycle_spaces",
-  "output": "",
-  "errors": [
-   "FATAL: Syntax error in '{% cycle 'o', 'e' %}': Tag 'cycle' expects 1 or 3 helper(s), was: 2"
-  ]
- },
- {
-  "name": "dv_is_in",
-  "output": "[true][false]",
-  "errors": []
- },
- {
-  "name": "dv_skill_replacements",
-  "output": "a,b,c|c,b,a|1|3|6|[x, y]|hello~",
-  "errors": []
- },
- {
-  "name": "dv_for_if_wrap",
-  "output": "none",
-  "errors": []
- },
- {
-  "name": "dv_if_unknown_test",
-  "output": "aNb",
-  "errors": []
- },
- {
-  "name": "dv_break_in_macro",
-  "output": "A1B",
-  "errors": []
- },
- {
-  "name": "dv_break_not_rendered",
-  "output": "ab",
-  "errors": []
- },
- {
-  "name": "dv_regex_unicode_escapes",
-  "output": "aXc|X",
-  "errors": []
- },
- {
-  "name": "dv_regex_posix",
-  "output": "XXX1|a_b_c",
-  "errors": []
- },
- {
-  "name": "dv_cycle_as",
-  "output": "[o, e][o, e][o, e]",
-  "errors": []
- },
- {
-  "name": "dv_strftime_dash",
-  "output": "2024-03-05 00:00:00|2024-03-05 00:00:00",
-  "errors": []
- },
- {
-  "name": "dv_reject_kwarg",
-  "output": "[]",
-  "errors": [
-   "FATAL: Syntax error in 'equalto': requires 1 argument (other object to check equality against)"
-  ]
- },
- {
-  "name": "dv_break_render_in_loop",
-  "output": "A1B|A123B",
-  "errors": []
- },
- {
-  "name": "dv_break_macro_no_loop",
-  "output": "ABN",
-  "errors": [
-   "FATAL: Error invoking function 'm'"
-  ]
- },
- {
-  "name": "dv_break_caller",
-  "output": "A[]B",
-  "errors": [
-   "FATAL: Error invoking function 'caller'"
-  ]
- },
- {
-  "name": "dv_break_render_no_loop",
-  "output": "AB",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.interpret.NotInLoopException: `break` called while not in a for loop"
-  ]
- },
- {
-  "name": "dv_break_set_block",
-  "output": "",
-  "errors": [
-   "FATAL: NotInLoopException: `break` called while not in a for loop"
-  ]
- },
- {
-  "name": "dv_divisibleby_value_first",
-  "output": "false|false|true|true",
-  "errors": []
- },
- {
-  "name": "dv_regex_posix_unknown",
-  "output": "[]",
-  "errors": [
-   "FATAL: Invalid argument in 'regex_replace': 1st argument with value [[:foo:]] must be valid regex"
-  ]
- },
- {
-  "name": "dv_break_call_tag",
-  "output": "AB",
-  "errors": [
-   "FATAL: Error invoking function 'w'"
-  ]
- },
- {
-  "name": "es_eq_zero",
-  "output": "true|true|false|true|true",
-  "errors": []
- },
- {
-  "name": "es_eq_var",
-  "output": "true|false|y",
-  "errors": []
- },
- {
-  "name": "es_eq_other",
-  "output": "true||false|true|false",
-  "errors": [
-   "FATAL: Cannot coerce ' ' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "es_lt_zero",
-  "output": "true|true|true|true",
-  "errors": []
- },
- {
-  "name": "es_in_list",
-  "output": "true|false",
-  "errors": []
- },
- {
-  "name": "es_eq_nonnum",
-  "output": "[]",
-  "errors": [
-   "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "es_ne_nonnum",
-  "output": "[]",
-  "errors": [
-   "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "es_eq_decimal_long",
-  "output": "[]",
-  "errors": [
-   "FATAL: Cannot coerce '1.5' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "es_eq_decimal_double",
-  "output": "true|true|true",
-  "errors": []
- },
- {
-  "name": "es_eq_str_bool",
-  "output": "false|true|true|true|true",
-  "errors": []
- },
- {
-  "name": "es_in_mixed",
-  "output": "true|true|true|true",
-  "errors": []
- },
- {
-  "name": "es_in_nonnum",
-  "output": "[false]",
-  "errors": []
- },
- {
-  "name": "es_in_mixed_list",
-  "output": "true|false|true",
-  "errors": []
- },
- {
-  "name": "tv_false_string",
-  "output": "nnyn",
-  "errors": []
- },
- {
-  "name": "tv_false_string_ops",
-  "output": "true|x|false|2",
-  "errors": []
- },
- {
-  "name": "tv_false_string_filters",
-  "output": "[a]|[false]|d",
-  "errors": []
- },
- {
-  "name": "tv_false_string_safe",
-  "output": "n",
-  "errors": []
- },
- {
-  "name": "tv_false_string_test",
-  "output": "false",
-  "errors": []
- },
- {
-  "name": "es_in_per_element",
-  "output": "false|false|true|true|false",
-  "errors": []
- },
- {
-  "name": "es_in_none",
-  "output": "true|true|true|true|false",
-  "errors": []
- },
- {
-  "name": "es_eq_trim",
-  "output": "true|true|[]",
-  "errors": [
-   "FATAL: Cannot coerce ' 1' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "es_eq_lists",
-  "output": "false|false|true|true",
-  "errors": []
- },
- {
-  "name": "fu_unless_abort",
-  "output": "AuB",
-  "errors": [
-   "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "fu_unless_abort_noelse",
-  "output": "AuB",
-  "errors": [
-   "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "fu_indent_blank",
-  "output": "[  a\n  \n  b\n    \n  c]",
-  "errors": []
- },
- {
-  "name": "fu_indent_blank_first",
-  "output": "[a\n  \n  b]",
-  "errors": []
- },
- {
-  "name": "fu_set_loop",
-  "output": "55",
-  "errors": []
- },
- {
-  "name": "fu_set_loop_index",
-  "output": "||",
-  "errors": [
-   "WARNING: Cannot resolve property 'index' in '5'"
-  ]
- },
- {
-  "name": "fu_list_methods",
-  "output": "-1|1|false|false",
-  "errors": []
- },
- {
-  "name": "fu_list_remove",
-  "output": "[1]",
-  "errors": []
- },
- {
-  "name": "fu_eq_safe",
-  "output": "[]|false|true",
-  "errors": [
-   "FATAL: Cannot coerce '1' of class com.hubspot.jinjava.objects.SafeString to class java.lang.Long (incompatible type)"
-  ]
- },
- {
-  "name": "fu_eq_long_overflow",
-  "output": "[]",
-  "errors": [
-   "FATAL: Cannot coerce '99999999999999999999' of class java.lang.String to class java.lang.Long (incompatible value)"
-  ]
- },
- {
-  "name": "fu_eq_hexfloat",
-  "output": "[true]",
-  "errors": []
- },
- {
-  "name": "fu_eq_safe_both",
-  "output": "false|true|[true]|[true]|true",
-  "errors": []
- },
- {
-  "name": "nf_round_half",
-  "output": "2.68|1.01|0.13|3|-3",
-  "errors": []
- },
- {
-  "name": "nf_round_scale",
-  "output": "0.1000000000000000|0.10000000000000000|0.10000000000000000000|1.100000000000000|2.675000000000000000",
-  "errors": []
- },
- {
-  "name": "nf_round_negative",
-  "output": "1.2E+3|1.23E+3|1.3E+3|1.2E+3",
-  "errors": []
- },
- {
-  "name": "nf_round_large",
-  "output": "100000000000000000000.00|1500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0|123456789012.3",
-  "errors": []
- },
- {
-  "name": "nf_round_small",
-  "output": "1.00E-10|1.000E-7|0.000",
-  "errors": []
- },
- {
-  "name": "nf_pow_long",
-  "output": "9223372036854775807|9223372036854775807|4611686018427387904|-9223372036854775808|-9223372036854775808",
-  "errors": []
- },
- {
-  "name": "dt_lower_a",
-  "output": "[Thu][Thu]",
-  "errors": []
- },
- {
-  "name": "dt_lower_b",
-  "output": "[Dec][12]",
-  "errors": []
- },
- {
-  "name": "dt_lower_c",
-  "output": "[Dec 3, 2026, 5:05:09 PM][Dec 3, 2026, 5:05:09 PM]",
-  "errors": []
- },
- {
-  "name": "dt_lower_d",
-  "output": "[03][3]",
-  "errors": []
- },
- {
-  "name": "dt_lower_e",
-  "output": "[3][]",
-  "errors": []
- },
- {
-  "name": "dt_lower_f",
-  "output": "[000000][00000]",
-  "errors": []
- },
- {
-  "name": "dt_lower_g",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%g'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%g': unknown format code 'g'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-g'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-g': unknown format code 'g'"
-  ]
- },
- {
-  "name": "dt_lower_h",
-  "output": "[05][5]",
-  "errors": []
- },
- {
-  "name": "dt_lower_i",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%i'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%i': unknown format code 'i'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-i'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-i': unknown format code 'i'"
-  ]
- },
- {
-  "name": "dt_lower_j",
-  "output": "[337][337]",
-  "errors": []
- },
- {
-  "name": "dt_lower_k",
-  "output": "[17][]",
-  "errors": []
- },
- {
-  "name": "dt_lower_l",
-  "output": "[5][]",
-  "errors": []
- },
- {
-  "name": "dt_lower_m",
-  "output": "[12][12]",
-  "errors": []
- },
- {
-  "name": "dt_lower_n",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%n'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%n': unknown format code 'n'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-n'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-n': unknown format code 'n'"
-  ]
- },
- {
-  "name": "dt_lower_o",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%o'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%o': unknown format code 'o'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-o'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-o': unknown format code 'o'"
-  ]
- },
- {
-  "name": "dt_lower_p",
-  "output": "[PM][]",
-  "errors": []
- },
- {
-  "name": "dt_lower_q",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%q': unknown format code 'q'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-q': unknown format code 'q'"
-  ]
- },
- {
-  "name": "dt_lower_r",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%r'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%r': unknown format code 'r'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-r'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-r': unknown format code 'r'"
-  ]
- },
- {
-  "name": "dt_lower_s",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%s'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%s': unknown format code 's'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-s'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-s': unknown format code 's'"
-  ]
- },
- {
-  "name": "dt_lower_t",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%t'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%t': unknown format code 't'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-t'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-t': unknown format code 't'"
-  ]
- },
- {
-  "name": "dt_lower_u",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%u'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%u': unknown format code 'u'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-u'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-u': unknown format code 'u'"
-  ]
- },
- {
-  "name": "dt_lower_v",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%v'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%v': unknown format code 'v'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-v'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-v': unknown format code 'v'"
-  ]
- },
- {
-  "name": "dt_lower_w",
-  "output": "[5][]",
-  "errors": []
- },
- {
-  "name": "dt_lower_x",
-  "output": "[12/3/26][12/3/26]",
-  "errors": []
- },
- {
-  "name": "dt_lower_y",
-  "output": "[26][2026]",
-  "errors": []
- },
- {
-  "name": "dt_lower_z",
-  "output": "[+0000][]",
-  "errors": []
- },
- {
-  "name": "dt_upper_a",
-  "output": "[Thursday][Thu]",
-  "errors": []
- },
- {
-  "name": "dt_upper_b",
-  "output": "[December][Dec]",
-  "errors": []
- },
- {
-  "name": "dt_upper_c",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%C'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%C': unknown format code 'C'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-C'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-C': unknown format code 'C'"
-  ]
- },
- {
-  "name": "dt_upper_d",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%D'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%D': unknown format code 'D'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-D'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-D': unknown format code 'D'"
-  ]
- },
- {
-  "name": "dt_upper_e",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%E'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%E': unknown format code 'E'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-E'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-E': unknown format code 'E'"
-  ]
- },
- {
-  "name": "dt_upper_f",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%F'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%F': unknown format code 'F'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-F'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-F': unknown format code 'F'"
-  ]
- },
- {
-  "name": "dt_upper_g",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%G'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%G': unknown format code 'G'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-G'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-G': unknown format code 'G'"
-  ]
- },
- {
-  "name": "dt_upper_h",
-  "output": "[17][17]",
-  "errors": []
- },
- {
-  "name": "dt_upper_i",
-  "output": "[05][5]",
-  "errors": []
- },
- {
-  "name": "dt_upper_j",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%J'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%J': unknown format code 'J'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-J'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-J': unknown format code 'J'"
-  ]
- },
- {
-  "name": "dt_upper_k",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%K'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%K': unknown format code 'K'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-K'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-K': unknown format code 'K'"
-  ]
- },
- {
-  "name": "dt_upper_l",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%L'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%L': unknown format code 'L'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-L'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-L': unknown format code 'L'"
-  ]
- },
- {
-  "name": "dt_upper_m",
-  "output": "[05][5]",
-  "errors": []
- },
- {
-  "name": "dt_upper_n",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%N'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%N': unknown format code 'N'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-N'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-N': unknown format code 'N'"
-  ]
- },
- {
-  "name": "dt_upper_o",
-  "output": "[][]",
-  "errors": [
-   "FATAL: java.lang.StringIndexOutOfBoundsException: Index 2 out of bounds for length 2",
-   "FATAL: java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 3"
-  ]
- },
- {
-  "name": "dt_upper_p",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%P'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%P': unknown format code 'P'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-P'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-P': unknown format code 'P'"
-  ]
- },
- {
-  "name": "dt_upper_q",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%Q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%Q': unknown format code 'Q'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-Q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-Q': unknown format code 'Q'"
-  ]
- },
- {
-  "name": "dt_upper_r",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%R'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%R': unknown format code 'R'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-R'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-R': unknown format code 'R'"
-  ]
- },
- {
-  "name": "dt_upper_s",
-  "output": "[09][9]",
-  "errors": []
- },
- {
-  "name": "dt_upper_t",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%T'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%T': unknown format code 'T'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-T'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-T': unknown format code 'T'"
-  ]
- },
- {
-  "name": "dt_upper_u",
-  "output": "[49][49]",
-  "errors": []
- },
- {
-  "name": "dt_upper_v",
-  "output": "[][]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%V'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%V': unknown format code 'V'",
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-V'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-V': unknown format code 'V'"
-  ]
- },
- {
-  "name": "dt_upper_w",
-  "output": "[49][49]",
-  "errors": []
- },
- {
-  "name": "dt_upper_x",
-  "output": "[5:05:09 PM][5:05:09 PM]",
-  "errors": []
- },
- {
-  "name": "dt_upper_y",
-  "output": "[2026][2026]",
-  "errors": []
- },
- {
-  "name": "dt_upper_z",
-  "output": "[UTC][]",
-  "errors": []
- },
- {
-  "name": "dt_lower_percent",
-  "output": "[%|%][100%]",
-  "errors": []
- },
- {
-  "name": "dt_style_short",
-  "output": "[12/3/26, 5:05 PM][Dec 3, 2026, 5:05:09 PM]",
-  "errors": []
- },
- {
-  "name": "dt_style_long",
-  "output": "[December 3, 2026, 5:05:09 PM UTC]",
-  "errors": []
- },
- {
-  "name": "dt_style_full",
-  "output": "[Thursday, December 3, 2026, 5:05:09 PM Coordinated Universal Time]",
-  "errors": []
- },
- {
-  "name": "dt_pattern_ok",
-  "output": "[2026-12-03 17:05][Thursday at 5 PM]",
-  "errors": []
- },
- {
-  "name": "dt_pattern_bad",
-  "output": "[]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format 'hello'\nOriginating Exception:\nIllegalArgumentException: Unknown pattern letter: l"
-  ]
- },
- {
-  "name": "dt_pattern_toomany",
-  "output": "[]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format 'ddd'\nOriginating Exception:\nIllegalArgumentException: Too many pattern letters: d"
-  ]
- },
- {
-  "name": "dt_nominative_pct",
-  "output": "[][December][Dec]",
-  "errors": [
-   "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%O%'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%O%': unknown format code '%'"
-  ]
- },
- {
-  "name": "dt_fmt_datetime_long",
-  "output": "[December 3, 2026, 5:05:09 PM Z][Thursday, December 3, 2026, 5:05:09 PM Z]",
-  "errors": []
- },
- {
-  "name": "rx_posix_neg",
-  "output": "ab__c|12|a#b#",
-  "errors": []
- },
- {
-  "name": "rx_posix_neg_astral",
-  "output": "a_b",
-  "errors": []
- },
- {
-  "name": "rx_posix_neg_case",
-  "output": "aB_|a__",
-  "errors": []
- },
- {
-  "name": "fn_positional",
-  "output": "1.234,567|1,234.6",
-  "errors": []
- },
- {
-  "name": "fn_kw_locale",
-  "output": "1.234,567|1.234,567",
-  "errors": []
- },
- {
-  "name": "fn_kw_precision",
-  "output": "1,234.567|1,234.6",
-  "errors": []
- },
- {
-  "name": "fn_leading",
-  "output": "[12][12][1][1,000][5][1,234.5][0]",
-  "errors": []
- },
- {
-  "name": "fn_nonstring",
-  "output": "[true][[1]][12]",
-  "errors": [
-   "WARNING: Input value 'true' could not be parsed.",
-   "WARNING: Input value '[1]' could not be parsed."
-  ]
- },
- {
-  "name": "fn_scale",
-  "output": "[1.23456][1.23456][1.2][1.4][1,234,567.89][100,000,000,000,000,000,000]",
-  "errors": []
- },
- {
-  "name": "fn_underscore",
-  "output": "[1,234.5][1.234,5]",
-  "errors": []
- },
- {
-  "name": "dl_ampm",
-  "output": "[PM][午後][PM]",
-  "errors": []
- },
- {
-  "name": "dl_zone_paris",
-  "output": "[CET][IST][EST]",
-  "errors": []
- },
- {
-  "name": "dl_bare_fr",
-  "output": "[5 49][4 49]",
-  "errors": []
- },
- {
-  "name": "dl_underscore",
-  "output": "[Dec][Dezember]",
-  "errors": []
- },
- {
-  "name": "dl_root_locale",
-  "output": "[Thu|Thu|Dec|Dec|PM|2026-12-03|17:05:09|5][2026 Dec 3 17:05:09]",
-  "errors": []
- }
-]
+[ {
+  "name" : "bool",
+  "output" : "true false true",
+  "errors" : [ ]
+}, {
+  "name" : "none",
+  "output" : "[][]",
+  "errors" : [ ]
+}, {
+  "name" : "undefined",
+  "output" : "[][][]",
+  "errors" : [ ]
+}, {
+  "name" : "list_repr",
+  "output" : "[1, a, true, null]",
+  "errors" : [ ]
+}, {
+  "name" : "dict_repr",
+  "output" : "{a=1, b=x}",
+  "errors" : [ ]
+}, {
+  "name" : "nested_repr",
+  "output" : "{l=[1, {k=v}]}",
+  "errors" : [ ]
+}, {
+  "name" : "bare_dict_key",
+  "output" : "x",
+  "errors" : [ ]
+}, {
+  "name" : "float_render",
+  "output" : "1.0 1.5 0.30000000000000004",
+  "errors" : [ ]
+}, {
+  "name" : "division",
+  "output" : "3.5 2.0 3 3 1 1",
+  "errors" : [ ]
+}, {
+  "name" : "int_float_math",
+  "output" : "3.0 2.0 1024 1.4142135623730951",
+  "errors" : [ ]
+}, {
+  "name" : "big_int",
+  "output" : "99999999990",
+  "errors" : [ ]
+}, {
+  "name" : "string_plus",
+  "output" : "ab a1",
+  "errors" : [ ]
+}, {
+  "name" : "string_plus_num",
+  "output" : "a1|11",
+  "errors" : [ ]
+}, {
+  "name" : "list_plus",
+  "output" : "[1, 2]",
+  "errors" : [ ]
+}, {
+  "name" : "string_times",
+  "output" : "",
+  "errors" : [ "FATAL: Cannot coerce 'ab' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "compare_mixed",
+  "output" : "true true true",
+  "errors" : [ ]
+}, {
+  "name" : "chained_compare",
+  "output" : " ",
+  "errors" : [ "FATAL: Error parsing '1 < 2 < 3': syntax error at position 9, encountered '<', expected '}'", "FATAL: Error parsing '3 > 2 > 2': syntax error at position 25, encountered '>', expected '}'" ]
+}, {
+  "name" : "and_or_values",
+  "output" : "[fb][true][]",
+  "errors" : [ ]
+}, {
+  "name" : "juel_ops",
+  "output" : "true false true true true",
+  "errors" : [ ]
+}, {
+  "name" : "ternary_juel",
+  "output" : "y",
+  "errors" : [ ]
+}, {
+  "name" : "inline_if_no_else",
+  "output" : "[]",
+  "errors" : [ ]
+}, {
+  "name" : "in_ops",
+  "output" : "true true true",
+  "errors" : [ ]
+}, {
+  "name" : "unary_filter",
+  "output" : "3",
+  "errors" : [ ]
+}, {
+  "name" : "neg_index",
+  "output" : "3 [2, 3]  el",
+  "errors" : [ "FATAL: Error parsing 'l[::-1]': syntax error at position 30, encountered ':', expected ']'" ]
+}, {
+  "name" : "attr_numeric",
+  "output" : "",
+  "errors" : [ "FATAL: Error parsing 'l.0': syntax error at position 4, encountered '.0', expected '}'" ]
+}, {
+  "name" : "not_precedence",
+  "output" : "",
+  "errors" : [ "FATAL: Cannot coerce 'false' of class java.lang.Boolean to class java.lang.Long (incompatible type)" ]
+}, {
+  "name" : "set_in_for",
+  "output" : "0",
+  "errors" : [ ]
+}, {
+  "name" : "set_in_if",
+  "output" : "5",
+  "errors" : [ ]
+}, {
+  "name" : "for_dict",
+  "output" : "1;2;",
+  "errors" : [ ]
+}, {
+  "name" : "for_dict_kv",
+  "output" : "a=1;b=2;",
+  "errors" : [ ]
+}, {
+  "name" : "for_dict_kv_direct",
+  "output" : "=;",
+  "errors" : [ ]
+}, {
+  "name" : "loop_vars",
+  "output" : "103truefalse3;212falsefalse3;321falsetrue3;",
+  "errors" : [ ]
+}, {
+  "name" : "loop_cycle",
+  "output" : "aba",
+  "errors" : [ ]
+}, {
+  "name" : "cycle_tag",
+  "output" : "oeo",
+  "errors" : [ ]
+}, {
+  "name" : "for_filter",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "for_else",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "for_string",
+  "output" : "[ab]",
+  "errors" : [ ]
+}, {
+  "name" : "range_variants",
+  "output" : "[0, 1, 2] [1, 2, 3] [0, 3, 6, 9] [3, 2, 1]",
+  "errors" : [ ]
+}, {
+  "name" : "do_append",
+  "output" : "[1, 2]",
+  "errors" : [ ]
+}, {
+  "name" : "dict_update",
+  "output" : "{a=1}",
+  "errors" : [ ]
+}, {
+  "name" : "append_output",
+  "output" : "true",
+  "errors" : [ ]
+}, {
+  "name" : "multi_set",
+  "output" : "",
+  "errors" : [ "FATAL: Syntax error in '{% set a, b = [1, 2] %}': Tag 'set' declares an uneven number of variables and assigned values" ]
+}, {
+  "name" : "block_set",
+  "output" : "[hi 1]",
+  "errors" : [ ]
+}, {
+  "name" : "filter_block",
+  "output" : "abc",
+  "errors" : [ "FATAL: Syntax error in '{% filter upper %}': Unknown tag: filter", "FATAL: Syntax error in '{% endfilter %}': Unknown tag: endfilter" ]
+}, {
+  "name" : "macro_basic",
+  "output" : "1B 12",
+  "errors" : [ ]
+}, {
+  "name" : "macro_varargs",
+  "output" : "[2, 3]|{z=4}",
+  "errors" : [ ]
+}, {
+  "name" : "macro_outer_var",
+  "output" : "G",
+  "errors" : [ ]
+}, {
+  "name" : "call_block",
+  "output" : "<b>hi</b>",
+  "errors" : [ ]
+}, {
+  "name" : "unless",
+  "output" : "no",
+  "errors" : [ ]
+}, {
+  "name" : "elif_else_if",
+  "output" : "bc",
+  "errors" : [ ]
+}, {
+  "name" : "whitespace_dash",
+  "output" : "abc",
+  "errors" : [ ]
+}, {
+  "name" : "whitespace_default",
+  "output" : "<ul>\n  \n  <li>1</li>\n  \n  <li>2</li>\n  \n</ul>",
+  "errors" : [ ]
+}, {
+  "name" : "raw",
+  "output" : "{{ x }}",
+  "errors" : [ ]
+}, {
+  "name" : "unknown_tag",
+  "output" : "ab",
+  "errors" : [ "FATAL: Syntax error in '{% frobnicate 1 %}': Unknown tag: frobnicate" ]
+}, {
+  "name" : "unknown_filter",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "string_methods",
+  "output" : "[Ljava.lang.String;@6c74a6b   x ",
+  "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
+}, {
+  "name" : "list_methods",
+  "output" : "1 1 2 [3, 1]",
+  "errors" : [ ]
+}, {
+  "name" : "dict_methods",
+  "output" : "[a] [1] def [a=1]",
+  "errors" : [ ]
+}, {
+  "name" : "tests",
+  "output" : "true true true true true true true",
+  "errors" : [ ]
+}, {
+  "name" : "test_sameas",
+  "output" : "true true",
+  "errors" : [ ]
+}, {
+  "name" : "test_truthy",
+  "output" : "true false false",
+  "errors" : [ ]
+}, {
+  "name" : "test_containing",
+  "output" : "true true",
+  "errors" : [ ]
+}, {
+  "name" : "f_case",
+  "output" : "Hello World Hello It's Ok",
+  "errors" : [ ]
+}, {
+  "name" : "f_split",
+  "output" : "[a, b, c] [a, b] [a, b,c]",
+  "errors" : [ ]
+}, {
+  "name" : "f_truncate",
+  "output" : "The quick ...|The quick br...|The quick ..",
+  "errors" : [ ]
+}, {
+  "name" : "f_truncatehtml",
+  "output" : "<p>Hello <b>...</b></p>",
+  "errors" : [ ]
+}, {
+  "name" : "f_striptags",
+  "output" : "a b",
+  "errors" : [ ]
+}, {
+  "name" : "f_replace",
+  "output" : "bbb bba",
+  "errors" : [ ]
+}, {
+  "name" : "f_trim",
+  "output" : "[x]",
+  "errors" : [ ]
+}, {
+  "name" : "f_center",
+  "output" : "[  x  ]",
+  "errors" : [ ]
+}, {
+  "name" : "f_wordcount",
+  "output" : "3",
+  "errors" : [ ]
+}, {
+  "name" : "f_format",
+  "output" : "x is 4",
+  "errors" : [ ]
+}, {
+  "name" : "f_indent",
+  "output" : "a\n  b|  a\n  b",
+  "errors" : [ ]
+}, {
+  "name" : "f_escape",
+  "output" : "&lt;a href=&quot;x&quot;&gt;&amp;",
+  "errors" : [ ]
+}, {
+  "name" : "f_urlencode",
+  "output" : "a+b%26c%2Fd q=x+y",
+  "errors" : [ ]
+}, {
+  "name" : "f_xmlattr",
+  "output" : "<a href=\"/x\"\nskip=\"\">",
+  "errors" : [ ]
+}, {
+  "name" : "f_tojson",
+  "output" : "{\"a\":[1,\"b\",true,null]}",
+  "errors" : [ ]
+}, {
+  "name" : "f_fromjson",
+  "output" : "2",
+  "errors" : [ ]
+}, {
+  "name" : "f_int_float",
+  "output" : "42 7 1.5 3 3",
+  "errors" : [ ]
+}, {
+  "name" : "f_round",
+  "output" : "3 4 3.14 3 2",
+  "errors" : [ ]
+}, {
+  "name" : "f_math",
+  "output" : "8 10.0 3 true 4",
+  "errors" : [ ]
+}, {
+  "name" : "f_filesize",
+  "output" : "1.5 KB 2.0 KiB 1 Byte",
+  "errors" : [ ]
+}, {
+  "name" : "f_length",
+  "output" : "3 2 1 0",
+  "errors" : [ ]
+}, {
+  "name" : "f_first_last",
+  "output" : "1 3 abc",
+  "errors" : [ ]
+}, {
+  "name" : "f_join",
+  "output" : "1, 2, 3 12",
+  "errors" : [ ]
+}, {
+  "name" : "f_join_attr",
+  "output" : "a, b",
+  "errors" : [ ]
+}, {
+  "name" : "f_sort",
+  "output" : "[1, 2, 3] [3, 2, 1] [A, b, c] [A, b, c]",
+  "errors" : [ ]
+}, {
+  "name" : "f_sort_attr",
+  "output" : "ab",
+  "errors" : [ ]
+}, {
+  "name" : "f_selectattr",
+  "output" : "a",
+  "errors" : [ ]
+}, {
+  "name" : "f_select",
+  "output" : "[1, 3, 5] [1, 3]",
+  "errors" : [ ]
+}, {
+  "name" : "f_map_filter",
+  "output" : "AB",
+  "errors" : [ ]
+}, {
+  "name" : "f_groupby",
+  "output" : "x:2;y:1;",
+  "errors" : [ ]
+}, {
+  "name" : "f_batch_slice",
+  "output" : "[[0, 1], [2, 3], [4, null]] [[0, 1], [2, 3], [4]]",
+  "errors" : [ ]
+}, {
+  "name" : "f_unique_sum",
+  "output" : "[1, 2, 3] 6  ",
+  "errors" : [ ]
+}, {
+  "name" : "f_sets",
+  "output" : "[1, 2, 3] [2] [1] [1, 3]",
+  "errors" : [ ]
+}, {
+  "name" : "f_dictsort",
+  "output" : "a2b1",
+  "errors" : [ ]
+}, {
+  "name" : "f_reverse",
+  "output" : "cba [Ljava.lang.Object;@63a18776",
+  "errors" : [ ]
+}, {
+  "name" : "f_default",
+  "output" : "[d][][d][d]",
+  "errors" : [ ]
+}, {
+  "name" : "f_pprint",
+  "output" : "(String: x) (Long: 3) (Double: 1.5) (SizeLimitingPyList: [1]) (Boolean: true)",
+  "errors" : [ ]
+}, {
+  "name" : "f_md5",
+  "output" : "5d41402abc4b2a76b9719d911017c592",
+  "errors" : [ ]
+}, {
+  "name" : "f_render",
+  "output" : "2",
+  "errors" : [ ]
+}, {
+  "name" : "f_list",
+  "output" : "[a, b] [0, 1]",
+  "errors" : [ ]
+}, {
+  "name" : "f_string",
+  "output" : "12x",
+  "errors" : [ ]
+}, {
+  "name" : "f_bool",
+  "output" : "true false true",
+  "errors" : [ ]
+}, {
+  "name" : "f_cut",
+  "output" : "abc",
+  "errors" : [ ]
+}, {
+  "name" : "f_regex_replace",
+  "output" : "a#b#",
+  "errors" : [ ]
+}, {
+  "name" : "f_urlize",
+  "output" : "see <a href=\"https://x.io\">https://x.io</a> now",
+  "errors" : [ ]
+}, {
+  "name" : "f_wordwrap",
+  "output" : "aaa bbb\nccc",
+  "errors" : [ ]
+}, {
+  "name" : "f_log_root",
+  "output" : "2.0 4.0 3.0",
+  "errors" : [ ]
+}, {
+  "name" : "f_escapejs",
+  "output" : "a'b",
+  "errors" : [ ]
+}, {
+  "name" : "f_format_number",
+  "output" : "1,234,567.891 1.234,5",
+  "errors" : [ ]
+}, {
+  "name" : "f_currency",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "d_datetimeformat",
+  "output" : "2026-12-03 17:05:09 Thu December PM 05 337",
+  "errors" : [ ]
+}, {
+  "name" : "d_datetimeformat_default",
+  "output" : "17:05 / 03-12-2026",
+  "errors" : [ ]
+}, {
+  "name" : "d_datetimeformat_tz",
+  "output" : "12:05 -0500",
+  "errors" : [ ]
+}, {
+  "name" : "d_format_date",
+  "output" : "Dec 3, 2026|12/3/26|December 3, 2026|Thursday, December 3, 2026|2026/12/03 Thursday",
+  "errors" : [ ]
+}, {
+  "name" : "d_format_time",
+  "output" : "5:05:09 PM|5:05 PM|5:05 PM",
+  "errors" : [ ]
+}, {
+  "name" : "d_format_datetime",
+  "output" : "Dec 3, 2026, 5:05:09 PM|12/3/26, 5:05 PM",
+  "errors" : [ ]
+}, {
+  "name" : "d_unixtimestamp",
+  "output" : "1796317509000",
+  "errors" : [ ]
+}, {
+  "name" : "d_plus_minus",
+  "output" : "1796403909000 1796310309000",
+  "errors" : [ ]
+}, {
+  "name" : "d_strtotime",
+  "output" : "",
+  "errors" : [ "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-12-03 10:00 with datetime format yyyy-MM-dd HH:mm" ]
+}, {
+  "name" : "d_between",
+  "output" : "3",
+  "errors" : [ ]
+}, {
+  "name" : "d_render_raw",
+  "output" : "2026-12-03 17:05:09",
+  "errors" : [ ]
+}, {
+  "name" : "neg_math_vars",
+  "output" : "-4 -1 -7 -3 7 -4",
+  "errors" : [ ]
+}, {
+  "name" : "float_math_more",
+  "output" : "2.5 6 3.0 2 2.0 3 3 6",
+  "errors" : [ ]
+}, {
+  "name" : "float_context",
+  "output" : "2.0 3.0",
+  "errors" : [ ]
+}, {
+  "name" : "for_else_nonempty",
+  "output" : "xE",
+  "errors" : [ ]
+}, {
+  "name" : "not_in_prec",
+  "output" : "false false",
+  "errors" : [ ]
+}, {
+  "name" : "not_filter_prec",
+  "output" : "false",
+  "errors" : [ ]
+}, {
+  "name" : "with_tag",
+  "output" : "",
+  "errors" : [ "FATAL: Syntax error in '{% with a = 1 %}': Unknown tag: with", "FATAL: Syntax error in '{% endwith %}': Unknown tag: endwith" ]
+}, {
+  "name" : "autoescape_tag",
+  "output" : "&lt;b&gt;",
+  "errors" : [ ]
+}, {
+  "name" : "ifchanged_tag",
+  "output" : "",
+  "errors" : [ "FATAL: Syntax error in '{% ifchanged %}': Tag 'ifchanged' expects a variable parameter" ]
+}, {
+  "name" : "call_args",
+  "output" : "",
+  "errors" : [ "FATAL: Error parsing '(i) e([1,2])': syntax error at position 7, encountered 'e', expected '}'" ]
+}, {
+  "name" : "set_tuple",
+  "output" : "12",
+  "errors" : [ ]
+}, {
+  "name" : "truncate_edge",
+  "output" : "S...|ab ...|abcdef|abc ...",
+  "errors" : [ ]
+}, {
+  "name" : "truncatehtml_more",
+  "output" : "<p>Hello...</p>|<p>Hello</p>\n<p>...</p>|<p>ab</p>",
+  "errors" : [ ]
+}, {
+  "name" : "loop_nested",
+  "output" : "11",
+  "errors" : [ "WARNING: Cannot resolve property 'parent' in '<ForLoop: 1>'" ]
+}, {
+  "name" : "items_entries",
+  "output" : "a:1|a=1;",
+  "errors" : [ ]
+}, {
+  "name" : "strtotime_zone",
+  "output" : "1796292000000",
+  "errors" : [ ]
+}, {
+  "name" : "escape_js_json",
+  "output" : "a\\\"b/c\\\\d<|a\\\"b\\/c",
+  "errors" : [ ]
+}, {
+  "name" : "bool_num_compare",
+  "output" : "",
+  "errors" : [ "FATAL: Cannot coerce 'true' of class java.lang.Boolean to class java.lang.Long (incompatible type)" ]
+}, {
+  "name" : "range_big",
+  "output" : "1000",
+  "errors" : [ ]
+}, {
+  "name" : "string_java_methods",
+  "output" : "AB true true 3 a+b",
+  "errors" : [ ]
+}, {
+  "name" : "list_in_for_unpack",
+  "output" : "12;34;",
+  "errors" : [ ]
+}, {
+  "name" : "dict_attr_vs_item",
+  "output" : "I|v",
+  "errors" : [ ]
+}, {
+  "name" : "int_filter_floats",
+  "output" : "4 8 3",
+  "errors" : [ ]
+}, {
+  "name" : "float_repr_list",
+  "output" : "[1.0, 2.5]",
+  "errors" : [ ]
+}, {
+  "name" : "undefined_filter_chain",
+  "output" : "[][0][D]",
+  "errors" : [ ]
+}, {
+  "name" : "is_string_methods_attr",
+  "output" : "",
+  "errors" : [ "WARNING: Cannot resolve property 'length' in 'abc'" ]
+}, {
+  "name" : "min_max_globals",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "sum_float",
+  "output" : "4.0",
+  "errors" : [ ]
+}, {
+  "name" : "selectattr_noargs",
+  "output" : "1",
+  "errors" : [ ]
+}, {
+  "name" : "defined_null",
+  "output" : "[false][false][false][true][true]",
+  "errors" : [ ]
+}, {
+  "name" : "rb_wordwrap_width",
+  "output" : "a\nb\nc\nd|ab|ab cd ef|ab\ncd\nef",
+  "errors" : [ ]
+}, {
+  "name" : "rb_indent_negative",
+  "output" : "[a\nb]",
+  "errors" : [ ]
+}, {
+  "name" : "rb_round_scale",
+  "output" : "1.500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000|0.10000000000000000000|2.50000",
+  "errors" : [ ]
+}, {
+  "name" : "rb_unescape_bad_entity",
+  "output" : "|&#99999999999;x&#x80000000;",
+  "errors" : [ "FATAL: java.lang.IllegalArgumentException: Not a valid Unicode code point: 0x5F5E0FF" ]
+}, {
+  "name" : "rb_center_width",
+  "output" : "[                                       ab                                       ][  ab  ][                                       ab                                       ]",
+  "errors" : [ ]
+}, {
+  "name" : "rb_slice_batch_large",
+  "output" : "[[1, 2, 3]]|[[1, 2, 3, null, null]]|[[1, 2], [3, 0]]",
+  "errors" : [ "WARNING: The value of the 'slices' parameter is greater than 1000. It's been reduced to 1000" ]
+}, {
+  "name" : "rb_bad_expr_local",
+  "output" : "before  after",
+  "errors" : [ "FATAL: Error parsing 'a @ b': lexical error at position 12, encountered invalid character '@', expected expression token" ]
+}, {
+  "name" : "rb_slice_sizes",
+  "output" : "[[1, 2, 3]]|[[1, 2, 3], [4, 5]]|1000",
+  "errors" : [ "WARNING: The value of the 'slices' parameter is greater than 1000. It's been reduced to 1000" ]
+}, {
+  "name" : "rb_slice_zero",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'slice': 1st argument with value 0 must be a positive number" ]
+}, {
+  "name" : "rb_batch_sizes",
+  "output" : "[[]][[[1, 2, 3]]][[]]",
+  "errors" : [ ]
+}, {
+  "name" : "rb_round_digits",
+  "output" : "1.2345678901234567|1.0000000000000002|0.000123456789012346|0|2.35",
+  "errors" : [ ]
+}, {
+  "name" : "rb_indent_one_line",
+  "output" : "1",
+  "errors" : [ ]
+}, {
+  "name" : "fx_is_number_double",
+  "output" : "true true false true false false",
+  "errors" : [ ]
+}, {
+  "name" : "fx_plus_months_clamp",
+  "output" : "2026-02-28 2025-02-28",
+  "errors" : [ ]
+}, {
+  "name" : "fx_plus_unknown_unit",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'plus_time': 2nd argument with value fortnights must be a valid temporal unit" ]
+}, {
+  "name" : "fx_strtotime_adjacent",
+  "output" : "1767366240000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_z",
+  "output" : "1767366240000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_V",
+  "output" : "1767362640000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_O",
+  "output" : "1767359040000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_X1",
+  "output" : "1767359040000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_bad_field",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-13-45 15:04 +0000 with datetime format yyyy-MM-dd HH:mm Z" ]
+}, {
+  "name" : "fx_strtotime_yy",
+  "output" : "1767366240000 -61346537760000",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_quote",
+  "output" : "3 o'clock PM",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_Y_w",
+  "output" : "2026 01 2027 01",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_Q",
+  "output" : "1 01 Q1 1st quarter",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_narrow",
+  "output" : "J F",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_zone_long",
+  "output" : "Eastern Standard Time",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_X",
+  "output" : "+0530 +0530 +05:30 Z",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_ZZZZ",
+  "output" : "GMT+05:30 +05:30",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pattern_eee",
+  "output" : "6 06 Fri Friday",
+  "errors" : [ ]
+}, {
+  "name" : "fx_regex_flags",
+  "output" : "Jello",
+  "errors" : [ ]
+}, {
+  "name" : "fx_regex_group0",
+  "output" : "a[b]c",
+  "errors" : [ ]
+}, {
+  "name" : "fx_regex_invalid",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value ( must be valid regex" ]
+}, {
+  "name" : "fx_truncatehtml_entity",
+  "output" : "<p>a &amp;...</p>",
+  "errors" : [ ]
+}, {
+  "name" : "fx_truncatehtml_lt",
+  "output" : "a &lt; b...|x &lt; y <i>zz</i>",
+  "errors" : [ ]
+}, {
+  "name" : "fx_split_limit",
+  "output" : "[a, b,c,d] [a, b,c]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_ipaddr",
+  "output" : "true true false  false ",
+  "errors" : [ ]
+}, {
+  "name" : "fx_int_base",
+  "output" : "0 7 12 12 3",
+  "errors" : [ ]
+}, {
+  "name" : "fx_float_trim",
+  "output" : "0.0 9.0",
+  "errors" : [ ]
+}, {
+  "name" : "fx_replace_empty",
+  "output" : "abc",
+  "errors" : [ ]
+}, {
+  "name" : "fx_odd_even",
+  "output" : "true false false true true true",
+  "errors" : [ ]
+}, {
+  "name" : "fx_odd_none",
+  "output" : "[false]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_bad_timezone",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid timezone: Mars/Base" ]
+}, {
+  "name" : "fx_bad_timezone_fd",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid time zone: Nope/Nope" ]
+}, {
+  "name" : "fx_unicode_ident",
+  "output" : "[1]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_divisibleby_neg",
+  "output" : " true",
+  "errors" : [ "FATAL: Syntax error in 'divisibleby': requires 1 argument (name of expression test to filter by)" ]
+}, {
+  "name" : "fx_unary_minus_filter",
+  "output" : "-2 -2 -2",
+  "errors" : [ ]
+}, {
+  "name" : "fx_recursive_macro",
+  "output" : "3",
+  "errors" : [ "WARNING: Cycle detected for macro 'f'" ]
+}, {
+  "name" : "fx_double_exp",
+  "output" : "1.0E20 1.5E7 1.0E-4 0.001 1234567.0 1.23456789E7",
+  "errors" : [ ]
+}, {
+  "name" : "fx_double_exp2",
+  "output" : "1.0E20 9.5367431640625E-7",
+  "errors" : [ ]
+}, {
+  "name" : "fx_long_pow_overflow",
+  "output" : "9223372036854775807",
+  "errors" : [ ]
+}, {
+  "name" : "fx_strtotime_dateonly",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.interpret.InterpretException: stringToTime() could not match datetime input 2026-01-02 +0000 with datetime format yyyy-MM-dd Z" ]
+}, {
+  "name" : "fx_string_subscript",
+  "output" : "[][]",
+  "errors" : [ "WARNING: Cannot resolve property '1' in 'abc'", "WARNING: Cannot resolve property '0' in 'xyz'" ]
+}, {
+  "name" : "fx_regex_more",
+  "output" : "a$b$c baa2 xA",
+  "errors" : [ ]
+}, {
+  "name" : "fx_ipaddr_functions",
+  "output" : "192.168.1.0 255.255.255.0 192.168.1.255 192.168.1.1 24 192.168.1.5 true true [1.2.3.4, ::1]",
+  "errors" : [ ]
+}, {
+  "name" : "fx_truncatehtml_untruncated",
+  "output" : "<div>\n a &amp; b\n</div>\n<p>c</p>|a&nbsp;b &lt; c",
+  "errors" : [ ]
+}, {
+  "name" : "fx_comma_numbers",
+  "output" : "1000 1000.0 false 1,0001",
+  "errors" : [ ]
+}, {
+  "name" : "fx_comma_numbers2",
+  "output" : " ",
+  "errors" : [ "FATAL: Cannot coerce '1,000' of class java.lang.String to class java.lang.Long (incompatible value)", "FATAL: Cannot coerce '1,000' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_string_arith",
+  "output" : "10 5.0 true  4 true",
+  "errors" : [ "FATAL: Cannot coerce ' 5' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_string_arith_bad",
+  "output" : "[][][100.0]",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)", "FATAL: Cannot coerce 'x' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_utf16_index",
+  "output" : "|5|?...|😀|cba??|😀abc|5",
+  "errors" : [ "WARNING: Cannot resolve property '1' in '😀abc'" ]
+}, {
+  "name" : "fx_utf16_center",
+  "output" : "[ 😀ab ] 1 😀AB",
+  "errors" : [ ]
+}, {
+  "name" : "fx_empty_compare",
+  "output" : "n|0|true",
+  "errors" : [ ]
+}, {
+  "name" : "fx_bad_compare_else",
+  "output" : "e",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fx_pow_negative",
+  "output" : "0|0|0.5",
+  "errors" : [ ]
+}, {
+  "name" : "fx_pow_floordiv_string",
+  "output" : "[][]",
+  "errors" : [ "FATAL: InterpretException: Error resolving expression ['2' ** 2]: IllegalArgumentException: Unsupported operand type(s) for **: '2' (String) and '2' (Long)", "FATAL: InterpretException: Error resolving expression ['7' // 2]: IllegalArgumentException: Unsupported operand type(s) for //: '7' (String) and '2' (Long)" ]
+}, {
+  "name" : "fx_odd_even_float",
+  "output" : "true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_continue",
+  "output" : "13",
+  "errors" : [ ]
+}, {
+  "name" : "dv_dict_list",
+  "output" : "[{a=1, b=2}]|12",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_true",
+  "output" : "[true][false]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_false",
+  "output" : "[true][false]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_notequalto",
+  "output" : "[]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_range_limit",
+  "output" : "1000|1000|999",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncate_second_arg",
+  "output" : "h...|h~|hello~",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncate_kwargs",
+  "output" : "The quick ...|The quick ...|The quick br...|The quick br...",
+  "errors" : [ ]
+}, {
+  "name" : "dv_or_and",
+  "output" : "1|b|a|true|false",
+  "errors" : [ ]
+}, {
+  "name" : "dv_floordiv_negative",
+  "output" : "3|-4|3.0|3",
+  "errors" : [ ]
+}, {
+  "name" : "dv_bool_print",
+  "output" : "true|true|false|[true]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_lte_gte_tests",
+  "output" : "||true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_le_test",
+  "output" : "[true]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_ge_test",
+  "output" : "[true]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_selectattr_lte",
+  "output" : "|",
+  "errors" : [ "FATAL: Invalid argument in 'selectattr': 2nd argument with value lte must be the name of an expression test", "FATAL: Invalid argument in 'selectattr': 2nd argument with value gte must be the name of an expression test" ]
+}, {
+  "name" : "dv_escapejs",
+  "output" : "It's <b>\\\"q\\\"</b>",
+  "errors" : [ ]
+}, {
+  "name" : "dv_escape_js",
+  "output" : "[]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr",
+  "output" : "<div class=\"bold\"\nid=\"sidebar\"></div>|<div class=\"bold\"\nid=\"sidebar\"></div>",
+  "errors" : [ ]
+}, {
+  "name" : "dv_plus_half_days",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'plus_time': 2nd argument with value half_days must be a valid temporal unit" ]
+}, {
+  "name" : "dv_plus_halfdays",
+  "output" : "[43200000]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_java_only",
+  "output" : "|",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value (a)\\1 must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value a(?=b) must be valid regex" ]
+}, {
+  "name" : "dv_default_kwargs",
+  "output" : "[x][x][][]",
+  "errors" : [ "FATAL: Argument named 'boolean' is invalid for filter default" ]
+}, {
+  "name" : "dv_round_kwargs",
+  "output" : "2|2|2",
+  "errors" : [ ]
+}, {
+  "name" : "dv_map_forms",
+  "output" : "A,B|x|x",
+  "errors" : [ ]
+}, {
+  "name" : "dv_loop_depth",
+  "output" : "101",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncatehtml_doc",
+  "output" : "<p>I want to truncate this..</p>|<p>I want to truncate this...</p>",
+  "errors" : [ ]
+}, {
+  "name" : "dv_ternary",
+  "output" : "y|n",
+  "errors" : [ ]
+}, {
+  "name" : "dv_unless_else",
+  "output" : "a|b",
+  "errors" : [ ]
+}, {
+  "name" : "dv_concat_tilde",
+  "output" : "a1[2]|[1, 2]|ab",
+  "errors" : [ ]
+}, {
+  "name" : "dv_strtodate_no_zone",
+  "output" : "before[2025-12-01 00:00:00]after",
+  "errors" : [ ]
+}, {
+  "name" : "dv_namespace",
+  "output" : "before[3]after",
+  "errors" : [ ]
+}, {
+  "name" : "dv_flip",
+  "output" : "beforeaafter",
+  "errors" : [ "FATAL: Syntax error in '{% flip %}': Unknown tag: flip", "FATAL: Syntax error in '{% endflip %}': Unknown tag: endflip" ]
+}, {
+  "name" : "dv_escape_js_chars",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "dv_flip_blocks",
+  "output" : "[<div>1</div><div>2</div>]",
+  "errors" : [ "FATAL: Syntax error in '{% flip %}': Unknown tag: flip", "FATAL: Syntax error in '{% endflip %}': Unknown tag: endflip" ]
+}, {
+  "name" : "dv_break_nested_if",
+  "output" : "after[2]|1121",
+  "errors" : [ ]
+}, {
+  "name" : "dv_set_dotted",
+  "output" : "1|y|{a=1}|2|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_strtodate_forms",
+  "output" : "2025-12-01 00:00:00|2025-12-01 00:00:00|1764547200000|2025",
+  "errors" : [ ]
+}, {
+  "name" : "dv_is_true_strings",
+  "output" : "false|false|false",
+  "errors" : [ ]
+}, {
+  "name" : "dv_truncate_bool",
+  "output" : "hello...|hello...|hello...",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr_autospace",
+  "output" : "<ax=\"1\">|<a x=\"1\">",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_outside",
+  "output" : "",
+  "errors" : [ "FATAL: NotInLoopException: `break` called while not in a for loop" ]
+}, {
+  "name" : "dv_strtodate_bad",
+  "output" : "before[]after",
+  "errors" : [ "FATAL: Error invoking function 'strtodate'" ]
+}, {
+  "name" : "dv_regex_re2",
+  "output" : "a#|[${n}]b|||||xb",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value (?<n>a) must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value a++ must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value b\\Z must be valid regex", "FATAL: Invalid argument in 'regex_replace': 1st argument with value (?>a) must be valid regex" ]
+}, {
+  "name" : "dv_kwargs_sort",
+  "output" : "[2,1][2,1]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_join",
+  "output" : "[2,1][{n=2}n{n=1}]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_groupby",
+  "output" : "[21]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_unique",
+  "output" : "[1][1]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_misc",
+  "output" : "[x b][  ab  ][1.5 KiB][5][[a, b]][ab]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_kwargs_regex",
+  "output" : "[axc][ayc]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_escape_js_ctrl",
+  "output" : "",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr_null",
+  "output" : "<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nskip=\"\">|<a href=\"/x\"\nk=\"v\">",
+  "errors" : [ ]
+}, {
+  "name" : "dv_xmlattr_div",
+  "output" : "<div href=\"/x\"\nskip=\"\"></div>|<p a=\"1\"\nb=\"2\">x</p>|[ a=\"1\"\nb=\"2\"]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_cycle_spaces",
+  "output" : "",
+  "errors" : [ "FATAL: Syntax error in '{% cycle 'o', 'e' %}': Tag 'cycle' expects 1 or 3 helper(s), was: 2" ]
+}, {
+  "name" : "dv_is_in",
+  "output" : "[true][false]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_skill_replacements",
+  "output" : "a,b,c|c,b,a|1|3|6|[x, y]|hello~",
+  "errors" : [ ]
+}, {
+  "name" : "dv_for_if_wrap",
+  "output" : "none",
+  "errors" : [ ]
+}, {
+  "name" : "dv_if_unknown_test",
+  "output" : "aNb",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_in_macro",
+  "output" : "A1B",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_not_rendered",
+  "output" : "ab",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_unicode_escapes",
+  "output" : "aXc|X",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_posix",
+  "output" : "XXX1|a_b_c",
+  "errors" : [ ]
+}, {
+  "name" : "dv_cycle_as",
+  "output" : "[o, e][o, e][o, e]",
+  "errors" : [ ]
+}, {
+  "name" : "dv_strftime_dash",
+  "output" : "2024-03-05 00:00:00|2024-03-05 00:00:00",
+  "errors" : [ ]
+}, {
+  "name" : "dv_reject_kwarg",
+  "output" : "[]",
+  "errors" : [ "FATAL: Syntax error in 'equalto': requires 1 argument (other object to check equality against)" ]
+}, {
+  "name" : "dv_break_render_in_loop",
+  "output" : "A1B|A123B",
+  "errors" : [ ]
+}, {
+  "name" : "dv_break_macro_no_loop",
+  "output" : "ABN",
+  "errors" : [ "FATAL: Error invoking function 'm'" ]
+}, {
+  "name" : "dv_break_caller",
+  "output" : "A[]B",
+  "errors" : [ "FATAL: Error invoking function 'caller'" ]
+}, {
+  "name" : "dv_break_render_no_loop",
+  "output" : "AB",
+  "errors" : [ "FATAL: com.hubspot.jinjava.interpret.NotInLoopException: `break` called while not in a for loop" ]
+}, {
+  "name" : "dv_break_set_block",
+  "output" : "",
+  "errors" : [ "FATAL: NotInLoopException: `break` called while not in a for loop" ]
+}, {
+  "name" : "dv_divisibleby_value_first",
+  "output" : "false|false|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "dv_regex_posix_unknown",
+  "output" : "[]",
+  "errors" : [ "FATAL: Invalid argument in 'regex_replace': 1st argument with value [[:foo:]] must be valid regex" ]
+}, {
+  "name" : "dv_break_call_tag",
+  "output" : "AB",
+  "errors" : [ "FATAL: Error invoking function 'w'" ]
+}, {
+  "name" : "es_eq_zero",
+  "output" : "true|true|false|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "es_eq_var",
+  "output" : "true|false|y",
+  "errors" : [ ]
+}, {
+  "name" : "es_eq_other",
+  "output" : "true||false|true|false",
+  "errors" : [ "FATAL: Cannot coerce ' ' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "es_lt_zero",
+  "output" : "true|true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "es_in_list",
+  "output" : "true|false",
+  "errors" : [ ]
+}, {
+  "name" : "es_eq_nonnum",
+  "output" : "[]",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "es_ne_nonnum",
+  "output" : "[]",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "es_eq_decimal_long",
+  "output" : "[]",
+  "errors" : [ "FATAL: Cannot coerce '1.5' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "es_eq_decimal_double",
+  "output" : "true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "es_eq_str_bool",
+  "output" : "false|true|true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "es_in_mixed",
+  "output" : "true|true|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "es_in_nonnum",
+  "output" : "[false]",
+  "errors" : [ ]
+}, {
+  "name" : "es_in_mixed_list",
+  "output" : "true|false|true",
+  "errors" : [ ]
+}, {
+  "name" : "tv_false_string",
+  "output" : "nnyn",
+  "errors" : [ ]
+}, {
+  "name" : "tv_false_string_ops",
+  "output" : "true|x|false|2",
+  "errors" : [ ]
+}, {
+  "name" : "tv_false_string_filters",
+  "output" : "[a]|[false]|d",
+  "errors" : [ ]
+}, {
+  "name" : "tv_false_string_safe",
+  "output" : "n",
+  "errors" : [ ]
+}, {
+  "name" : "tv_false_string_test",
+  "output" : "false",
+  "errors" : [ ]
+}, {
+  "name" : "es_in_per_element",
+  "output" : "false|false|true|true|false",
+  "errors" : [ ]
+}, {
+  "name" : "es_in_none",
+  "output" : "true|true|true|true|false",
+  "errors" : [ ]
+}, {
+  "name" : "es_eq_trim",
+  "output" : "true|true|[]",
+  "errors" : [ "FATAL: Cannot coerce ' 1' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "es_eq_lists",
+  "output" : "false|false|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "fu_unless_abort",
+  "output" : "AuB",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fu_unless_abort_noelse",
+  "output" : "AuB",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fu_indent_blank",
+  "output" : "[  a\n  \n  b\n    \n  c]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_indent_blank_first",
+  "output" : "[a\n  \n  b]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_set_loop",
+  "output" : "55",
+  "errors" : [ ]
+}, {
+  "name" : "fu_set_loop_index",
+  "output" : "||",
+  "errors" : [ "WARNING: Cannot resolve property 'index' in '5'" ]
+}, {
+  "name" : "fu_list_methods",
+  "output" : "-1|1|false|false",
+  "errors" : [ ]
+}, {
+  "name" : "fu_list_remove",
+  "output" : "[1]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_eq_safe",
+  "output" : "[]|false|true",
+  "errors" : [ "FATAL: Cannot coerce '1' of class com.hubspot.jinjava.objects.SafeString to class java.lang.Long (incompatible type)" ]
+}, {
+  "name" : "fu_eq_long_overflow",
+  "output" : "[]",
+  "errors" : [ "FATAL: Cannot coerce '99999999999999999999' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fu_eq_hexfloat",
+  "output" : "[true]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_eq_safe_both",
+  "output" : "false|true|[true]|[true]|true",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_half",
+  "output" : "2.68|1.01|0.13|3|-3",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_scale",
+  "output" : "0.1000000000000000|0.10000000000000000|0.10000000000000000000|1.100000000000000|2.675000000000000000",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_negative",
+  "output" : "1.2E+3|1.23E+3|1.3E+3|1.2E+3",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_large",
+  "output" : "100000000000000000000.00|1500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0|123456789012.3",
+  "errors" : [ ]
+}, {
+  "name" : "nf_round_small",
+  "output" : "1.00E-10|1.000E-7|0.000",
+  "errors" : [ ]
+}, {
+  "name" : "nf_pow_long",
+  "output" : "9223372036854775807|9223372036854775807|4611686018427387904|-9223372036854775808|-9223372036854775808",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_a",
+  "output" : "[Thu][Thu]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_b",
+  "output" : "[Dec][12]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_c",
+  "output" : "[Dec 3, 2026, 5:05:09 PM][Dec 3, 2026, 5:05:09 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_d",
+  "output" : "[03][3]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_e",
+  "output" : "[3][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_f",
+  "output" : "[000000][00000]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_g",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%g'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%g': unknown format code 'g'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-g'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-g': unknown format code 'g'" ]
+}, {
+  "name" : "dt_lower_h",
+  "output" : "[05][5]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_i",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%i'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%i': unknown format code 'i'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-i'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-i': unknown format code 'i'" ]
+}, {
+  "name" : "dt_lower_j",
+  "output" : "[337][337]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_k",
+  "output" : "[17][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_l",
+  "output" : "[5][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_m",
+  "output" : "[12][12]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_n",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%n'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%n': unknown format code 'n'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-n'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-n': unknown format code 'n'" ]
+}, {
+  "name" : "dt_lower_o",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%o'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%o': unknown format code 'o'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-o'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-o': unknown format code 'o'" ]
+}, {
+  "name" : "dt_lower_p",
+  "output" : "[PM][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_q",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%q': unknown format code 'q'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-q': unknown format code 'q'" ]
+}, {
+  "name" : "dt_lower_r",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%r'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%r': unknown format code 'r'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-r'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-r': unknown format code 'r'" ]
+}, {
+  "name" : "dt_lower_s",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%s'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%s': unknown format code 's'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-s'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-s': unknown format code 's'" ]
+}, {
+  "name" : "dt_lower_t",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%t'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%t': unknown format code 't'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-t'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-t': unknown format code 't'" ]
+}, {
+  "name" : "dt_lower_u",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%u'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%u': unknown format code 'u'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-u'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-u': unknown format code 'u'" ]
+}, {
+  "name" : "dt_lower_v",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%v'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%v': unknown format code 'v'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-v'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-v': unknown format code 'v'" ]
+}, {
+  "name" : "dt_lower_w",
+  "output" : "[5][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_x",
+  "output" : "[12/3/26][12/3/26]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_y",
+  "output" : "[26][2026]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_z",
+  "output" : "[+0000][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_a",
+  "output" : "[Thursday][Thu]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_b",
+  "output" : "[December][Dec]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_c",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%C'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%C': unknown format code 'C'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-C'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-C': unknown format code 'C'" ]
+}, {
+  "name" : "dt_upper_d",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%D'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%D': unknown format code 'D'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-D'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-D': unknown format code 'D'" ]
+}, {
+  "name" : "dt_upper_e",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%E'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%E': unknown format code 'E'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-E'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-E': unknown format code 'E'" ]
+}, {
+  "name" : "dt_upper_f",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%F'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%F': unknown format code 'F'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-F'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-F': unknown format code 'F'" ]
+}, {
+  "name" : "dt_upper_g",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%G'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%G': unknown format code 'G'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-G'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-G': unknown format code 'G'" ]
+}, {
+  "name" : "dt_upper_h",
+  "output" : "[17][17]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_i",
+  "output" : "[05][5]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_j",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%J'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%J': unknown format code 'J'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-J'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-J': unknown format code 'J'" ]
+}, {
+  "name" : "dt_upper_k",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%K'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%K': unknown format code 'K'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-K'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-K': unknown format code 'K'" ]
+}, {
+  "name" : "dt_upper_l",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%L'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%L': unknown format code 'L'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-L'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-L': unknown format code 'L'" ]
+}, {
+  "name" : "dt_upper_m",
+  "output" : "[05][5]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_n",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%N'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%N': unknown format code 'N'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-N'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-N': unknown format code 'N'" ]
+}, {
+  "name" : "dt_upper_o",
+  "output" : "[][]",
+  "errors" : [ "FATAL: java.lang.StringIndexOutOfBoundsException: Index 2 out of bounds for length 2", "FATAL: java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 3" ]
+}, {
+  "name" : "dt_upper_p",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%P'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%P': unknown format code 'P'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-P'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-P': unknown format code 'P'" ]
+}, {
+  "name" : "dt_upper_q",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%Q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%Q': unknown format code 'Q'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-Q'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-Q': unknown format code 'Q'" ]
+}, {
+  "name" : "dt_upper_r",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%R'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%R': unknown format code 'R'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-R'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-R': unknown format code 'R'" ]
+}, {
+  "name" : "dt_upper_s",
+  "output" : "[09][9]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_t",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%T'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%T': unknown format code 'T'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-T'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-T': unknown format code 'T'" ]
+}, {
+  "name" : "dt_upper_u",
+  "output" : "[49][49]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_v",
+  "output" : "[][]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%V'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%V': unknown format code 'V'", "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%-V'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%-V': unknown format code 'V'" ]
+}, {
+  "name" : "dt_upper_w",
+  "output" : "[49][49]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_x",
+  "output" : "[5:05:09 PM][5:05:09 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_y",
+  "output" : "[2026][2026]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_upper_z",
+  "output" : "[UTC][]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_lower_percent",
+  "output" : "[%|%][100%]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_style_short",
+  "output" : "[12/3/26, 5:05 PM][Dec 3, 2026, 5:05:09 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_style_long",
+  "output" : "[December 3, 2026, 5:05:09 PM UTC]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_style_full",
+  "output" : "[Thursday, December 3, 2026, 5:05:09 PM Coordinated Universal Time]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_pattern_ok",
+  "output" : "[2026-12-03 17:05][Thursday at 5 PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dt_pattern_bad",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format 'hello'\nOriginating Exception:\nIllegalArgumentException: Unknown pattern letter: l" ]
+}, {
+  "name" : "dt_pattern_toomany",
+  "output" : "[]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format 'ddd'\nOriginating Exception:\nIllegalArgumentException: Too many pattern letters: d" ]
+}, {
+  "name" : "dt_nominative_pct",
+  "output" : "[][December][Dec]",
+  "errors" : [ "FATAL: com.hubspot.jinjava.objects.date.InvalidDateFormatException: Invalid date format '%O%'\nOriginating Exception:\nInvalidDateFormatException: Invalid date format '%O%': unknown format code '%'" ]
+}, {
+  "name" : "dt_fmt_datetime_long",
+  "output" : "[December 3, 2026, 5:05:09 PM Z][Thursday, December 3, 2026, 5:05:09 PM Z]",
+  "errors" : [ ]
+}, {
+  "name" : "rx_posix_neg",
+  "output" : "ab__c|12|a#b#",
+  "errors" : [ ]
+}, {
+  "name" : "rx_posix_neg_astral",
+  "output" : "a_b",
+  "errors" : [ ]
+}, {
+  "name" : "rx_posix_neg_case",
+  "output" : "aB_|a__",
+  "errors" : [ ]
+}, {
+  "name" : "fn_positional",
+  "output" : "1.234,567|1,234.6",
+  "errors" : [ ]
+}, {
+  "name" : "fn_kw_locale",
+  "output" : "1.234,567|1.234,567",
+  "errors" : [ ]
+}, {
+  "name" : "fn_kw_precision",
+  "output" : "1,234.567|1,234.6",
+  "errors" : [ ]
+}, {
+  "name" : "fn_leading",
+  "output" : "[12][12][1][1,000][5][1,234.5][0]",
+  "errors" : [ ]
+}, {
+  "name" : "fn_nonstring",
+  "output" : "[true][[1]][12]",
+  "errors" : [ "WARNING: Input value 'true' could not be parsed.", "WARNING: Input value '[1]' could not be parsed." ]
+}, {
+  "name" : "fn_scale",
+  "output" : "[1.23456][1.23456][1.2][1.4][1,234,567.89][100,000,000,000,000,000,000]",
+  "errors" : [ ]
+}, {
+  "name" : "fn_underscore",
+  "output" : "[1,234.5][1.234,5]",
+  "errors" : [ ]
+}, {
+  "name" : "dl_ampm",
+  "output" : "[PM][午後][PM]",
+  "errors" : [ ]
+}, {
+  "name" : "dl_zone_paris",
+  "output" : "[CET][IST][EST]",
+  "errors" : [ ]
+}, {
+  "name" : "dl_bare_fr",
+  "output" : "[5 49][4 49]",
+  "errors" : [ ]
+}, {
+  "name" : "dl_underscore",
+  "output" : "[Dec][Dezember]",
+  "errors" : [ ]
+}, {
+  "name" : "dl_root_locale",
+  "output" : "[Thu|Thu|Dec|Dec|PM|2026-12-03|17:05:09|5][2026 Dec 3 17:05:09]",
+  "errors" : [ ]
+}, {
+  "name" : "none_missing",
+  "output" : "[true][true][true][false][true]",
+  "errors" : [ ]
+}, {
+  "name" : "tojson_sorted_keys",
+  "output" : "{\"b\":1,\"a\":{\"d\":1,\"c\":2}}",
+  "errors" : [ ]
+} ]

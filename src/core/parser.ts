@@ -8,6 +8,11 @@ import { dbl } from './runtime.ts';
 export interface ExtensionTagSpec {
   /** true if the tag wraps a body closed by `end_<name>` or `end<name>`. */
   hasBody: boolean;
+  /**
+   * true to skip expression parsing and hand the tag the raw text after its
+   * name (TagCall.raw), for tags whose arguments aren't HubL expressions.
+   */
+  rawArgs?: boolean;
 }
 
 export interface ParseOptions extends LexOptions {
@@ -678,6 +683,11 @@ export class Parser {
     }
 
     const ext = this.extensionTags.get(seg.name);
+    if (ext?.rawArgs) {
+      const raw = seg.source.replace(/^\{%[-+]?\s*[^\s%}-]+/, '').replace(/[-+]?%\}$/, '').trim();
+      const body = ext.hasBody ? this.parseBody(['end_' + seg.name], line, seg.name).body : null;
+      return { type: 'Extension', tag: seg.name, args: [], kwargs: [], raw, body, line };
+    }
     if (ext) {
       // A bad argument is an expression-level error: the tag still renders, and
       // evaluating the Error argument produces the warning.

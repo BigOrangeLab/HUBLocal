@@ -342,5 +342,260 @@
   "name": "hd_date_hint",
   "template": "{{ \"2026-11-01\"|strtodate(\"yyyy-MM-dd\")|unixtimestamp }}[{{ hubdb_table_rows('hublocal_conf', 'when__gt=' ~ (\"2026-11-01\"|strtodate(\"yyyy-MM-dd\")|unixtimestamp))|map(attribute='title')|join(',') }}]",
   "context": {}
+ },
+ {
+  "name": "md_basic",
+  "template": "{% module \"m1\" path=\"./_fx/hl_card\" %}",
+  "context": {}
+ },
+ {
+  "name": "md_absolute",
+  "template": "{% module \"m1a\" path=\"/{{FOLDER}}/_fx/hl_card\" %}",
+  "context": {}
+ },
+ {
+  "name": "md_override",
+  "template": "{% module \"m2\" path=\"/{{FOLDER}}/_fx/hl_card\" heading=\"Hi\" count=7 show=False items=[\"x\"] meta={\"kicker\": \"K\"} tint={\"color\": \"#00ff00\", \"opacity\": 100} cta={\"url\": {\"href\": \"/about\"}} %}",
+  "context": {}
+ },
+ {
+  "name": "md_notfound",
+  "template": "[{% module \"m3\" path=\"./_fx/nope\" %}][{% module \"m3b\" path=\"./_fx/nope\" no_wrapper=True %}]",
+  "context": {}
+ },
+ {
+  "name": "md_nowrap",
+  "template": "[{% module \"m4\" path=\"/{{FOLDER}}/_fx/hl_card.module\" no_wrapper=True %}]",
+  "context": {}
+ },
+ {
+  "name": "md_label",
+  "template": "{% module \"m5\" path=\"/{{FOLDER}}/_fx/hl_card\" label=\"Card label\" %}",
+  "context": {}
+ },
+ {
+  "name": "md_export",
+  "template": "{% module \"m6\" path=\"/{{FOLDER}}/_fx/hl_card\" export_to_template_context=True heading=\"Ex\" %}[{{ widget_data.m6.heading }}][{{ widget_data.m6.items }}][{{ widget_data.m6.tint.css }}]",
+  "context": {}
+ },
+ {
+  "name": "md_unnamed",
+  "template": "{% module path=\"./_fx/hl_card\" %}",
+  "context": {}
+ },
+ {
+  "name": "md_context",
+  "template": "{% set heading = \"outer\" %}{% module \"m7\" path=\"./_fx/hl_card\" heading=heading ~ \"!\" %}",
+  "context": {}
+ },
+ {
+  "name": "mp_01",
+  "template": "{% set h = \"V\" %}{% module \"p1\" path=\"./_fx/hl_mini\" n=7 %}",
+  "context": {}
+ },
+ {
+  "name": "mp_02",
+  "template": "{% set h = \"V\" %}{% module \"p2\" path=\"./_fx/hl_mini\" n=-3 %}",
+  "context": {}
+ },
+ {
+  "name": "mp_03",
+  "template": "{% set h = \"V\" %}{% module \"p3\" path=\"./_fx/hl_mini\" n=\"7\" %}",
+  "context": {}
+ },
+ {
+  "name": "mp_04",
+  "template": "{% set h = \"V\" %}{% module \"p4\" path=\"./_fx/hl_mini\" n=2.5 %}",
+  "context": {}
+ },
+ {
+  "name": "mp_05",
+  "template": "{% set h = \"V\" %}{% module \"p5\" path=\"./_fx/hl_mini\" b=false %}",
+  "context": {}
+ },
+ {
+  "name": "mp_06",
+  "template": "{% set h = \"V\" %}{% module \"p6\" path=\"./_fx/hl_mini\" b=\"false\" %}",
+  "context": {}
+ },
+ {
+  "name": "mp_07",
+  "template": "{% set h = \"V\" %}{% module \"p7\" path=\"./_fx/hl_mini\" b=False %}",
+  "context": {}
+ },
+ {
+  "name": "mp_08",
+  "template": "{% set h = \"V\" %}{% module \"p8\" path=\"./_fx/hl_mini\" b=0 %}",
+  "context": {}
+ },
+ {
+  "name": "mp_09",
+  "template": "{% set h = \"V\" %}{% module \"p9\" path=\"./_fx/hl_mini\" c=y %}",
+  "context": {}
+ },
+ {
+  "name": "mp_10",
+  "template": "{% set h = \"V\" %}{% module \"p10\" path=\"./_fx/hl_mini\" c=\"y\" %}",
+  "context": {}
+ },
+ {
+  "name": "mp_11",
+  "template": "{% set h = \"V\" %}{% module \"p11\" path=\"./_fx/hl_mini\" t=h %}",
+  "context": {}
+ },
+ {
+  "name": "mp_12",
+  "template": "{% set h = \"V\" %}{% module \"p12\" path=\"./_fx/hl_mini\" t=\"a b\" %}",
+  "context": {}
+ },
+ {
+  "name": "mp_13",
+  "template": "{% set h = \"V\" %}{% module \"p13\" path=\"./_fx/hl_mini\" t=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "mp_14",
+  "template": "{% set h = \"V\" %}{% module \"p14\" path=\"./_fx/hl_mini\" t='x' %}",
+  "context": {}
+ },
+ {
+  "name": "mp_15",
+  "template": "{% set h = \"V\" %}{% module \"p15\" path=\"./_fx/hl_mini\" no_wrapper=True %}",
+  "context": {}
+ },
+ {
+  "name": "mp_16",
+  "template": "{% set h = \"V\" %}{% module \"p16\" path=\"./_fx/hl_mini\" no_wrapper=true %}",
+  "context": {}
+ },
+ {
+  "name": "mp_17",
+  "template": "{% set h = \"V\" %}{% module \"p17\" path=\"./_fx/hl_mini\" g={\"y\": 9} %}",
+  "context": {}
+ },
+ {
+  "name": "mp_18",
+  "template": "{% set h = \"V\" %}{% module \"p18\" path=\"./_fx/hl_mini\" g={\"x\": \"k\"} %}",
+  "context": {}
+ },
+ {
+  "name": "mp_19",
+  "template": "{% set h = \"V\" %}{% module \"p19\" path=\"./_fx/hl_mini\" g={\"x\":\"k\"} %}",
+  "context": {}
+ },
+ {
+  "name": "mp_20",
+  "template": "{% set h = \"V\" %}{% module \"p20\" path=\"./_fx/hl_mini\" r=[\"p\", \"q\"] %}",
+  "context": {}
+ },
+ {
+  "name": "mp_21",
+  "template": "{% set h = \"V\" %}{% module \"p21\" path=\"./_fx/hl_mini\" r=[\"p\"] %}",
+  "context": {}
+ },
+ {
+  "name": "mp_22",
+  "template": "{% set h = \"V\" %}{% module \"p22\" path=\"./_fx/hl_mini\" t=\"{{ h }}\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_01",
+  "template": "{% set outer = \"O\" %}{% module \"q1\" path=\"./_fx/hl_mini\" n=7 t=\"x\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_02",
+  "template": "{% set outer = \"O\" %}{% module \"q2\" path=\"./_fx/hl_mini\" t=\"x\" n=7 %}",
+  "context": {}
+ },
+ {
+  "name": "mq_03",
+  "template": "{% set outer = \"O\" %}{% module \"q3\" path=\"./_fx/hl_mini\" n=7 b=false t=\"x\" c=\"y\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_04",
+  "template": "{% set outer = \"O\" %}{% module \"q4\" path=\"./_fx/hl_mini\" t=\"it's\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_05",
+  "template": "{% set outer = \"O\" %}{% module \"q5\" path=\"./_fx/hl_mini\" t=a\"b\"c %}",
+  "context": {}
+ },
+ {
+  "name": "mq_06",
+  "template": "{% set outer = \"O\" %}{% module \"q6\" path=\"./_fx/hl_mini\" t='{\"a\": 1}' %}",
+  "context": {}
+ },
+ {
+  "name": "mq_07",
+  "template": "{% set outer = \"O\" %}{% module \"q7\" path=\"./_fx/hl_mini\" g={y: 9} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_08",
+  "template": "{% set outer = \"O\" %}{% module \"q8\" path=\"./_fx/hl_mini\" r=['p'] %}",
+  "context": {}
+ },
+ {
+  "name": "mq_09",
+  "template": "{% set outer = \"O\" %}{% module \"q9\" path=\"./_fx/hl_mini\" t={\"a\": 1} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_10",
+  "template": "{% set outer = \"O\" %}{% module \"q10\" path=\"./_fx/hl_mini\" n=\"abc\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_11",
+  "template": "{% set outer = \"O\" %}{% module \"q11\" path=\"./_fx/hl_mini\" c=\"zz\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_12",
+  "template": "{% set outer = \"O\" %}{% module \"q12\" path=\"./_fx/hl_mini\" t = \"sp\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_13",
+  "template": "{% set outer = \"O\" %}{% module \"q13\" path=\"./_fx/hl_mini\" t=\"x\"n=7 %}",
+  "context": {}
+ },
+ {
+  "name": "mq_14",
+  "template": "{% set outer = \"O\" %}{% module \"q14\" path=\"./_fx/hl_mini\" export_to_template_context=True %}[{{ widget_data.q14.t }}]",
+  "context": {}
+ },
+ {
+  "name": "mq_15",
+  "template": "{% set outer = \"O\" %}{% module \"q15\" path=\"./_fx/hl_mini\" t=\"{{ outer }}\" n=\"{{ 2 + 3 }}\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_16",
+  "template": "{% set outer = \"O\" %}{% module \"q16\" path=\"./_fx/hl_mini\" g={\"x\": \"{{ outer }}\"} %}",
+  "context": {}
+ },
+ {
+  "name": "mq_17",
+  "template": "{% set outer = \"O\" %}{% module \"q17\" path=\"./_fx/hl_mini\" t=\"say \\\"hi\\\"\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_18",
+  "template": "{% set outer = \"O\" %}{% module \"q18\" path=\"./_fx/hl_mini\" n=7 g={\"y\": 9} %}",
+  "context": {}
+ },
+ {
+  "name": "mr_defaults",
+  "template": "[{% module \"r\" path=\"./_fx/hl_links\" no_wrapper=True %}]",
+  "context": {}
+ },
+ {
+  "name": "mr_override",
+  "template": "[{% module \"r\" path=\"./_fx/hl_links\" no_wrapper=True l1={\"open_in_new_tab\": true} c1={\"opacity\": 25} g1={\"b\": true} %}]",
+  "context": {}
  }
 ]

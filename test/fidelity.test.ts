@@ -334,3 +334,12 @@ describe('datetimeformat locales (dl_* cases)', () => {
     assert.equal(out("{{ t|datetimeformat('%w %U', 'UTC', 'fr') }}|{{ t|datetimeformat('%w %U', 'UTC', 'fr-FR') }}", { t }), '5 49|4 49');
   });
 });
+
+describe('none and tojson (none_missing, tojson_sorted_keys)', () => {
+  test('a missing variable or key is none, as in Jinjava', () => {
+    assert.equal(out('{% set d = {"a": 1} %}[{{ d.x is none }}][{{ nope is none }}][{{ d.x is defined }}][{{ nope.y is none }}]'), '[true][true][false][true]');
+  });
+  test('tojson sorts dict keys at every level, as HubSpot does', () => {
+    assert.equal(out('{{ {"b": 1, "a": {"d": 1, "c": 2} }|tojson }}'), '{"a":{"c":2,"d":1},"b":1}');
+  });
+});

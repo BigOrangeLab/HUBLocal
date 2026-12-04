@@ -1,0 +1,104 @@
+[
+ {
+  "name": "t",
+  "label": "T",
+  "type": "text",
+  "default": "dt"
+ },
+ {
+  "name": "n",
+  "label": "N",
+  "type": "number",
+  "default": 1
+ },
+ {
+  "name": "b",
+  "label": "B",
+  "type": "boolean",
+  "default": true
+ },
+ {
+  "name": "c",
+  "label": "C",
+  "type": "choice",
+  "choices": [
+   [
+    "x",
+    "X"
+   ],
+   [
+    "y",
+    "Y"
+   ]
+  ],
+  "default": "x"
+ },
+ {
+  "name": "r",
+  "label": "R",
+  "type": "text",
+  "occurrence": {
+   "min": 0,
+   "max": 5
+  },
+  "default": [
+   "r1"
+  ]
+ },
+ {
+  "name": "g",
+  "label": "G",
+  "type": "group",
+  "children": [
+   {
+    "name": "x",
+    "label": "X",
+    "type": "text",
+    "default": "gx"
+   },
+   {
+    "name": "y",
+    "label": "Y",
+    "type": "number",
+    "default": 5
+   }
+  ],
+  "default": {
+   "x": "gx",
+   "y": 5
+  }
+ },
+ {
+  "name": "r2",
+  "label": "R2",
+  "type": "text",
+  "occurrence": {
+   "min": 0,
+   "max": 5,
+   "default": 1
+  },
+  "default": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "name": "r3",
+  "label": "R3",
+  "type": "text",
+  "occurrence": {
+   "min": 1,
+   "max": 5,
+   "default": 2
+  },
+  "default": [
+   "a"
+  ]
+ },
+ {
+  "name": "r4",
+  "label": "R4",
+  "type": "text",
+  "default": "plain"
+ }
+]

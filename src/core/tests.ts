@@ -22,7 +22,8 @@ export const defaultTests: Record<string, Test> = {
   // Jinjava treats a null value the same as a missing one.
   defined: (v) => !isUndefined(v) && v !== null,
   undefined: (v) => isUndefined(v) || v === null,
-  none: (v) => v === null,
+  // Jinjava has no undefined: a missing variable or key is null, so it is none.
+  none: (v) => v === null || isUndefined(v),
   null: (v) => v === null,
   // A JDouble is a Java Double that happens to be whole (4 / 2): a float, not an integer.
   number: (v) => isNum(v),

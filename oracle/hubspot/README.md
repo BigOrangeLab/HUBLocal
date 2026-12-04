@@ -11,7 +11,7 @@ renders the same cases on a real portal and records what it produced.
 | `../hubspot-results.json` | What the portal rendered. Committed, so anyone can compare without a portal. |
 | `run.ts` | Uploads the cases and renders them on a portal. |
 | `portal.json` | The portal's locale and currency, and the folder the cases go in. |
-| `fixtures/` | Partials the include cases use, uploaded to `<folder>/cases/_fx/`. |
+| `fixtures/` | Partials the include cases use, and test modules (`*.module/`) for the module cases, uploaded to `<folder>/cases/_fx/`. |
 | `hubdb/` | Snapshots (HubDB v3 API JSON) of the tables the HubDB cases read; `compare.ts` loads them into SQLite. |
 | `hubdb-setup/` | The input used to create those tables with `hs hubdb create`. |
 | `known-differences.json` | Accepted differences, each with its reason. |

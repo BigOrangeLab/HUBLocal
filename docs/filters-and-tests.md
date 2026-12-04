@@ -59,7 +59,7 @@ as on HubSpot.
 | `escape_url` | `encodeURIComponent`. |
 | `urldecode` | Decode a URL-encoded string. |
 | `xmlattr` | `autospace=true`. Turn a dict into HTML attributes, joined by **newlines**, with `none` written as `""` (Jinjava). `autospace` is read as a Java boolean, so `xmlattr("no")` adds no space. Keys that aren't valid attribute names are dropped with a warning. Inside a complete element (`<div ...></div>`), a HubSpot page shows spaces between the attributes, because HubSpot rewrites the page's HTML. |
-| `tojson` | Compact JSON. |
+| `tojson` | Compact JSON, with dict keys in alphabetical order at every level, as on HubSpot (open-source Jinjava keeps insertion order). |
 | `fromjson` | Parse JSON. Invalid JSON gives a warning and an undefined result. |
 
 ## Numbers
@@ -136,7 +136,7 @@ the `locale` argument or else the environment's [locale](fidelity.md#locale).
 | Test | Description |
 |---|---|
 | `defined`, `undefined` | Whether the variable exists and isn't `none`. In HubL a `none` value counts as undefined. |
-| `none` (`null`) | The value is none. |
+| `none` (`null`) | The value is none. A missing variable or key is none too, as in Jinjava. |
 | `true`, `false` | The value is that boolean. `1 is true` and `'true' is true` are false. |
 | `number`, `integer`, `float`, `boolean`, `string`, `mapping`, `sequence`, `iterable`, `list`, `callable`, `macro` | Type checks. `4 / 2` is a float (`2.0`), not an integer. |
 | `odd`, `even`, `divisibleby(n)` | Number checks. A string is never odd or even. |

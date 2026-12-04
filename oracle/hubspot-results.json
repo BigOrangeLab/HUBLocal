@@ -3148,5 +3148,17 @@
  {
   "name": "hs_load_translations_default_missing_file",
   "output": "[||]"
+ },
+ {
+  "name": "hs_load_translations_base_fallback_fr",
+  "output": "[Bonjour (theme dir)]"
+ },
+ {
+  "name": "hs_load_translations_base_fallback_zh",
+  "output": "[ZH]"
+ },
+ {
+  "name": "hs_load_translations_default_region",
+  "output": "[Hello (theme dir)]"
  }
 ]

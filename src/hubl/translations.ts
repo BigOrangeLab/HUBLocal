@@ -54,20 +54,22 @@ function hash(s: string): string {
   return (h >>> 0).toString(16);
 }
 
-/** One language's messages, or null when it has no file (or a broken one, with a warning). */
-function readMessages(ctx: RenderContext, folder: string, lang: string): Map<string, Obj> | null {
+/** One language's messages; null when it has no file, false for a broken one (with a warning). */
+function readMessages(ctx: RenderContext, folder: string, lang: string): Map<string, Obj> | null | false {
   const r = ctx.env.loader?.resolve(`${folder}/${lang}/messages.json`, ctx.template);
   if (!r) return null;
   let data: unknown;
   try { data = JSON.parse(r.load()); } catch (e) {
     ctx.warn(`load_translations: ${r.name} isn't valid JSON (${(e as Error).message}); HubSpot won't accept the file`);
-    return null;
+    return false;
   }
-  if (!isDict(data)) { ctx.warn(`load_translations: ${r.name} should hold an object of messages`); return null; }
+  if (!isDict(data)) { ctx.warn(`load_translations: ${r.name} should hold an object of messages`); return false; }
   const out = new Map<string, Obj>();
   for (const [k, v] of Object.entries(data)) {
     if (k === '__proto__') continue;
     if (!isDict(v)) { ctx.warn(`load_translations: "${k}" in ${r.name} should be {"message": "..."}; HubSpot won't accept the file`); continue; }
+    const nonText = (['message', 'description'] as const).filter((f) => v[f] !== null && typeof v[f] === 'object');
+    if (nonText.length) ctx.warn(`load_translations: "${k}" in ${r.name} has ${nonText.join(' and ')} that isn't text; HubSpot won't accept the file`);
     if (v.placeholders !== undefined && v.placeholders !== null && (!isDict(v.placeholders) || Object.values(v.placeholders).some((x) => !isDict(x)))) {
       ctx.warn(`load_translations: "${k}" in ${r.name} has placeholders that aren't {"name": {"content": "$1"}} objects; HubSpot won't accept the file`);
     }
@@ -110,16 +112,18 @@ export function registerTranslations(env: Environment): void {
       return null;
     }
     // Read each file once per call (the language may be the default).
-    const seen = new Map<string, Map<string, Obj> | null>();
+    const seen = new Map<string, Map<string, Obj> | null | false>();
+    let broken = false;
     const read = (c: string) => { if (!seen.has(c)) seen.set(c, readMessages(this, folder, c)); return seen.get(c)!; };
     const find = (lang: unknown) => {
-      for (const c of candidates(toStr(lang ?? ''))) { const m = read(c); if (m) return m; }
+      for (const c of candidates(toStr(lang ?? ''))) { const m = read(c); if (m) return m; if (m === false) broken = true; }
       return null;
     };
     // The default language's file must exist; without it, or without a
     // language, HubSpot returns nothing (hs_load_translations_default_missing_file).
     const fallback = find(defaultLanguage);
     if (!fallback) {
+      if (broken) return null; // readMessages has already said why
       this.warn(`load_translations: there's no ${folder}/${candidates(toStr(defaultLanguage))[0]}/messages.json for the default language "${toStr(defaultLanguage)}", so HubSpot returns nothing; add that file or pick a default language that has one`);
       return null;
     }
@@ -128,7 +132,7 @@ export function registerTranslations(env: Environment): void {
       return null;
     }
     const own = find(language);
-    const merged = new Map([...(fallback ?? []), ...(own ?? [])]);
+    const merged = new Map([...fallback, ...(own ?? [])]);
     // Keys in Java HashMap order (hs_load_translations_merge).
     const out: Obj = Object.fromEntries(hashSetOrder([...merged.keys()]).map((k) => [k, merged.get(k)]));
     Object.defineProperty(out, TO_STRING, { value: () => `com.hubspot.content.rendering.model.ImmutableTranslationsMap@${hash(folder + toStr(language) + toStr(defaultLanguage))}`, enumerable: false });

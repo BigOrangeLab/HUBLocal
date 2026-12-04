@@ -2039,5 +2039,23 @@
   "template": "[{{ load_translations(\"../_locales\", \"fr\", \"zz\").greeting.message }}|{{ load_translations(\"../_locales\", \"\", \"en\").greeting.message }}|{{ load_translations(\"../_locales\", none, \"en\").greeting.message }}]",
   "context": {},
   "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_base_fallback_fr",
+  "template": "[{% set t = load_translations(\"../_locales\", \"fr-BE\", \"en\") %}{{ t.greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_base_fallback_zh",
+  "template": "[{% set t = load_translations(\"../_locales\", \"zh-HK\", \"en\") %}{{ t.greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hs_load_translations_default_region",
+  "template": "[{% set t = load_translations(\"../_locales\", \"de\", \"en-US\") %}{{ t.greeting.message }}]",
+  "context": {},
+  "dir": "_fx/hl_theme/templates"
  }
 ]

@@ -35,6 +35,24 @@ describe('require_css and require_js', () => {
     assert.equal(out(`{{ require_js("https://e.com/b.js", {"async": true}) }}{{ require_js("https://e.com/b.js") }}{% require_js %}<script>var y;</script>{% end_require_js %}<f>${F}</f>`),
       '<f><script async src="https://e.com/b.js"></script>\n<script>var y;</script></f>');
   });
+  test('keyword arguments work as options', () => {
+    assert.equal(out(`{{ require_js("https://e.com/a.js", position="head", defer=true) }}{{ require_css("https://e.com/q.css", async=true) }}<h>${H}</h><f>${F}</f>`),
+      '<h><link class="hs-async-css" rel="preload" href="https://e.com/q.css" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">\n<noscript><link rel="stylesheet" href="https://e.com/q.css"></noscript>\n<script defer src="https://e.com/a.js"></script></h><f></f>');
+  });
+  test('|replace and |upper on an include leave its assets alone', () => {
+    assert.equal(out(`{{ require_js("https://e.com/a.js") }}{{ standard_footer_includes|replace("a", "b") }}|{{ standard_footer_includes|upper }}`),
+      '<script src="https://e.com/a.js"></script>|<script src="https://e.com/a.js"></script>');
+  });
+  test('an include that a filter cut up is dropped, with a warning', () => {
+    const res = env.fromString(`{{ require_js("https://e.com/a.js") }}[{{ standard_footer_includes[0:2] }}][{{ standard_footer_includes|urlencode }}]`, 'theme/templates/page.html').renderWithDetails({});
+    assert.doesNotMatch(res.output, /[\uE000-\uE003]/);
+    assert.match(res.warnings[0].message, /was cut or changed by a filter/);
+  });
+  test('includes inside includes, macros and |render are filled in', () => {
+    const e2 = createHublEnvironment({ loader: new MemoryLoader({ ...files, 'theme/templates/head.html': H }) });
+    assert.equal(e2.fromString(`{% macro f() %}${F}{% endmacro %}{% include "./head.html" %}|{{ f() }}|{{ "{{ standard_header_includes }}"|render }}{{ require_css("https://e.com/t.css") }}`, 'theme/templates/page.html').render({}),
+      '<link rel="stylesheet" href="https://e.com/t.css">||<link rel="stylesheet" href="https://e.com/t.css">');
+  });
   test('with nothing required, the includes are empty', () => {
     assert.equal(out(`[${H}][${F}]`), '[][]');
   });

@@ -15,9 +15,12 @@ interface Asset { slot: Slot; html: string }
 interface Assets { list: Asset[]; seen: Set<string> }
 
 // Placeholders for the include variables. They're replaced once the page is
-// rendered, because the head comes before the modules that add assets.
-const HEADER = 'hublocal:standard_header_includes';
-const FOOTER = 'hublocal:standard_footer_includes';
+// rendered, because the head comes before the modules that add assets. They
+// are made only of private-use characters, so filters such as |replace and
+// |upper (used on HubSpot to strip its own scripts) leave them whole.
+const HEADER = '';
+const FOOTER = '';
+const LEFTOVER = /[-]/g;
 
 function assets(ctx: RenderContext): Assets {
   let a = ctx.extras.get('assets') as Assets | undefined;
@@ -67,13 +70,13 @@ function options(v: unknown): Record<string, unknown> {
 
 export function registerAssets(env: Environment): void {
   env.addGlobal('require_css', function (this: RenderContext, ...raw: unknown[]) {
-    const { args } = splitKwargs(raw);
+    const { args, kwargs } = splitKwargs(raw);
     const url = toStr(args[0] ?? '');
     if (!url) {
       this.warn('require_css needs a URL, as in require_css(get_asset_url("../css/main.css"))');
       return '';
     }
-    const o = options(args[1]);
+    const o = { ...options(args[1]), ...kwargs };
     const u = attr(url);
     const html = isTruthy(o.async)
       ? `<link class="hs-async-css" rel="preload" href="${u}" as="style" onload="this.onload=null;this.rel='stylesheet'">\n<noscript><link rel="stylesheet" href="${u}"></noscript>`
@@ -83,14 +86,14 @@ export function registerAssets(env: Environment): void {
   });
 
   env.addGlobal('require_js', function (this: RenderContext, ...raw: unknown[]) {
-    const { args } = splitKwargs(raw);
+    const { args, kwargs } = splitKwargs(raw);
     const url = toStr(args[0] ?? '');
     if (!url) {
       this.warn('require_js needs a URL, as in require_js(get_asset_url("../js/main.js"))');
       return '';
     }
     // The second argument is a position ("head" or "footer") or a dict of options.
-    const o = typeof args[1] === 'string' || args[1] instanceof SafeString ? { position: toStr(args[1]) } : options(args[1]);
+    const o = { ...(typeof args[1] === 'string' || args[1] instanceof SafeString ? { position: toStr(args[1]) } : options(args[1])), ...kwargs };
     const flags = `${isTruthy(o.async) ? 'async ' : ''}${isTruthy(o.defer) ? 'defer ' : ''}`;
     addAsset(this, toStr(o.position) === 'head' ? 'head' : 'footer', `<script ${flags}src="${attr(url)}"></script>`, `js:${url}`);
     return '';
@@ -116,9 +119,12 @@ export function registerAssets(env: Environment): void {
   env.addGlobal('standard_header_includes', new SafeString(HEADER));
   env.addGlobal('standard_footer_includes', new SafeString(FOOTER));
   env.addFinisher((output, ctx) => {
-    if (!output.includes('')) return output;
+    if (!/[-]/.test(output)) return output;
     const list = (ctx.extras.get('assets') as Assets | undefined)?.list ?? [];
     const pick = (...slots: Slot[]) => slots.flatMap((s) => list.filter((x) => x.slot === s).map((x) => x.html)).join('\n');
-    return output.replaceAll(HEADER, pick('css', 'head')).replaceAll(FOOTER, pick('footer'));
+    const done = output.replaceAll(HEADER, pick('css', 'head')).replaceAll(FOOTER, pick('footer'));
+    if (!/[-]/.test(done)) return done;
+    ctx.warn('standard_header_includes or standard_footer_includes was cut or changed by a filter (|truncate, a slice, |urlencode, ...) before it was printed. HubLocal fills them in after the page renders, so it can only do that when they are printed whole; their assets are left out');
+    return done.replace(LEFTOVER, '');
   });
 }

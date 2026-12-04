@@ -266,6 +266,13 @@ second call with the same URL is ignored, options included. The head lists all
 the CSS first, in the order it was added, then the head scripts. A module's
 own CSS and JS come before anything its `module.html` requires.
 
+Filters that leave the include's text whole, such as
+`standard_footer_includes|replace("jquery", "")`, are fine (HubLocal doesn't
+print HubSpot's own scripts, so there is nothing for them to change). Cutting
+an include up (`|truncate`, a slice, `|urlencode`) leaves its assets out, with
+a warning. Its `|length` and `in` tests don't see the assets either. The
+functions also take keyword arguments: `require_js(url, position="head")`.
+
 On HubSpot the includes also hold meta tags, HubSpot's own CSS and tracking
 scripts, which belong to the portal. **HubL**ocal prints only the page's
 assets. HubSpot also serves `module.css` and `module.js` from its CDN on a live

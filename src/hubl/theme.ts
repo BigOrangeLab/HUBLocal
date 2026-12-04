@@ -24,9 +24,9 @@ interface ThemeField { name?: unknown; type?: unknown; default?: unknown; childr
 const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A deep copy of plain objects and lists; anything else (dates, safe strings, functions) is kept as it is. */
-function copyTree<T>(v: T): T {
+export function copyTree<T>(v: T): T {
   if (Array.isArray(v)) return v.map(copyTree) as T;
-  if (isObj(v) && Object.getPrototypeOf(v) === Object.prototype) {
+  if (isObj(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null)) {
     const out: Values = {};
     for (const [k, x] of Object.entries(v)) if (k !== '__proto__') out[k] = copyTree(x);
     return out as T;

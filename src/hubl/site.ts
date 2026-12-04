@@ -17,6 +17,7 @@ import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
+import { copyTree } from './theme.ts';
 import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
 
 type Values = Record<string, unknown>;
@@ -75,19 +76,15 @@ function javaBean<T extends Values>(o: T, type: string, toString: () => string):
  */
 function layBean(base: Values, given: unknown): Values {
   // Copies, so a render that changes a list or dict ({% do site_settings.body.update(...) %}) changes only its own.
-  const out: Values = clone(base);
+  const out: Values = copyTree(base);
   if (!isObj(given)) return out;
   for (const [k, v] of Object.entries(given)) {
     if (k === '__proto__') continue;
     const camel = beanPropertyName(k);
-    out[camel] = clone(v);
-    for (const twin of Object.keys(base)) if (twin !== camel && beanPropertyName(twin) === camel) out[twin] = v;
+    out[camel] = copyTree(v);
+    for (const twin of Object.keys(base)) if (twin !== camel && beanPropertyName(twin) === camel) out[twin] = out[camel];
   }
   return out;
-}
-
-function clone<T>(v: T): T {
-  try { return structuredClone(v); } catch { return v; }
 }
 
 /** site_settings: HubSpot's defaults for a new portal, the site's domain, portal id and language, then the given fields. */

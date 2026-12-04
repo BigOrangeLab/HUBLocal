@@ -256,12 +256,14 @@ function sanitize(html: string): string {
   // Open elements; `shown` is false for one dropped for having no attributes.
   // `scope[i]` counts the open elements matching SCOPES[i] since the nearest
   // boundary, so find() never walks the stack only to hit a boundary.
-  const stack: { name: string; shown: boolean; scope: number[] }[] = [];
+  // `table` is the index of the nearest open <table> at or below each entry, or -1.
+  const stack: { name: string; shown: boolean; scope: number[]; table: number }[] = [];
   const openCount = new Map<string, number>();
   const push = (name: string, shown: boolean) => {
     const below = stack[stack.length - 1]?.scope;
     const scope = SCOPES.map((q, i) => (q.bounds.includes(name) ? 0 : (below?.[i] ?? 0)) + (q.names.includes(name) ? 1 : 0));
-    stack.push({ name, shown, scope });
+    const table = name === 'table' ? stack.length : (stack[stack.length - 1]?.table ?? -1);
+    stack.push({ name, shown, scope, table });
     openCount.set(name, (openCount.get(name) ?? 0) + 1);
   };
   let dropDepth = 0;
@@ -342,7 +344,7 @@ function sanitize(html: string): string {
         if (top() !== 'colgroup' && !tableOpen()) open('table');
       } else {
         if (!tableOpen()) open('table');
-        else closeTo(stack.map((e) => e.name).lastIndexOf('table') + 1);
+        else closeTo(stack[stack.length - 1].table + 1);
       }
     } else ensureListItem();
 

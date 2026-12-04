@@ -56,7 +56,7 @@ test('sanitize_html: allowlisted tags and attributes, safe URLs, CSS and structu
 test('sanitize_html runs in linear time on hostile input', () => {
   const t0 = Date.now();
   const env = createHublEnvironment({ loader: new MemoryLoader({ p: '{{ x|sanitize_html|length }}' }) });
-  for (const x of ['<script>a</script>'.repeat(20000), '<li>'.repeat(20000), '<table><td>'.repeat(5000), '<a href="x">'.repeat(20000), '<!'.repeat(20000), '<b>'.repeat(20000) + '</i>'.repeat(20000), '<b>'.repeat(20000) + '<div>'.repeat(20000), '<p><td><p>' + '<div>'.repeat(40000), '<a href="x"><td>' + '<a href="y">'.repeat(20000)]) {
+  for (const x of ['<script>a</script>'.repeat(20000), '<li>'.repeat(20000), '<table><td>'.repeat(5000), '<a href="x">'.repeat(20000), '<!'.repeat(20000), '<b>'.repeat(20000) + '</i>'.repeat(20000), '<b>'.repeat(20000) + '<div>'.repeat(20000), '<p><td><p>' + '<div>'.repeat(40000), '<a href="x"><td>' + '<a href="y">'.repeat(20000), '<div>'.repeat(40000) + '<table>' + '<tbody>'.repeat(40000), '<div>'.repeat(40000) + '<table>' + '<caption>'.repeat(40000)]) {
     env.getTemplate('p').renderWithDetails({ x });
   }
   assert.ok(Date.now() - t0 < 3000, `took ${Date.now() - t0}ms`);

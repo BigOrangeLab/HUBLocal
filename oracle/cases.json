@@ -1817,5 +1817,376 @@
   "name": "nf_pow_long",
   "template": "{{ 10 ** 20 }}|{{ 2 ** 63 }}|{{ 2 ** 62 }}|{{ (0-2) ** 63 }}|{{ (0-2) ** 65 }}",
   "context": {}
+ },
+ {
+  "name": "dt_lower_a",
+  "template": "[{{ t|datetimeformat('%a') }}][{{ t|datetimeformat('%-a') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_b",
+  "template": "[{{ t|datetimeformat('%b') }}][{{ t|datetimeformat('%-b') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_c",
+  "template": "[{{ t|datetimeformat('%c') }}][{{ t|datetimeformat('%-c') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_d",
+  "template": "[{{ t|datetimeformat('%d') }}][{{ t|datetimeformat('%-d') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_e",
+  "template": "[{{ t|datetimeformat('%e') }}][{{ t|datetimeformat('%-e') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_f",
+  "template": "[{{ t|datetimeformat('%f') }}][{{ t|datetimeformat('%-f') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_g",
+  "template": "[{{ t|datetimeformat('%g') }}][{{ t|datetimeformat('%-g') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_h",
+  "template": "[{{ t|datetimeformat('%h') }}][{{ t|datetimeformat('%-h') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_i",
+  "template": "[{{ t|datetimeformat('%i') }}][{{ t|datetimeformat('%-i') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_j",
+  "template": "[{{ t|datetimeformat('%j') }}][{{ t|datetimeformat('%-j') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_k",
+  "template": "[{{ t|datetimeformat('%k') }}][{{ t|datetimeformat('%-k') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_l",
+  "template": "[{{ t|datetimeformat('%l') }}][{{ t|datetimeformat('%-l') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_m",
+  "template": "[{{ t|datetimeformat('%m') }}][{{ t|datetimeformat('%-m') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_n",
+  "template": "[{{ t|datetimeformat('%n') }}][{{ t|datetimeformat('%-n') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_o",
+  "template": "[{{ t|datetimeformat('%o') }}][{{ t|datetimeformat('%-o') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_p",
+  "template": "[{{ t|datetimeformat('%p') }}][{{ t|datetimeformat('%-p') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_q",
+  "template": "[{{ t|datetimeformat('%q') }}][{{ t|datetimeformat('%-q') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_r",
+  "template": "[{{ t|datetimeformat('%r') }}][{{ t|datetimeformat('%-r') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_s",
+  "template": "[{{ t|datetimeformat('%s') }}][{{ t|datetimeformat('%-s') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_t",
+  "template": "[{{ t|datetimeformat('%t') }}][{{ t|datetimeformat('%-t') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_u",
+  "template": "[{{ t|datetimeformat('%u') }}][{{ t|datetimeformat('%-u') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_v",
+  "template": "[{{ t|datetimeformat('%v') }}][{{ t|datetimeformat('%-v') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_w",
+  "template": "[{{ t|datetimeformat('%w') }}][{{ t|datetimeformat('%-w') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_x",
+  "template": "[{{ t|datetimeformat('%x') }}][{{ t|datetimeformat('%-x') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_y",
+  "template": "[{{ t|datetimeformat('%y') }}][{{ t|datetimeformat('%-y') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_z",
+  "template": "[{{ t|datetimeformat('%z') }}][{{ t|datetimeformat('%-z') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_a",
+  "template": "[{{ t|datetimeformat('%A') }}][{{ t|datetimeformat('%-A') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_b",
+  "template": "[{{ t|datetimeformat('%B') }}][{{ t|datetimeformat('%-B') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_c",
+  "template": "[{{ t|datetimeformat('%C') }}][{{ t|datetimeformat('%-C') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_d",
+  "template": "[{{ t|datetimeformat('%D') }}][{{ t|datetimeformat('%-D') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_e",
+  "template": "[{{ t|datetimeformat('%E') }}][{{ t|datetimeformat('%-E') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_f",
+  "template": "[{{ t|datetimeformat('%F') }}][{{ t|datetimeformat('%-F') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_g",
+  "template": "[{{ t|datetimeformat('%G') }}][{{ t|datetimeformat('%-G') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_h",
+  "template": "[{{ t|datetimeformat('%H') }}][{{ t|datetimeformat('%-H') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_i",
+  "template": "[{{ t|datetimeformat('%I') }}][{{ t|datetimeformat('%-I') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_j",
+  "template": "[{{ t|datetimeformat('%J') }}][{{ t|datetimeformat('%-J') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_k",
+  "template": "[{{ t|datetimeformat('%K') }}][{{ t|datetimeformat('%-K') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_l",
+  "template": "[{{ t|datetimeformat('%L') }}][{{ t|datetimeformat('%-L') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_m",
+  "template": "[{{ t|datetimeformat('%M') }}][{{ t|datetimeformat('%-M') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_n",
+  "template": "[{{ t|datetimeformat('%N') }}][{{ t|datetimeformat('%-N') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_o",
+  "template": "[{{ t|datetimeformat('%O') }}][{{ t|datetimeformat('%-O') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_p",
+  "template": "[{{ t|datetimeformat('%P') }}][{{ t|datetimeformat('%-P') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_q",
+  "template": "[{{ t|datetimeformat('%Q') }}][{{ t|datetimeformat('%-Q') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_r",
+  "template": "[{{ t|datetimeformat('%R') }}][{{ t|datetimeformat('%-R') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_s",
+  "template": "[{{ t|datetimeformat('%S') }}][{{ t|datetimeformat('%-S') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_t",
+  "template": "[{{ t|datetimeformat('%T') }}][{{ t|datetimeformat('%-T') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_u",
+  "template": "[{{ t|datetimeformat('%U') }}][{{ t|datetimeformat('%-U') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_v",
+  "template": "[{{ t|datetimeformat('%V') }}][{{ t|datetimeformat('%-V') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_w",
+  "template": "[{{ t|datetimeformat('%W') }}][{{ t|datetimeformat('%-W') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_x",
+  "template": "[{{ t|datetimeformat('%X') }}][{{ t|datetimeformat('%-X') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_y",
+  "template": "[{{ t|datetimeformat('%Y') }}][{{ t|datetimeformat('%-Y') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_upper_z",
+  "template": "[{{ t|datetimeformat('%Z') }}][{{ t|datetimeformat('%-Z') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dt_lower_percent",
+  "template": "[{{ t|datetimeformat('%%|%') }}][{{ t|datetimeformat('100%') }}]",
+  "context": {
+   "t": 1796317509000
+  }
  }
 ]

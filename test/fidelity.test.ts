@@ -244,3 +244,27 @@ describe('review follow-ups', () => {
     assert.equal(out('{{ "0x1000000p-1080" == 0.0 }}'), 'false');
   });
 });
+
+describe('datetimeformat codes (dt_* cases)', () => {
+  const t = 1796317509000; // Thursday 2026-12-03 17:05:09 UTC
+  const f = (fmt: string, locale?: string) => out(`{{ t|datetimeformat('${fmt}'${locale ? `, 'UTC', '${locale}'` : ''}) }}`, { t });
+  test('codes map to Java patterns', () => {
+    assert.equal(f('%e|%k|%l|%h|%f|%U|%W|%j'), '3|17|5|05|000000|49|49|337');
+  });
+  test('%- drops the pattern\'s first letter', () => {
+    assert.equal(f('[%-e][%-y][%-b][%-a][%-p][%-z][%-f][%-h][%-%]'), '[][2026][12][Thu][][][00000][5][%]');
+  });
+  test('%c, %x and %X are localized', () => {
+    assert.equal(f('%c|%x|%X'), 'Dec 3, 2026, 5:05:09\u202fPM|12/3/26|5:05:09\u202fPM'); // a narrow no-break space before PM, as in Java 20+
+    assert.equal(f('%c', 'sr-Cyrl-ME'), '3. 12. 2026. 17:05:09');
+  });
+  test('%w counts from the locale\'s first day of the week', () => {
+    assert.equal(f('%w') + f('%w', 'sr-Cyrl-ME'), '54');
+  });
+  test('an unknown code renders nothing and warns; a lone % is literal', () => {
+    const res = r("[{{ t|datetimeformat('%q') }}][{{ t|datetimeformat('%D') }}][{{ t|datetimeformat('%O') }}][{{ t|datetimeformat('100%') }}]", { t });
+    assert.equal(res.output, '[][][][100%]');
+    assert.equal(res.warnings.length, 3);
+    assert.match(res.warnings[0].message, /unknown format code "%q"/);
+  });
+});

@@ -6,6 +6,7 @@
 // patterns (format_date / format_datetime / format_time).
 
 import { isString, isUndefined, str } from './runtime.ts';
+import { ExpressionAbort } from './errors.ts';
 
 /** A Date, or null if it's out of range (NaN, Infinity, beyond ±8.64e15 ms). */
 const valid = (d: Date): Date | null => (Number.isNaN(d.getTime()) ? null : d);
@@ -90,39 +91,39 @@ function offsetString(mins: number, colon = false): string {
   return sign + pad(Math.floor(Math.abs(mins) / 60)) + (colon ? ':' : '') + pad(Math.abs(mins) % 60);
 }
 
+/**
+ * datetimeformat, as Jinjava's StrftimeFormatter does it: "short", "medium",
+ * "long" or "full" is a localized style; a format without "%" is a Java
+ * pattern; otherwise each %code becomes a Java pattern (%-code drops the
+ * pattern's first letter, so %-d is "d" but %-e is nothing and %-y is the
+ * four-digit year), %c/%x/%X are localized, and %OB is the standalone month.
+ * Throws ExpressionAbort for an unknown code, as Jinjava fails the expression.
+ */
 export function strftime(d: Date, fmt: string, tz = 'UTC', locale = 'en-US'): string {
-  const p = dateParts(d, tz);
-  return fmt.replace(/%([-#]?)([a-zA-Z%])/g, (_m, flag: string, c: string) => {
-    const np = (n: number, w = 2) => (flag ? String(n) : pad(n, w));
-    switch (c) {
-      case 'a': return names(locale, 'weekday', 'short')[p.weekday];
-      case 'A': return names(locale, 'weekday', 'long')[p.weekday];
-      case 'w': return String(p.weekday);
-      case 'd': return np(p.day);
-      case 'e': return String(p.day).padStart(2, ' ');
-      case 'b': case 'h': return names(locale, 'month', 'short')[p.month - 1];
-      case 'B': return names(locale, 'month', 'long')[p.month - 1];
-      case 'm': return np(p.month);
-      case 'y': return pad(p.year % 100);
-      case 'Y': return String(p.year);
-      case 'H': return np(p.hour);
-      case 'I': return np(p.hour % 12 || 12);
-      case 'p': return p.hour < 12 ? 'AM' : 'PM';
-      case 'M': return np(p.minute);
-      case 'S': return np(p.second);
-      case 'f': return pad(p.ms * 1000, 6);
-      case 'z': return offsetString(p.offsetMinutes);
-      case 'Z': return tz;
-      case 'j': return np(dayOfYear(p), 3);
-      case 'U': return pad(Math.floor((dayOfYear(p) + 6 - p.weekday) / 7));
-      case 'W': return pad(Math.floor((dayOfYear(p) + 6 - ((p.weekday + 6) % 7)) / 7));
-      case 'c': return `${names(locale, 'weekday', 'short')[p.weekday]} ${names(locale, 'month', 'short')[p.month - 1]} ${String(p.day).padStart(2, ' ')} ${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)} ${p.year}`;
-      case 'x': return `${pad(p.month)}/${pad(p.day)}/${pad(p.year % 100)}`;
-      case 'X': return `${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}`;
-      case '%': return '%';
+  const style = fmt.toLowerCase();
+  if (STYLES.has(style)) return formatStyled(d, 'datetime', style, tz, locale);
+  if (!fmt.includes('%')) return javaFormat(d, fmt, tz, locale);
+  let out = '';
+  for (let i = 0; i < fmt.length; i++) {
+    if (fmt[i] !== '%' || i === fmt.length - 1) { out += fmt[i]; continue; }
+    let c = fmt[++i];
+    let strip = false;
+    let nominative = false;
+    if (c === '-') { strip = true; c = fmt[++i]; }
+    if (c === 'O') { nominative = true; c = fmt[++i]; }
+    if (c === undefined) throw new ExpressionAbort(`datetimeformat: the format "${fmt}" ends in the middle of a %code`);
+    if (c === '%') { out += '%'; continue; }
+    if (!nominative && (c === 'c' || c === 'x' || c === 'X')) {
+      out += formatStyled(d, c === 'c' ? 'datetime' : c === 'x' ? 'date' : 'time', c === 'x' ? 'short' : 'medium', tz, locale);
+      continue;
     }
-    return _m;
-  });
+    const pattern = nominative ? (c === 'B' ? 'LLLL' : undefined) : STRFTIME_TO_JAVA[c];
+    if (pattern === undefined) {
+      throw new ExpressionAbort(`datetimeformat: unknown format code "%${nominative ? 'O' : ''}${c}". HubSpot renders nothing for this expression`);
+    }
+    out += javaFormat(d, strip ? pattern.slice(1) : pattern, tz, locale);
+  }
+  return out;
 }
 
 // ---- Java pattern letters -------------------------------------------------

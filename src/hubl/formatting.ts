@@ -132,6 +132,45 @@ function inOrder(all: unknown[]): unknown[] {
   return [...args, ...Object.values(kwargs)];
 }
 
+// Chinese, Japanese and Korean names: written family name first.
+const EAST_ASIAN = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u30fc\s]+$/u;
+
+/**
+ * format_name(first, last, locale): "Ada Lovelace", or "山田 太郎" when both
+ * names are in Chinese, Japanese or Korean script, whatever the locale (as
+ * on HubSpot). Each part is trimmed and an empty one left out.
+ */
+export function formatName(first: unknown, last: unknown): string {
+  const f = first === null || isUndefined(first) ? '' : toStr(first).trim();
+  const l = last === null || isUndefined(last) ? '' : toStr(last).trim();
+  const parts = f && l && EAST_ASIAN.test(f) && EAST_ASIAN.test(l) ? [l, f] : [f, l];
+  return parts.filter(Boolean).join(' ');
+}
+
+const ADDRESS_KEYS = ['address', 'city', 'state', 'zip', 'country'] as const;
+
+/**
+ * format_address(locale, {address, address2?, city, state, zip, country}):
+ * the address as a list of lines, laid out as HubSpot does for the locale
+ * (measured on a portal, fmt_address cases):
+ * - en-US, en-GB, en and en-IN: "1 Main St" / "Boston, MA 02110" / "United States"
+ * - en-CA and en-AU: street / "city state country" / zip
+ * - en-IE: street / city / "state country zip"
+ * - every other locale tried: street / "zip city" / "state country"
+ * address2 joins the street line after a comma; empty parts and lines are left out.
+ */
+export function formatAddress(locale: string, a: Record<string, string>): string[] {
+  const join = (sep: string, ...xs: string[]) => xs.filter(Boolean).join(sep);
+  const street = join(', ', a.address, a.address2);
+  const loc = locale.replace(/_/g, '-').toLowerCase();
+  let lines: string[];
+  if (['en-us', 'en-gb', 'en', 'en-in'].includes(loc)) lines = [street, join(', ', a.city, join(' ', a.state, a.zip)), a.country];
+  else if (loc === 'en-ca' || loc === 'en-au') lines = [street, join(' ', a.city, a.state, a.country), a.zip];
+  else if (loc === 'en-ie') lines = [street, a.city, join(' ', a.state, a.country, a.zip)];
+  else lines = [street, join(' ', a.zip, a.city), join(' ', a.state, a.country)];
+  return lines.filter(Boolean);
+}
+
 export interface FormattingOptions { timeZone?: string }
 
 export function registerFormatting(env: Environment, opts: FormattingOptions = {}): void {
@@ -189,6 +228,43 @@ export function registerFormatting(env: Environment, opts: FormattingOptions = {
     if (out === null) this.warn(`locale_name: "${toStr(args[1])}" isn't a language to name it in, such as "en" or "fr"; HubSpot renders nothing`);
     else if (!out) this.warn(`locale_name("${toStr(args[0])}"): not a language code such as "fr-ca" or "de" (with no script); HubSpot renders nothing`);
     return out ?? '';
+  });
+  // format_name(first, last, locale): exactly three values; keyword arguments
+  // and other counts give "" on HubSpot. The locale doesn't change the order.
+  env.addGlobal('format_name', function (this: RenderContext, ...all: unknown[]) {
+    const { args, kwargs } = splitKwargs(all);
+    if (args.length !== 3 || Object.keys(kwargs).length) {
+      this.warn('format_name takes three values in order, format_name(first_name, last_name, locale), with no keyword names; HubSpot renders nothing otherwise');
+      return '';
+    }
+    return formatName(args[0], args[1]);
+  });
+  // format_company_name(name, locale): the name, trimmed; it needs exactly two values.
+  env.addGlobal('format_company_name', function (this: RenderContext, ...all: unknown[]) {
+    const { args, kwargs } = splitKwargs(all);
+    if (args.length !== 2 || Object.keys(kwargs).length) {
+      this.warn('format_company_name takes two values, format_company_name(name, locale); HubSpot renders nothing otherwise');
+      return '';
+    }
+    return args[0] === null || isUndefined(args[0]) ? '' : toStr(args[0]).trim();
+  });
+  env.addGlobal('format_address', function (this: RenderContext, ...all: unknown[]) {
+    const { args } = splitKwargs(all);
+    const [locale, addr] = args;
+    if (args.length !== 2 || typeof addr !== 'object' || addr === null || Array.isArray(addr)) {
+      this.warn('format_address takes a locale and a dict: format_address("en-US", {"address": ..., "city": ..., "state": ..., "zip": ..., "country": ...}); HubSpot gives an empty list otherwise');
+      return [];
+    }
+    const d = addr as Record<string, unknown>;
+    const missing = ADDRESS_KEYS.filter((k) => !(k in d));
+    if (missing.length) {
+      this.warn(`format_address: the dict needs ${missing.map((k) => `"${k}"`).join(', ')} (empty text is fine); HubSpot won't save the template, and gives an empty list`);
+      return [];
+    }
+    const text = (v: unknown) => (v === null || isUndefined(v) ? '' : toStr(v).trim());
+    const a: Record<string, string> = {};
+    for (const k of [...ADDRESS_KEYS, 'address2']) a[k] = text(d[k]);
+    return formatAddress(text(locale), a);
   });
   // The functions take the date first, then the filter's arguments.
   for (const name of ['format_date', 'format_time', 'format_datetime']) {

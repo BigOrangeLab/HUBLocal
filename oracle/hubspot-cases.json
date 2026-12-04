@@ -1381,5 +1381,55 @@
   "name": "date_bc_years",
   "template": "[{{ '0001-01-01T00:00:00 UTC'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|minus_time(10,'years') }}|{{ '0001-01-01T00:00:00 UTC'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|minus_time(10,'years')|datetimeformat('%Y-%m-%d') }}|{{ '0001-01-01T00:00:00 UTC'|strtotime(\"yyyy-MM-dd'T'HH:mm:ss VV\")|minus_time(10,'years')|unixtimestamp }}]",
   "context": {}
+ },
+ {
+  "name": "fmt_name_order",
+  "template": "[{{ format_name('Ada','Lovelace','en-US') }}|{{ format_name('Ada','Lovelace','ja-JP') }}|{{ format_name('太郎','山田','ja-JP') }}|{{ format_name('太郎','山田','en-US') }}|{{ format_name('Ada','Lovelace','hu-HU') }}|{{ format_name('Ada','Lovelace','zh-CN') }}|{{ format_name('민준','김','ko-KR') }}|{{ format_name('Ada','','en-US') }}|{{ format_name('','Lovelace','en-US') }}|{{ format_name('Ada','Lovelace','de') }}|{{ format_name('Ada','Lovelace','sr-Cyrl-ME') }}|{{ format_name('Ada','Lovelace','xx') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_company_name",
+  "template": "[{{ format_company_name('Acme Inc', 'en-US') }}|{{ format_company_name('Acme', 'ja-JP') }}|{{ format_company_name('アクメ', 'ja-JP') }}|{{ format_company_name('Acme', 'xx') }}|{{ format_company_name('Acme', 'sr-Cyrl-ME') }}|{{ format_company_name('', 'en-US') }}|{{ type(format_company_name('Acme', 'en-US')) }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_address_locales",
+  "template": "[{{ format_address('de-DE', {'address': 'Hauptstr. 1', 'city': 'Berlin', 'state': 'BE', 'zip': '10115', 'country': 'Germany'}) }}|{{ format_address('ja-JP', {'address': '1-1', 'city': 'Chiyoda', 'state': 'Tokyo', 'zip': '100-0001', 'country': 'Japan'}) }}|{{ format_address('en-US', {'address': '1 Main St', 'address2': 'Apt 2', 'city': 'Boston', 'state': 'MA', 'zip': '02110', 'country': 'United States'}) }}|{{ format_address('en-US', {'city': 'Boston'}) }}|{{ format_address('en-GB', {'address': '1 High St', 'city': 'London', 'zip': 'SW1A 1AA', 'country': 'United Kingdom'}) }}|{{ type(format_address('en-US', {'city': 'Boston'})) }}|{{ format_address('fr-FR', {'address': '1 rue X', 'city': 'Paris', 'zip': '75001', 'country': 'France'}) }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_address_layouts",
+  "template": "[{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('de-DE', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('fr-FR', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('en-GB', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('ja-JP', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('es-MX', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('en-CA', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('zh-CN', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('nl-NL', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_address_layouts_more",
+  "template": "[{{ format_address('de', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('en', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('it-IT', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('pt-BR', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('ko-KR', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('en-AU', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('sv-SE', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}|{{ format_address('es-ES', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}) }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_name_edges",
+  "template": "[{{ format_name('Ada','山田','en-US') }}|{{ format_name('太郎','Lovelace','en-US') }}|{{ format_name(none,'Lovelace','en-US') }}|{{ format_name('Ada','Lovelace') }}|{{ format_name('Ada','Lovelace','en-US','x') }}|{{ format_name('Иван','Петров','ru') }}|{{ format_name('明','王','zh-CN') }}|{{ format_name('たろう','やまだ','ja') }}|{{ format_name('สมชาย','ใจดี','th') }}|{{ format_name('',  '', 'en-US') }}|{{ type(format_name('Ada','Lovelace','en-US')) }}|{{ format_name(' Ada ',' Lovelace ','en-US') }}.]",
+  "context": {}
+ },
+ {
+  "name": "fmt_company_name_edges",
+  "template": "[{{ format_company_name('Acme', none) }}|{{ format_company_name(none, 'en-US') }}|{{ format_company_name(5, 'en-US') }}|{{ format_company_name(' Acme ', 'en-US') }}.|{{ format_company_name('acme inc.', 'en-US') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_address_lines",
+  "template": "[{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('de-DE', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-CA', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-AU', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-US', {'address': '1 A St', 'address2': 'B2', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('de-DE', {'address': '1 A St', 'address2': 'B2', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-CA', {'address': '1 A St', 'address2': 'B2', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_address_english",
+  "template": "[{{ format_address('en-NZ', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-IE', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-IN', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-ZA', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-SG', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('fr-CA', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-PH', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-HK', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-MY', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_address_empty_parts",
+  "template": "[{{ format_address('en-US', {'address': '', 'city': '', 'state': '', 'zip': '', 'country': ''})|join('~') }}|{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': '', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('de-DE', {'address': '1 A St', 'city': 'C', 'state': '', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K', 'extra': 'E'})|join('~') }}|{{ format_address('en_US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('EN-us', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}]",
+  "context": {}
  }
 ]

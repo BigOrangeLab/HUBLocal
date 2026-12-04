@@ -47,3 +47,33 @@ test('to_local_time: dates stay as they are; milliseconds go to the portal zone'
   assert.equal(r.output, '2026-03-05 14:07:09|2026-03-05 08:07:09|datetime|[||]');
   assert.equal(r.warnings.length, 3);
 });
+
+test('format_currency rounds half to even; format_currency_value half up', () => {
+  assert.equal(render("{{ 0.125|format_currency('en-US') }}|{{ 0.135|format_currency('en-US') }}|{{ 2.675|format_currency('en-US') }}|{{ 0.125|format_currency_value(locale='en-US') }}|{{ 1.005|format_currency_value(locale='en-US') }}").output,
+    '$0.12|$0.14|$2.68|$0.13|$1.01');
+});
+
+test('format_currency: unknown locale uses the root format; unknown currency renders nothing', () => {
+  const r = render("[{{ 1234.5|format_currency('xx-bad') }}|{{ 1234.5|format_currency('en-US', 'XXXX') }}|{{ (0 - 2)|format_currency('not a locale') }}]");
+  assert.equal(r.output, '[$ 1,234.50||-$ 2]');
+  assert.equal(r.warnings.length, 3);
+});
+
+test('locale_name: scripts for zh-TW/zh-CN, short names for HK, keyword arguments in order', () => {
+  const r = render("[{{ locale_name('zh-tw') }}|{{ locale_name('zh-tw', 'fr') }}|{{ locale_name('zh-hk', 'en') }}|{{ locale_name('zh-cn', 'en') }}|{{ locale_name('en', in_locale='fr') }}|{{ locale_name('fr-ca', 1) }}|{{ locale_name('en', 'not a locale!') }}|{{ locale_name('fr-ca', 'xx') }}]");
+  assert.equal(r.output, '[中文 - 繁體|Chinois - traditionnel|Chinese - Hong Kong|Chinese - Simplified|Anglais|||]');
+  assert.equal(r.warnings.length, 3);
+  assert.ok(r.warnings.every((w) => w.message.includes("isn't a language to name it in")));
+});
+
+test('color_contrast takes rating as a keyword', () => {
+  const r = render("{{ color_contrast('#ffffff', '#000000', rating='AAA') }}|{{ color_contrast('#757575', '#ffffff', rating='AAA') }}");
+  assert.equal(r.output, 'true|false');
+  assert.equal(r.warnings.length, 0);
+});
+
+test('to_local_time: milliseconds out of range warn instead of failing', () => {
+  const r = render('[{{ to_local_time(9999999999999999999) }}|{{ to_local_time(8640000000000001) }}]', { timeZone: 'UTC' });
+  assert.equal(r.output, '[|]');
+  assert.equal(r.warnings.length, 2);
+});

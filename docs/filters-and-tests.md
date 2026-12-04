@@ -112,7 +112,7 @@ take the first: `{{ (items|sort)|first }}`.
 
 ## Dates
 
-A date value (from `today()`, `strtotime`, `strtodate`, `plus_time`, ...) has
+A date value (from `strtotime`, `strtodate`, `plus_time`, `local_dt`, ...) has
 the parts `year`, `month` (also `monthValue`), `day`, `hour`, `minute`,
 `second` and `microsecond`, all numbers, and a `strftime(format)` method:
 `{{ d.year }}`, `{{ d.strftime("%Y/%m/%d") }}`. As on HubSpot, `microsecond` is
@@ -121,10 +121,27 @@ or `date()`; use `|datetimeformat("%a")` or `"%A"` for the name of the day. A
 number of milliseconds isn't a date and has no parts; turn it into one with
 `|strtotime` or use the date filters on it.
 
-**HubL**ocal gives the parts in UTC. HubSpot gives them in the date's own zone,
-so for `today("Asia/Tokyo")` or a `strtotime` result with an offset such as
-`+05:00`, `day`, `hour` and `strftime()` can differ
-([#28](https://github.com/BigOrangeLab/HubLocal/issues/28)).
+Dates keep their time zone, as on HubSpot. The parts, the printed form,
+`strftime()` and `datetimeformat` (when you don't give it a zone) all use it:
+
+- `strtotime` keeps the zone it parsed. `"2026-03-05T10:20:30+05:00"` gives
+  `hour` 10, prints `2026-03-05 10:20:30`, and its `zone` is `+05:00`. A `Z` in
+  the input gives ZoneOffset.UTC, whose `%Z` is `Z`.
+- `local_dt` is now in the portal's time zone (`--timezone`, default UTC), and
+  `year` is its year.
+- Other dates (numbers, `strtodate`, ISO strings) are in UTC, and `%Z` prints `UTC`.
+
+`today()` is different: it's a Java ZonedDateTime, as on HubSpot.
+- It prints as `2026-12-05T00:00+09:00[Asia/Tokyo]`, or `2026-12-04T00:00Z`
+  with no zone.
+- It has Java's getters instead of the parts above: `year`, `monthValue`,
+  `dayOfMonth`, `hour`, `minute`, `second`, `zone` and `offset`. Its `month`
+  and `day` print nothing.
+- It has no `strftime()`. HubSpot refuses to save a template that calls it,
+  so use `|datetimeformat`.
+
+Java names some zones differently from Node: `%Z` for Asia/Tokyo is `JST` on
+HubSpot but `GMT+9` locally. Offsets (`%z`) are the same.
 
 Date values can be epoch milliseconds (HubSpot's usual format), JS `Date`
 objects or ISO 8601 strings (`2026-01-02`, `2026-01-02T10:30:00Z`, `2026-01-02 10:30:00+01:00`). Other strings, such as `Dec 3 2026`, warn and render nothing; parse them with `strtodate` or `strtotime`. An ISO string with no zone (`2026-01-02T10:30`) is read

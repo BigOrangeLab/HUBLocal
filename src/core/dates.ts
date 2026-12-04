@@ -5,7 +5,7 @@
 // Formatting supports strftime (datetimeformat) and Java DateTimeFormatter
 // patterns (format_date / format_datetime / format_time).
 
-import { isString, isUndefined, str } from './runtime.ts';
+import { isString, isUndefined, str, ZonedDate } from './runtime.ts';
 import { ExpressionAbort } from './errors.ts';
 
 /** A Date, or null if it's out of range (NaN, Infinity, beyond ±8.64e15 ms). */
@@ -123,10 +123,12 @@ function offsetString(mins: number, colon = false): string {
  * four-digit year), %c/%x/%X are localized, and %OB is the standalone month.
  * Throws ExpressionAbort for an unknown code, as Jinjava fails the expression.
  */
-export function strftime(d: Date, fmt: string, tz = 'UTC', locale = 'en-US'): string {
+/** tz null means Java's ZoneOffset.UTC, whose %Z is "Z" (today()); the default "UTC" prints "UTC". */
+export function strftime(d: Date, fmt: string, tz: string | null = 'UTC', locale = 'en-US'): string {
+  const zone = tz ?? undefined;
   const style = fmt.toLowerCase();
-  if (STYLES.has(style)) return formatStyled(d, 'datetime', style, tz, locale);
-  if (!fmt.includes('%')) return javaFormat(d, fmt, tz, locale);
+  if (STYLES.has(style)) return formatStyled(d, 'datetime', style, zone, locale);
+  if (!fmt.includes('%')) return javaFormat(d, fmt, zone, locale);
   let out = '';
   for (let i = 0; i < fmt.length; i++) {
     if (fmt[i] !== '%' || i === fmt.length - 1) { out += fmt[i]; continue; }
@@ -138,14 +140,14 @@ export function strftime(d: Date, fmt: string, tz = 'UTC', locale = 'en-US'): st
     if (c === undefined) throw new ExpressionAbort(`datetimeformat: the format "${fmt}" ends in the middle of a %code`);
     if (c === '%' && !nominative) { out += '%'; continue; }
     if (!nominative && (c === 'c' || c === 'x' || c === 'X')) {
-      out += formatStyled(d, c === 'c' ? 'datetime' : c === 'x' ? 'date' : 'time', c === 'x' ? 'short' : 'medium', tz, locale);
+      out += formatStyled(d, c === 'c' ? 'datetime' : c === 'x' ? 'date' : 'time', c === 'x' ? 'short' : 'medium', zone, locale);
       continue;
     }
     const pattern = nominative ? (c === 'B' ? 'LLLL' : undefined) : STRFTIME_TO_JAVA[c];
     if (pattern === undefined) {
       throw new ExpressionAbort(`datetimeformat: unknown format code "%${nominative ? 'O' : ''}${c}". HubSpot renders nothing for this expression`);
     }
-    out += javaFormat(d, strip ? pattern.slice(1) : pattern, tz, locale);
+    out += javaFormat(d, strip ? pattern.slice(1) : pattern, zone, locale);
   }
   return out;
 }
@@ -331,7 +333,7 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
       case 'm': out += pad(p.minute, n); break;
       case 's': out += pad(p.second, n); break;
       case 'S': out += pad(p.ms, 3).slice(0, n).padEnd(n, '0'); break;
-      case 'z': out += zone === undefined ? 'Z' : zoneName(d, tz, locale, n >= 4 ? 'long' : 'short'); break;
+      case 'z': out += zone === undefined ? 'Z' : /^[+-]\d{2}:\d{2}$/.test(tz) ? tz : zoneName(d, tz, locale, n >= 4 ? 'long' : 'short'); break;
       case 'Z':
         out += n <= 3 ? offsetString(p.offsetMinutes) : n === 4 ? gmtOffset(p.offsetMinutes, true) : p.offsetMinutes === 0 ? 'Z' : offsetString(p.offsetMinutes, true);
         break;
@@ -567,12 +569,14 @@ export function parseWithPattern(s: string, pattern: string, tz = 'UTC', dateOnl
   local.setUTCHours(hour, minute, second, ms);
   if (dateOnly) { local.setUTCHours(0, 0, 0, 0); return local; }
   const utc = local.getTime();
-  if (offset !== null) return new Date(utc - offset * 60000);
+  // The result keeps the zone it was parsed in (checked on a portal: an
+  // offset of +05:00 gives hour 10 for 10:20, and "Z" is ZoneOffset.UTC, whose %Z is "Z").
+  if (offset !== null) return new ZonedDate(utc - offset * 60000, offset === 0 ? 'Z' : offsetString(offset, true));
   const z = zone ?? tz;
   const off = dateParts(new Date(utc), z).offsetMinutes;
   // Re-check the offset at the resulting instant, for times near a DST change.
   const off2 = dateParts(new Date(utc - off * 60000), z).offsetMinutes;
-  return new Date(utc - off2 * 60000);
+  return z === 'UTC' ? new Date(utc - off2 * 60000) : new ZonedDate(utc - off2 * 60000, z);
 }
 
 function escapeRe(s: string): string {
@@ -634,16 +638,50 @@ function monthsBetween(a: Date, b: Date): number {
 }
 
 /**
- * A PyishDate's parts (d.year, d.month, ...), in UTC, or undefined for any
- * other name. Checked on a portal (date_attributes, date_attributes_ms):
- * weekday(), isoweekday() and date() don't exist there, and microsecond is
- * really the milliseconds (Jinjava's getMicrosecond() reads MILLI_OF_SECOND).
- * HubSpot gives the parts in the date's own zone (today("Asia/Tokyo"), a
- * strtotime offset); HubLocal's dates carry no zone yet, so they're UTC (#28).
+ * The Intl time zone a date's parts and formatting use: its own zone, or
+ * undefined for a plain Date and for "Z" (both UTC; strftime then prints
+ * "Z" for %Z, as Java does for ZoneOffset.UTC).
  */
-export function datePart(d: Date, name: string): number | undefined {
+export function intlZone(d: Date): string | undefined {
+  if (!(d instanceof ZonedDate) || d.zone === 'Z') return undefined;
+  return zoneId(d.zone) ?? 'UTC';
+}
+
+/** A date's own zone for strftime: its Intl zone, null for ZoneOffset.UTC ("Z"), else "UTC". */
+export function ownZone(d: Date): string | null {
+  if (d instanceof ZonedDate && d.zone === 'Z') return null;
+  return intlZone(d) ?? 'UTC';
+}
+
+/**
+ * A date's parts (d.year, d.month, ...) in its own zone, or undefined for any
+ * other name. Checked on a portal (date_attributes, date_attributes_ms,
+ * zd_* cases):
+ * - A PyishDate (a plain date, local_dt, strtotime) has year, month, day,
+ *   hour, minute, second and microsecond, which is really the milliseconds
+ *   (Jinjava's getMicrosecond() reads MILLI_OF_SECOND); a zoned one also has
+ *   zone. weekday(), isoweekday() and date() don't exist.
+ * - A ZonedDateTime (today()) has Java's getters instead: year, monthValue,
+ *   dayOfMonth, hour, minute, second, zone and offset. Its month is a Java
+ *   enum, which prints nothing on HubSpot, so it's left undefined.
+ */
+export function datePart(d: Date, name: string): number | string | undefined {
   if (Number.isNaN(d.getTime())) return undefined;
-  const p = dateParts(d, 'UTC');
+  const p = dateParts(d, intlZone(d) ?? 'UTC');
+  if (d instanceof ZonedDate && d.java) {
+    switch (name) {
+      case 'year': return p.year;
+      case 'monthValue': return p.month;
+      case 'dayOfMonth': return p.day;
+      case 'hour': return p.hour;
+      case 'minute': return p.minute;
+      case 'second': return p.second;
+      case 'zone': return d.zone;
+      case 'offset': return p.offsetMinutes === 0 ? 'Z' : offsetString(p.offsetMinutes, true);
+    }
+    return undefined;
+  }
+  if (name === 'zone' && d instanceof ZonedDate) return d.zone;
   switch (name) {
     case 'year': return p.year;
     case 'month': case 'monthValue': return p.month;

@@ -59,7 +59,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Jinjava comparison suite: 398/418 match, and the rest are documented.
    - HubSpot-portal comparison: 600/616 match, and the rest are documented.
 2. **HubL globals and functions.** Next.
-   - Functions: `today`, `unixtimestamp`, `local_dt`, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `cta`, `blog_*`, `menu`, and so on.
+   - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `cta`, `blog_*`, `menu`, and so on.
    - The HubSpot-only filters missing from open-source Jinjava.
 3. **Themes.**
    - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS and `module_block` (done).

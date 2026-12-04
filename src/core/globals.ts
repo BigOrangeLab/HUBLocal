@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { splitKwargs, toNumber, toStr } from './runtime.ts';
+import { splitKwargs, toNumber, toStr, ZonedDate } from './runtime.ts';
 import { strToDate, strToTime } from './filters.ts';
-import { startOfToday } from './dates.ts';
+import { startOfToday, zoneId } from './dates.ts';
 import { ExpressionAbort } from './errors.ts';
 
 /** Dicts made by namespace(): `{% set ns.x = 1 %}` can change them. */
@@ -27,13 +27,18 @@ export const defaultGlobals: Record<string, unknown> = {
     return out;
   },
 
-  /** Midnight today, in UTC unless a zone is given (HubSpot ignores the portal's zone). */
+  /**
+   * Midnight today, as a Java ZonedDateTime: in UTC (ZoneOffset.UTC, "Z")
+   * unless a zone is given (HubSpot ignores the portal's zone).
+   */
   today(...raw: unknown[]) {
     const { args } = splitKwargs(raw);
-    const tz = args[0] === undefined || args[0] === null ? 'UTC' : toStr(args[0]);
+    const given = args[0] !== undefined && args[0] !== null;
+    const tz = given ? toStr(args[0]) : 'UTC';
     const d = startOfToday(tz);
     if (!d) throw new ExpressionAbort(`today: invalid timezone "${tz}"; use a region id such as "America/New_York"`);
-    return d;
+    const shown = !given || tz.trim() === 'Z' ? 'Z' : zoneId(tz)!;
+    return new ZonedDate(d.getTime(), shown, true);
   },
   strtotime(...raw: unknown[]) { const { args } = splitKwargs(raw); return strToTime(args[0], args[1]); },
   strtodate(...raw: unknown[]) { const { args } = splitKwargs(raw); return strToDate(args[0], args[1]); },

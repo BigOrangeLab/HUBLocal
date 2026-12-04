@@ -1236,5 +1236,20 @@
   "dir": "_fx/hl_theme/templates",
   "template": "[{{ theme|tojson }}]\n[{{ theme.max_width }}{{ theme.colors.primary.css }}][{{ theme|tojson }}]",
   "context": {}
+ },
+ {
+  "name": "zd_today",
+  "template": "[{{ (today()|string)[10:] }}|{{ (today('Asia/Tokyo')|string)[10:] }}|{{ (today('UTC')|string)[10:] }}|{{ (today('+05:30')|string)[10:] }}]\n[{{ today('Asia/Tokyo').hour }}|{{ today('Asia/Tokyo').minute }}|{{ today('Asia/Tokyo').second }}|{{ today('Asia/Tokyo').zone }}|{{ today('Asia/Tokyo').offset }}|{{ today('Asia/Tokyo').month }}|{{ today('Asia/Tokyo').day }}|{{ today('Asia/Tokyo').microsecond }}|{{ today('Asia/Tokyo').dayOfMonth == (today('Asia/Tokyo')|datetimeformat('%d')|int) }}|{{ today('Asia/Tokyo').monthValue == (today('Asia/Tokyo')|datetimeformat('%m')|int) }}|{{ today('Asia/Tokyo').year is number }}]\n[{{ today('Asia/Tokyo')|datetimeformat('%H:%M %z') }}|{{ (today('Asia/Tokyo')|unixtimestamp) % 3600000 }}|{{ today().zone }}|{{ today().offset }}|{{ today()|datetimeformat('%H:%M %Z') }}|{{ today('+05:30').zone }}|{{ type(today()) }}]",
+  "context": {}
+ },
+ {
+  "name": "zd_strtotime_offset",
+  "template": "[{{ \"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\") }}|{{ (\"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")).hour }}|{{ (\"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")).day }}|{{ (\"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")).strftime('%H %z') }}|{{ \"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")|datetimeformat('%H %z %Z') }}|{{ \"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")|datetimeformat('%H %z', 'UTC') }}|{{ \"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")|unixtimestamp }}|{{ (\"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")).zone }}|{{ \"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\")|pprint }}]\n[{{ \"2026-03-05T10:20:30Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\") }}|{{ (\"2026-03-05T10:20:30Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\")).hour }}|{{ (\"2026-03-05T10:20:30Z\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssX\"))|datetimeformat('%Z') }}]\n[{{ (\"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\"))|plus_time(1, 'hours') }}|{{ ((\"2026-03-05T10:20:30+05:00\"|strtotime(\"yyyy-MM-dd'T'HH:mm:ssXXX\"))|plus_time(1, 'hours')).hour }}]",
+  "context": {}
+ },
+ {
+  "name": "zd_local_dt",
+  "template": "[{{ local_dt.year == year }}|{{ year is number }}|{{ type(local_dt) }}|{{ local_dt.strftime('%z') == local_dt|datetimeformat('%z') }}|{{ ((local_dt.hour - (unixtimestamp() // 3600000 % 24) + 24) % 24) in [19, 20] }}|{{ local_dt.zone }}|{{ local_dt|string|length }}|{{ local_dt.hour == local_dt.strftime('%H')|int }}|{{ local_dt|datetimeformat('%H') == local_dt.strftime('%H') }}|{{ local_dt.month is number }}]",
+  "context": {}
  }
 ]

@@ -5,7 +5,8 @@
 // HubSpot portal (the hf_* cases in oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext } from '../core/environment.ts';
-import { isDict, isFloat, isNum, isString, isUndefined, JDouble, Kwargs, str, toStr } from '../core/runtime.ts';
+import { isDict, isFloat, isNum, isString, isUndefined, JDouble, Kwargs, str, toStr, ZonedDate } from '../core/runtime.ts';
+import { dateParts } from '../core/dates.ts';
 
 /**
  * A whole number from a number or numeric text, truncated toward zero; null
@@ -111,7 +112,19 @@ export function resizeImageUrl(ctx: RenderContext, args: unknown[]): string {
   return `${parts[1]}${parts[2]}/hub/${m[1] ?? m[2]}/hubfs/${rest}?${query}`;
 }
 
-export function registerFunctions(env: Environment): void {
+/**
+ * registerFunctions options. timeZone is the portal's time zone, which
+ * local_dt and year use (default UTC).
+ */
+export interface FunctionOptions { timeZone?: string }
+
+export function registerFunctions(env: Environment, opts: FunctionOptions = {}): void {
+  const tz = opts.timeZone ?? 'UTC';
+  // local_dt: now, as a date in the portal's time zone (checked on a portal:
+  // it prints and reads its parts in that zone). year: its year, a number.
+  // Both are worked out once per render.
+  env.addLazyGlobal('local_dt', () => new ZonedDate(Date.now(), tz));
+  env.addLazyGlobal('year', (ctx) => dateParts(ctx.resolve('local_dt') instanceof Date ? (ctx.resolve('local_dt') as Date) : new Date(), tz).year);
   env.addGlobal('color_variant', function (this: RenderContext, ...args: unknown[]) {
     if (args.some((x) => x instanceof Kwargs)) {
       this.warn('color_variant takes no keyword arguments on HubSpot; pass them in order: color_variant("#336699", -20)');

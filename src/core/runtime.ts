@@ -8,6 +8,7 @@
 
 import { ExpressionAbort } from './errors.ts';
 import { javaDouble } from './java.ts';
+import { dateParts, intlZone } from './dates.ts';
 
 /** How deep printing and comparison go before giving up (cyclic or absurdly nested data). */
 const MAX_NESTING = 200;
@@ -201,8 +202,44 @@ export function toStr(v: unknown): string {
   return String(v);
 }
 
+/**
+ * A date with its own time zone. Plain Dates are PyishDates in UTC. A
+ * ZonedDate is a PyishDate in `zone` (local_dt, strtotime with an offset),
+ * or, with `java`, a Java ZonedDateTime (today()), which prints and reads
+ * differently. `zone` is the id as HubSpot shows it: "Asia/Tokyo",
+ * "+05:00", or "Z" for ZoneOffset.UTC.
+ */
+export class ZonedDate extends Date {
+  readonly zone: string;
+  readonly java: boolean;
+  constructor(ms: number, zone: string, java = false) {
+    super(ms);
+    this.zone = zone;
+    this.java = java;
+  }
+}
+
+/** A copy of `src`'s zone (and kind) on another instant: for date arithmetic. */
+export function withZoneOf(src: Date, d: Date): Date {
+  return src instanceof ZonedDate && !Number.isNaN(d.getTime()) ? new ZonedDate(d.getTime(), src.zone, src.java) : d;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
 function formatPyishDate(d: Date): string {
-  return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
+  if (!(d instanceof ZonedDate)) return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
+  const p = dateParts(d, intlZone(d) ?? 'UTC');
+  const date = `${String(p.year).padStart(4, '0')}-${pad2(p.month)}-${pad2(p.day)}`;
+  if (!d.java) return `${date} ${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}`;
+  // Java's ZonedDateTime.toString(): seconds and milliseconds only when not 0,
+  // the offset ("Z" for 0), then the region in brackets unless the zone is an offset.
+  let time = `${pad2(p.hour)}:${pad2(p.minute)}`;
+  if (p.second || p.ms) time += `:${pad2(p.second)}`;
+  if (p.ms) time += `.${String(p.ms).padStart(3, '0')}`;
+  const m = p.offsetMinutes;
+  const off = m === 0 ? 'Z' : `${m < 0 ? '-' : '+'}${pad2(Math.floor(Math.abs(m) / 60))}:${pad2(Math.abs(m) % 60)}`;
+  const region = /^(Z|[+-]\d{2}:\d{2})$/.test(d.zone) ? '' : `[${d.zone}]`;
+  return `${date}T${time}${off}${region}`;
 }
 
 /**

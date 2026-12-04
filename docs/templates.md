@@ -338,7 +338,8 @@ As in Jinjava, these are found only when called: a bare `type` or `range` is an 
 |---|---|
 | `range(stop)`, `range(start, stop[, step])` | List of integers, capped at 1000 items as in Jinjava. |
 | `dict(a=1, ...)` / `namespace(...)` | Build a dict. A namespace's attributes can be changed with `{% set ns.x = ... %}`. |
-| `today(timezone="UTC")` | Midnight at the start of today. The default is UTC, even on a portal set to another zone. |
+| `today(timezone="UTC")` | Midnight at the start of today, as a Java ZonedDateTime (see [Dates](filters-and-tests.md#dates)). The default is UTC, even on a portal set to another zone. |
+| `local_dt`, `year` | Variables: now, as a date in the portal's time zone (`--timezone`, default UTC), and its year as a number. Both are worked out once per render. |
 | `strtodate(string, format)`, `strtotime(string, format)` | Parse a date, as the [filters](filters-and-tests.md#dates) of the same name do. |
 | `unixtimestamp()`, `unixtimestamp(date)` | Now (also for `none`), or a date, in milliseconds since 1970. A number is taken as milliseconds (truncated). Anything else, including text such as `"2026-03-05"`, gives nothing, with a warning. |
 | `color_variant(color, amount)` | Adds `amount` (a number, truncated, or whole-number text such as `"20"`) to each of red, green and blue, kept within 0 to 255: `color_variant("#336699", -40)` is `#0b3e71`. Takes `#rrggbb`, `#rgb` or no `#` (only one leading `#` is removed); prints lowercase. As on HubSpot, a value that isn't 6 hex digits long comes back unchanged (`rgb(1,2,3)`), and 6 characters that aren't hex (`red`, doubled to `rreedd`), or an amount that isn't a number, give `""`. |

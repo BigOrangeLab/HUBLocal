@@ -242,6 +242,9 @@ expressions, so quote every value.
 `{% dnd_area %}` and the `dnd_*` tags inside it render HubSpot's grid markup
 from the template's layout: see [Drag-and-drop areas](drag-and-drop.md).
 
+`{% menu "name" site_map_name="default" %}` prints a navigation menu from
+`menus` in the site config: see [Menus](site.md#menus).
+
 ### Page assets
 
 `require_css`, `require_js` and modules collect CSS and JavaScript for the
@@ -349,6 +352,7 @@ As in Jinjava, these are found only when called: a bare `type` or `range` is an 
 | `joiner(sep=", ")` | Returns a callable that outputs `""` the first time and `sep` after that. |
 | `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column` | See [HubDB](hubdb.md#hubl-functions). |
 | `require_css`, `require_js` | See [Page assets](#page-assets). |
+| `menu(name_or_id)` | A navigation menu from the site config, as a tree of nodes: see [Menus](site.md#menus). |
 | `get_asset_url(path)` | A theme file's path from `--root`, such as `/theme/css/main.css`, for a local server. HubSpot gives a CDN URL instead (with `.min` for CSS and JS), which can't be made locally. Paths resolve as for `include`: bare paths start at the root, `./` and `../` are relative to the template (or module). A missing file, a URL or an empty path gives `""` with a warning, as on HubSpot. |
 
 ## Undefined values and errors

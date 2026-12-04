@@ -4,6 +4,25 @@
  "folder": "hublocal-conformance",
  "timeZone": "US/Eastern",
  "site": {
-  "language": "sr-me"
+  "language": "sr-me",
+  "menus": {
+   "default": [
+    {
+     "label": "Home"
+    },
+    {
+     "label": "Products"
+    },
+    {
+     "label": "Pricing"
+    },
+    {
+     "label": "Blog"
+    },
+    {
+     "label": "Company"
+    }
+   ]
+  }
  }
 }

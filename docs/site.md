@@ -21,7 +21,16 @@ hublocal render templates/about.html --root . --site site.json
   "pageType": "site",
   "content": { "id": 42, "name": "About us", "html_title": "About | Example", "meta_description": "Who we are" },
   "request": { "query": "utm_source=newsletter" },
-  "variables": { "site_settings": { "company_name": "Example Inc." } }
+  "variables": { "site_settings": { "company_name": "Example Inc." } },
+  "menus": {
+    "main": [
+      { "label": "Home", "url": "/" },
+      { "label": "Products", "url": "/products", "children": [
+        { "label": "Widgets", "url": "/products/widgets" },
+        { "label": "Docs", "url": "https://docs.example.com", "linkTarget": "_blank" }
+      ] }
+    ]
+  }
 }
 ```
 
@@ -41,6 +50,7 @@ the rest as `site` to `createHublEnvironment()`.
 | `request` | Fields laid over `request`. `path` and `query` drive `full_url`, `path_and_query` and `query_dict`. |
 | `pageMeta` | Fields laid over `page_meta`. |
 | `variables` | Any other global variables, such as `site_settings` or `brand_settings`. They replace built-in globals of the same name, functions included. |
+| `menus` | Navigation menus by name, for `menu()` and `{% menu %}` (see [Menus](#menus)). |
 
 ## What the variables hold
 
@@ -69,3 +79,54 @@ there are portal data, so only the shapes are checked.
 Not modelled: `content.keys()` lists the fields locally, but on HubSpot it
 prints nothing, because `content` is a Java object there. `type(hub_id)` is
 `long` locally and `int` on HubSpot.
+
+## Menus
+
+On HubSpot, navigation menus live in the portal's settings. Locally, they come
+from `menus` in the site config. Each menu is a list of items, or
+`{"id": 123, "items": [...]}` to set the id HubSpot would show in
+`data-menu-id` (by default it's the menu's position: 1, 2, ...). An item has a
+`label` and a `url`, and can also have `linkTarget` (`"_blank"`), `pageId`,
+`pageTitle`, `slug` and `children`.
+
+A new HubSpot portal has a menu named `default`. Name yours `default` too if
+your templates use `{% menu %}` without a `site_map_name`.
+
+**`menu(name_or_id)`** finds a menu by name (letter case doesn't matter) or by
+id, and returns its root node. These match a portal (case `menus`):
+
+- The root has `level` 0, with `label` and `url` none. Its `children` are the
+  top-level items, at `level` 1, and so on down.
+- Each node has `label`, `url` (`""` when the item has none), `level`,
+  `children`, `activeNode`, `activeBranch`, `linkTarget`, `pageId`,
+  `pageTitle` and `slug`. It also has the other fields HubSpot's `|tojson`
+  shows, such as `isPublished` and `nodeType`.
+- A node prints as `PageTreeNode{label=Home, url=, children=..., ...}`, and
+  `type()` gives `unknown`.
+- An unknown name gives an empty root, whose `level` is none too. HubLocal
+  warns about it.
+
+`activeNode` is true for the item whose URL path matches `request.path`.
+Trailing slashes, the query and the host are ignored. `activeBranch` is true
+for that item and the items above it. A template preview on HubSpot has no
+active item, so this follows HubSpot's documentation rather than a check.
+
+**`{% menu "name" site_map_name="default", max_levels=2, flyouts=true, flow="horizontal" %}`**
+prints the menu:
+
+- Flat menus match HubSpot exactly, checked on a portal: the wrapper, one
+  `<li>` per item, and `href="javascript:;"` for an item with no URL.
+- The tag's name becomes the wrapper's id; without a name it's `menu_<id>`.
+- `flyouts=false` (or `'false'`) gives `no-flyouts`. `flow` is printed as
+  given.
+- Without `site_map_name`, it shows the `default` menu.
+- For a menu it can't find, HubSpot prints a fixed placeholder menu
+  ("Menu Item 1", ...). HubLocal prints the same placeholder and warns.
+- `id=123` picks the menu by id instead of `site_map_name`.
+
+Not checked on a portal yet, because the test portal's menu is flat and has
+no links: the markup for nested items (`hs-item-has-children`, a nested
+`<ul class="hs-menu-children-wrapper">`), the `active` and `active-branch`
+classes on items, `target` attributes and `max_levels`. HubLocal follows the
+markup HubSpot's menus are known to produce, but it may differ in details.
+`type(node.level)` is `long` locally and `int` on HubSpot.

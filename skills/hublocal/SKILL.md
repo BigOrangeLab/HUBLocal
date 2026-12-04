@@ -41,7 +41,8 @@ hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit
   numbers and dates, and parses `|int`/`|float`, in the portal's language.
 - `content`, `request`, `page_meta`, `hub_id` and `builtin_body_classes` exist
   with local defaults. Set the portal id, domain, page fields and other globals
-  with `--site site.json` (see docs/site.md); `--context` still wins.
+  with `--site site.json` (see docs/site.md); `--context` still wins. Menus for
+  `menu()` and `{% menu %}` go in its `menus`.
 - `theme` holds the theme's `fields.json` defaults when `--root` contains the
   folder with `theme.json`. Try other settings with `--theme-settings file.json`.
 - Warnings go to stderr with `template:line`. The output is what HubSpot would
@@ -166,7 +167,7 @@ page.
 ## Not supported yet
 
 HubSpot's `@hubspot/...` modules, page-editor values (a
-`dnd_area` renders the template's layout), most HubL globals (`menu`, `blog_*`, `request`, `site_settings`), blog data, and a dev server.
+`dnd_area` renders the template's layout), most HubL globals (`blog_*`, `site_settings` unless you set it in `--site`), blog data, and a dev server.
 Unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.
 

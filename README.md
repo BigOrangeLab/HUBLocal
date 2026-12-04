@@ -118,11 +118,12 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | CRM objects (`crm_object(s)`, `crm_associations`, property definitions) from SQLite, with `crm pull` and `crm import` | ✅ checked against a real portal |
 | `require_css`/`require_js`, module CSS/JS, `standard_header_includes`/`standard_footer_includes` | ✅ markup and order from a real portal's preview |
 | `get_asset_url` (local paths) | ✅ |
-| HubL globals (`today`, `local_dt`, `menu`, `blog_*`, ...) | 🚧 next |
+| HubL globals (`today`, `local_dt`, `blog_*`, ...) | 🚧 next |
 | Custom modules (`{% module %}`, `{% module_block %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
 | Dev server with live reload | 🗓 planned |
-| Blog posts, menus, forms (local stand-ins) | 🗓 planned |
+| Menus (`menu()`, `{% menu %}`, from `--site`) | ✅ |
+| Blog posts, forms (local stand-ins) | 🗓 planned |
 
 ## License
 

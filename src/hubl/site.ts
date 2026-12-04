@@ -15,6 +15,7 @@
 import { posix } from 'node:path';
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
+import { checkMenus, type MenuConfig } from './menus.ts';
 
 type Values = Record<string, unknown>;
 
@@ -40,6 +41,8 @@ export interface SiteConfig {
   pageMeta?: Values;
   /** Other global variables, such as site_settings or brand_settings. */
   variables?: Values;
+  /** Navigation menus by name, for menu() and {% menu %}: a list of items ({label, url, children, ...}), or {id, items}. */
+  menus?: Record<string, MenuConfig>;
 }
 
 const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -187,7 +190,7 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
 /** Read a site config: an object, with the documented field types. Problems are thrown as messages. */
 export function checkSiteConfig(v: unknown): SiteConfig {
   if (!isObj(v)) throw new Error('should hold a JSON object, such as {"portalId": 123, "domain": "www.example.com"}');
-  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings'];
+  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus'];
   for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
   if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
   for (const k of ['domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
@@ -196,5 +199,6 @@ export function checkSiteConfig(v: unknown): SiteConfig {
   for (const k of ['content', 'request', 'pageMeta', 'variables', 'themeSettings']) {
     if (v[k] !== undefined && !isObj(v[k])) throw new Error(`"${k}" should be an object`);
   }
+  if (v.menus !== undefined) checkMenus(v.menus);
   return v as SiteConfig;
 }

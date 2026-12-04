@@ -2592,5 +2592,17 @@
  {
   "name": "fmt_format_currency_negative",
   "output": "[-$3.50|-$3|-1.234,50 €|-$12]"
+ },
+ {
+  "name": "fmt_currency_rounding",
+  "output": "[$0.12|$0.14|$2.68|$0.13|$2.68|$1.01]"
+ },
+ {
+  "name": "fmt_locale_name_more",
+  "output": "[中文 - 繁體|Chinois - traditionnel|Chinese - Hong Kong|Chinese - Simplified|||Anglais|]"
+ },
+ {
+  "name": "fmt_kwargs_and_bad_codes",
+  "output": "[true|false|$ 1,234.50|]"
  }
 ]

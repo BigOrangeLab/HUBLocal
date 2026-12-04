@@ -1321,5 +1321,20 @@
   "name": "fmt_format_currency_negative",
   "template": "{% set n = 0 - 3.5 %}{% set m = 0 - 3 %}[{{ n|format_currency('en-US') }}|{{ m|format_currency('en-US') }}|{{ (0 - 1234.5)|format_currency('de-DE','EUR') }}|{{ '-12'|format_currency('en-US') }}]",
   "context": {}
+ },
+ {
+  "name": "fmt_currency_rounding",
+  "template": "[{{ 0.125|format_currency('en-US') }}|{{ 0.135|format_currency('en-US') }}|{{ 2.675|format_currency('en-US') }}|{{ 0.125|format_currency_value(locale='en-US') }}|{{ 2.675|format_currency_value(locale='en-US') }}|{{ 1.005|format_currency_value(locale='en-US') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_locale_name_more",
+  "template": "[{{ locale_name('zh-tw') }}|{{ locale_name('zh-tw','fr') }}|{{ locale_name('zh-hk','en') }}|{{ locale_name('zh-cn','en') }}|{{ locale_name('fr-ca', 1) }}|{{ locale_name('en', 'not a locale!') }}|{{ locale_name('en', in_locale='fr') }}|{{ locale_name('fr-ca','xx') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_kwargs_and_bad_codes",
+  "template": "[{{ color_contrast('#ffffff','#000000', rating='AAA') }}|{{ color_contrast('#757575','#ffffff', rating='AAA') }}|{{ 1234.5|format_currency('xx-bad') }}|{{ 1234.5|format_currency('en-US','XXXX') }}]",
+  "context": {}
  }
 ]

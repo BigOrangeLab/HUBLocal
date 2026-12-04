@@ -7,7 +7,7 @@
 // oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext } from '../core/environment.ts';
-import { isFloat, isNum, isString, isUndefined, JDouble, Kwargs, splitKwargs, str, toStr, ZonedDate } from '../core/runtime.ts';
+import { isFloat, isNum, isString, isUndefined, JDouble, splitKwargs, str, toStr, ZonedDate } from '../core/runtime.ts';
 
 /**
  * The hex digits of a color, as color_variant and convert_rgb read it: one
@@ -53,6 +53,7 @@ function luminance(hex: string): number {
  * color_contrast(a, b, rating="AA"): whether the two colors' WCAG contrast
  * ratio reaches 4.5, or 7.5 for "AAA". Those thresholds were found on a
  * portal (WCAG's own AAA level is 7); every other rating counts as "AA".
+ * A keyword argument counts as the next one in order (rating="AAA" works).
  */
 export function colorContrast(ctx: RenderContext, args: unknown[]): boolean | null {
   if (args.length < 2) {
@@ -75,30 +76,41 @@ export function colorContrast(ctx: RenderContext, args: unknown[]): boolean | nu
 
 /**
  * locale_name(code, in_locale=code): "Français - Canada", the language and
- * region named in `in_locale`. HubSpot shows numeric regions as they are
- * ("Spanish - 419"), calls zh-TW "Chinese - Traditional", and gives "" for
- * codes it doesn't know, or with a script ("sr-Cyrl-ME").
+ * region named in `in_locale`. As on HubSpot: numeric regions stay as they
+ * are ("Spanish - 419"); zh-TW and zh-CN name the script ("Chinese -
+ * Traditional", "中文 - 繁體"), zh-HK and zh-MO the short region name
+ * ("Chinese - Hong Kong"); and an unknown code, one with a script
+ * ("sr-Cyrl-ME"), or an unknown in_locale gives "".
+ * Returns null when the code is fine but in_locale isn't.
  */
-export function localeName(code: unknown, inLocale: unknown): string {
+export function localeName(code: unknown, inLocale: unknown): string | null {
   const m = /^([a-z]{2,3})(?:[-_]([a-z]{2}|\d{3}))?$/i.exec(toStr(code));
   if (!m) return '';
   const lang = m[1].toLowerCase();
   const region = m[2]?.toUpperCase();
-  const display = (toStr(inLocale ?? '') || `${lang}${region && /^[A-Z]/.test(region) ? `-${region}` : ''}`).replace(/_/g, '-');
-  let languages: Intl.DisplayNames;
-  let regions: Intl.DisplayNames;
+  const given = inLocale === undefined || inLocale === null ? '' : toStr(inLocale).replace(/_/g, '-');
+  const display = given || `${lang}${region && /^[A-Z]/.test(region) ? `-${region}` : ''}`;
+  let names: (type: 'language' | 'region' | 'script', s: string, short?: boolean) => string | undefined;
   try {
-    languages = new Intl.DisplayNames([display], { type: 'language', fallback: 'none' });
-    regions = new Intl.DisplayNames([display], { type: 'region', fallback: 'none' });
-  } catch { return ''; }
-  const name = languages.of(lang);
+    const tag = Intl.getCanonicalLocales(display)[0];
+    // A display language Intl doesn't know (such as "xx") would fall back to English; HubSpot gives "".
+    if (given && !new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(new Intl.Locale(tag).language)) return null;
+    names = (type, s, short) => new Intl.DisplayNames([tag], { type, fallback: 'none', ...(short ? { style: 'short' } : {}) }).of(s);
+  } catch { return given ? null : ''; }
+  const name = names('language', lang);
   if (!name) return '';
   const cap = name.charAt(0).toLocaleUpperCase(display) + name.slice(1);
   if (!region) return cap;
   if (/^\d+$/.test(region)) return `${cap} - ${region}`;
-  if (lang === 'zh' && region === 'TW') return `${cap} - Traditional`;
-  const r = regions.of(region);
+  if (lang === 'zh' && (region === 'TW' || region === 'CN')) return `${cap} - ${names('script', region === 'TW' ? 'Hant' : 'Hans')}`;
+  const r = names('region', region, region === 'HK' || region === 'MO');
   return r ? `${cap} - ${r}` : '';
+}
+
+/** Keyword arguments as HubSpot passes them to these functions: after the others, in order. */
+function inOrder(all: unknown[]): unknown[] {
+  const { args, kwargs } = splitKwargs(all);
+  return [...args, ...Object.values(kwargs)];
 }
 
 export interface FormattingOptions { timeZone?: string }
@@ -108,8 +120,10 @@ export function registerFormatting(env: Environment, opts: FormattingOptions = {
 
   // |format_currency(locale, currency): the older form of format_currency_value.
   // On HubSpot a whole number has no decimals ($3) and any other number two
-  // ($3.00 for 3.0), numeric text counts as a number, and other text comes
-  // back as it was.
+  // ($3.00 for 3.0), rounded half to even ($0.12 for 0.125); numeric text
+  // counts as a number, and other text comes back as it was. A locale Java
+  // doesn't know uses its root format ("$ 1,234.50", with a no-break space);
+  // a currency it doesn't know gives "".
   env.addFilter('format_currency', (v, a, kw, ctx) => {
     let n: number;
     let whole: boolean;
@@ -120,27 +134,38 @@ export function registerFormatting(env: Environment, opts: FormattingOptions = {
       n = Number(str(v));
       whole = !str(v).includes('.');
     } else return v;
-    const locale = a[0] ?? kw.locale;
-    const currency = a[1] ?? kw.currency;
+    const given = a[0] ?? kw.locale;
+    const tag = (given === undefined || given === null ? ctx.env.options.locale ?? 'en-US' : toStr(given)).replace(/_/g, '-');
+    const cur = a[1] ?? kw.currency;
+    const currency = cur === undefined || cur === null ? ctx.env.options.currency ?? 'USD' : toStr(cur);
     const digits = whole ? 0 : 2;
-    const options: Record<string, unknown> = { minDecimalDigits: digits, maxDecimalDigits: digits };
-    if (locale !== undefined && locale !== null) options.locale = locale;
-    if (currency !== undefined && currency !== null) options.currency = currency;
-    return ctx.callFilter('format_currency_value', n, [], options);
+    const opts: Intl.NumberFormatOptions = { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits, roundingMode: 'halfEven' };
+    try { new Intl.NumberFormat('en', opts); } catch {
+      ctx.warn(`format_currency: "${currency}" isn't a currency code such as "USD" or "EUR"; HubSpot renders nothing`);
+      return '';
+    }
+    let known = false;
+    try { known = !!new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(new Intl.Locale(Intl.getCanonicalLocales(tag)[0]).language); } catch { /* not a locale */ }
+    if (!known) {
+      ctx.warn(`format_currency: "${tag}" isn't a locale such as "en-US", so HubSpot uses its root format`);
+      const parts = new Intl.NumberFormat('en', { ...opts, currencyDisplay: 'narrowSymbol' }).formatToParts(n);
+      const sign = parts.filter((p) => p.type === 'minusSign').map((p) => p.value).join('');
+      const symbol = parts.filter((p) => p.type === 'currency').map((p) => p.value).join('');
+      const number = parts.filter((p) => !['currency', 'minusSign', 'literal'].includes(p.type)).map((p) => p.value).join('');
+      return `${sign}${symbol}\u00a0${number}`;
+    }
+    return new Intl.NumberFormat(tag, opts).format(n);
   });
 
   env.addGlobal('color_contrast', function (this: RenderContext, ...all: unknown[]) {
-    if (all.some((x) => x instanceof Kwargs)) {
-      this.warn('color_contrast takes no keyword arguments; pass them in order: color_contrast("#ffffff", "#336699", "AA")');
-      return false;
-    }
-    return colorContrast(this, all);
+    return colorContrast(this, inOrder(all));
   });
   env.addGlobal('locale_name', function (this: RenderContext, ...all: unknown[]) {
-    const { args } = splitKwargs(all);
+    const args = inOrder(all);
     const out = localeName(args[0], args[1]);
-    if (!out) this.warn(`locale_name("${toStr(args[0])}"): not a language code such as "fr-ca" or "de"; HubSpot renders nothing`);
-    return out;
+    if (out === null) this.warn(`locale_name: "${toStr(args[1])}" isn't a language to name it in, such as "en" or "fr"; HubSpot renders nothing`);
+    else if (!out) this.warn(`locale_name("${toStr(args[0])}"): not a language code such as "fr-ca" or "de" (with no script); HubSpot renders nothing`);
+    return out ?? '';
   });
   // The functions take the date first, then the filter's arguments.
   for (const name of ['format_date', 'format_time', 'format_datetime']) {
@@ -160,8 +185,9 @@ export function registerFormatting(env: Environment, opts: FormattingOptions = {
     }
     const v = all[0];
     if (v instanceof Date && !Number.isNaN(v.getTime())) return v;
-    if (typeof v === 'number' && Number.isInteger(v)) return new ZonedDate(v, tz);
-    const shown = v === null || isUndefined(v) ? 'none' : isString(v) ? `"${str(v)}"` : toStr(v);
+    // Dates reach about 275,000 years either side of 1970.
+    if (typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= 8.64e15) return new ZonedDate(v, tz);
+    const shown = v === null || isUndefined(v) ? 'none' : v instanceof Date ? 'an invalid date' : isString(v) ? `"${str(v)}"` : String(toStr(v));
     this.warn(`to_local_time(${shown}): needs a date or whole milliseconds; HubSpot renders nothing`);
     return null;
   });

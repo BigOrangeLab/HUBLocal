@@ -2608,5 +2608,17 @@
  {
   "name": "dynamic_page_in_preview",
   "output": "[|||false|false|false|null|{}||]"
+ },
+ {
+  "name": "fmt_currency_root_symbols",
+  "output": "[￥ 1,234.50|CHF 1,234.50|€ 1,234.50|£ 1,234.50]"
+ },
+ {
+  "name": "fmt_currency_bad_codes",
+  "output": "[|€ 1,234.50|$ 1,234.50]"
+ },
+ {
+  "name": "fmt_locale_name_fallback",
+  "output": "[French - Canada|French - Canada|Немачки]"
  }
 ]

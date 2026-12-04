@@ -1341,5 +1341,20 @@
   "name": "dynamic_page_in_preview",
   "template": "[{{ dynamic_page_hubdb_row }}|{{ dynamic_page_hubdb_table_id }}|{{ dynamic_page_route_level }}|{{ dynamic_page_hubdb_row is defined }}|{{ dynamic_page_hubdb_table_id is defined }}|{{ dynamic_page_route_level is defined }}|{{ type(dynamic_page_route_level) }}|{{ request.path_param_dict }}|{{ dynamic_page_crm_object }}|{{ dynamic_page_crm_object_type_fqn }}]",
   "context": {}
+ },
+ {
+  "name": "fmt_currency_root_symbols",
+  "template": "[{{ 1234.5|format_currency('xx-bad','JPY') }}|{{ 1234.5|format_currency('xx-bad','CHF') }}|{{ 1234.5|format_currency('xx-bad','EUR') }}|{{ 1234.5|format_currency('xx-bad','GBP') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_currency_bad_codes",
+  "template": "[{{ 1234.5|format_currency('en-US','eur') }}|{{ 1234.5|format_currency('de_DE','EUR') }}|{{ 1234.5|format_currency('fr_FR') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_locale_name_fallback",
+  "template": "[{{ locale_name('fr-ca','fil') }}|{{ locale_name('fr-ca','haw') }}|{{ locale_name('de','sr-ME') }}]",
+  "context": {}
  }
 ]

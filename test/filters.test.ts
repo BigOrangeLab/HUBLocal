@@ -49,7 +49,7 @@ describe('numbers', () => {
   });
   test('format_currency_value reads keyword arguments only, as on HubSpot', () => {
     assert.equal(r('{{ 1234.5|format_currency_value }}'), '$1,234.50');
-    assert.equal(r('{{ 1234.5|format_currency_value(locale="de-DE", currency="EUR", maxDecimalDigits=1) }}'), '1.234,5 €');
+    assert.equal(r('{{ 1234.5|format_currency_value(locale="de-DE", currency="EUR", maxDecimalDigits=1) }}'), '1.234,5\u00a0€');
     const res = env.fromString('{{ 1234.5|format_currency_value("de-DE", "EUR") }}').renderWithDetails();
     assert.equal(res.output, '$1,234.50');
     assert.match(res.warnings[0].message, /ignores positional arguments/);
@@ -116,7 +116,7 @@ describe('locale', () => {
     assert.equal(d('{{ "1.5"|float }} {{ "1,5"|float }} {{ "1.234,5"|float }} {{ "3.9"|int }}'), '15.0 1.5 1234.5 39');
   });
   test('numbers, currency and dates default to the locale', () => {
-    assert.equal(d('{{ 1234.5|format_number }}|{{ 1234.5|format_number("en-US") }}|{{ 1234.5|format_currency_value }}'), '1.234,5|1,234.5|1.234,50 €');
+    assert.equal(d('{{ 1234.5|format_number }}|{{ 1234.5|format_number("en-US") }}|{{ 1234.5|format_currency_value }}'), '1.234,5|1,234.5|1.234,50\u00a0€');
     assert.equal(d('{{ t|format_date("long") }}|{{ t|datetimeformat("%B") }}|{{ t|format_date("long", "UTC", "en-US") }}', { t: 1796317509000 }), '3. Dezember 2026|Dezember|December 3, 2026');
   });
   test('with no time zone given, "z" prints Z (ZoneOffset.UTC)', () => {

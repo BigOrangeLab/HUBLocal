@@ -860,7 +860,7 @@ export const defaultFilters: Record<string, Filter> = {
     if (kw.maxDecimalDigits !== undefined) opts.maximumFractionDigits = num(kw.maxDecimalDigits);
     if (kw.minDecimalDigits !== undefined) opts.minimumFractionDigits = num(kw.minDecimalDigits);
     if (opts.maximumFractionDigits !== undefined && opts.minimumFractionDigits === undefined) opts.minimumFractionDigits = Math.min(2, opts.maximumFractionDigits);
-    try { return new Intl.NumberFormat(loc, opts).format(num(v)).replace(/\u00a0/g, ' '); } catch { return toStr(v); }
+    try { return new Intl.NumberFormat(loc, opts).format(num(v)); } catch { return toStr(v); }
   },
   bool: (v) => {
     if (typeof v === 'boolean') return v;

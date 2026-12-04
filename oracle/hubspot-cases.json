@@ -1281,5 +1281,45 @@
   "name": "site_settings_defaults",
   "template": "[{{ type(site_settings) }}|{{ site_settings|string }}|[{{ site_settings.company_name }}]|[{{ site_settings.companyName }}]|{{ site_settings.background_color }}|{{ site_settings.backgroundColor }}|{{ site_settings.custom_404 }}|{{ site_settings.custom404 }}|{{ site_settings.primaryFont }}|{{ site_settings.primary_font_size }}|{{ site_settings.jqueryVersion }}|{{ site_settings.emailBodyWidth }}|{{ site_settings.contentLanguage }}|{{ type(site_settings.siteSettings) }}|[{{ site_settings.siteSettings.domain }}]|{{ site_settings.siteSettings.primaryFont }}|{{ site_settings['company_zip'] is string }}|{{ site_settings.robotsTxt|replace('\\n','/') }}]",
   "context": {}
+ },
+ {
+  "name": "fmt_convert_rgb",
+  "template": "[{{ '#ff0000'|convert_rgb }}|{{ 'ff8800'|convert_rgb }}|{{ '#abc'|convert_rgb }}|{{ 'red'|convert_rgb }}|{{ ''|convert_rgb }}|{{ 123|convert_rgb }}|{{ '#'|convert_rgb }}|{{ '#ff00'|convert_rgb }}|{{ '#FF0000'|convert_rgb }}|{{ ' #ff0000 '|convert_rgb }}|{{ '##ff0000'|convert_rgb }}|{{ 'ggg'|convert_rgb }}|{{ none|convert_rgb }}|{{ '#ff000080'|convert_rgb }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_color_contrast",
+  "template": "[{{ color_contrast('#ffffff','#000000') }}|{{ color_contrast('#777777','#ffffff') }}|{{ color_contrast('#767676','#ffffff') }}|{{ color_contrast('#138a00','#ffffff') }}|{{ color_contrast('#158a00','#ffffff') }}|{{ color_contrast('#fff','#000') }}|{{ color_contrast('000000','ffffff') }}|{{ color_contrast('#112aff','#ffffff','AAA') }}|{{ color_contrast('#122aff','#ffffff','AAA') }}|{{ color_contrast('#595959','#ffffff','AAA') }}|{{ color_contrast('#757575','#ffffff','aaa') }}|{{ color_contrast('#757575','#ffffff','AA_LARGE') }}|{{ color_contrast('#949494','#ffffff','AA_LARGE') }}|{{ color_contrast('#595959','#ffffff','AA') }}|{{ color_contrast('bad','#ffffff') }}|{{ color_contrast('#777777','#777777') }}|{{ color_contrast('#000000',none) }}|{{ color_contrast('#ffffff','#000000','AA',1) }}|{{ type(color_contrast('#ffffff','#000000')) }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_locale_name",
+  "template": "[{{ locale_name('fr-ca') }}|{{ locale_name('fr-ca','en') }}|{{ locale_name('de') }}|{{ locale_name('de','de') }}|{{ locale_name('en-us') }}|{{ locale_name('en') }}|{{ locale_name('sr-Cyrl-ME','en') }}|{{ locale_name('zh-tw','en') }}|{{ locale_name('xx') }}|{{ locale_name('') }}|{{ locale_name('fr_CA','en') }}|{{ locale_name('pt-br','fr') }}|{{ locale_name('es-419','en') }}|{{ locale_name('EN-GB','en') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_format_currency",
+  "template": "[{{ 1234.5|format_currency('en-US') }}|{{ 1234.5|format_currency('de-DE','EUR') }}|{{ 'x'|format_currency('en-US') }}|{{ 1234.5|format_currency('en-US', 'EUR', true) }}|{{ 0.5|format_currency('ja-JP','JPY') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_date_functions",
+  "template": "[{{ format_datetime(strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX'),'medium','America/New_York','en-US') }}|{{ strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX')|format_datetime('medium','America/New_York','en-US') }}|{{ format_datetime(strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX')) }}|{{ format_date(strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX')) }}|{{ format_time(strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX'),'short','UTC','en-US') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_to_local_time",
+  "template": "[{{ type(to_local_time(strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX'))) }}|{{ to_local_time(strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX')) }}|{{ to_local_time(strtotime('2026-03-05T14:07:09+01:00','yyyy-MM-dd\\'T\\'HH:mm:ssXXX'))|datetimeformat('%H:%M %Z') }}|{{ to_local_time(1772716029000) }}|{{ to_local_time(1772716029000)|datetimeformat('%H %z') }}|{{ to_local_time(none) }}|{{ to_local_time('x') }}|{{ to_local_time(1772716029000.7) }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_format_currency_numbers",
+  "template": "[{{ 3|format_currency('en-US') }}|{{ 1234|format_currency('en-US') }}|{{ 1234.567|format_currency('en-US') }}|{{ 0|format_currency('en-US') }}|{{ 3.0|format_currency('en-US') }}|{{ '12'|format_currency('en-US') }}|{{ -1234.5|format_currency('de-DE','EUR') }}|{{ 1234.5|format_currency(locale='en-US') }}|{{ 1234.5|format_currency('en-US', currency='EUR') }}]",
+  "context": {}
+ },
+ {
+  "name": "fmt_format_currency_negative",
+  "template": "{% set n = 0 - 3.5 %}{% set m = 0 - 3 %}[{{ n|format_currency('en-US') }}|{{ m|format_currency('en-US') }}|{{ (0 - 1234.5)|format_currency('de-DE','EUR') }}|{{ '-12'|format_currency('en-US') }}]",
+  "context": {}
  }
 ]

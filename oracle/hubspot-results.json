@@ -2560,5 +2560,37 @@
  {
   "name": "site_settings_defaults",
   "output": "[unknown|SiteSettings[id=null, portalId=null]|[]|[]|#f2f2f2|#f2f2f2|@hubspot/cmsdefaultsystempages/templates/system/404.html|@hubspot/cmsdefaultsystempages/templates/system/404.html|sans-serif|15||600|sr-me|unknown|[]|sans-serif|true|User-agent: */Disallow:]"
+ },
+ {
+  "name": "fmt_convert_rgb",
+  "output": "[255, 0, 0|255, 136, 0|170, 187, 204||#|17, 34, 51|#|#ff00|255, 0, 0|# #ff0000 |##ff0000||#null|#ff000080]"
+ },
+ {
+  "name": "fmt_color_contrast",
+  "output": "[true|false|true|true|false|true|true|true|false|false|true|true|false|true|false|false|false|false|bool]"
+ },
+ {
+  "name": "fmt_locale_name",
+  "output": "[Français - Canada|French - Canada|Deutsch|Deutsch|English - United States|English||Chinese - Traditional|||French - Canada|Portugais - Brésil|Spanish - 419|English - United Kingdom]"
+ },
+ {
+  "name": "fmt_format_currency",
+  "output": "[$1,234.50|1.234,50 €|x|€1,234.50|￥0.50]"
+ },
+ {
+  "name": "fmt_date_functions",
+  "output": "[Mar 5, 2026, 8:07:09 AM|Mar 5, 2026, 8:07:09 AM|5. 3. 2026. 13:07:09|5. 3. 2026.|1:07 PM]"
+ },
+ {
+  "name": "fmt_to_local_time",
+  "output": "[datetime|2026-03-05 14:07:09|14:07 +01:00|2026-03-05 08:07:09|08 -0500|||]"
+ },
+ {
+  "name": "fmt_format_currency_numbers",
+  "output": "[$3|$1,234|$1,234.57|$0|$3.00|$12|1.234,50 €|$1,234.50|€1,234.50]"
+ },
+ {
+  "name": "fmt_format_currency_negative",
+  "output": "[-$3.50|-$3|-1.234,50 €|-$12]"
  }
 ]

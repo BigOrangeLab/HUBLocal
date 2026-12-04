@@ -57,11 +57,11 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
    - Jinjava comparison suite: 398/418 match, and the rest are documented.
-   - HubSpot-portal comparison: 626/643 match, and the rest are documented.
+   - HubSpot-portal comparison: 634/651 match, and the rest are documented.
 2. **HubL globals and functions.** Next.
    - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta`, `blog_*`, and so on.
    - Page and site variables: `content`, `request`, `page_meta`, `hub_id`, `html_lang`, `builtin_body_classes`, the editor flags, `site_settings` and `brand_settings`, from `--site` (done, shapes checked on a portal).
-   - The HubSpot-only filters missing from open-source Jinjava.
+   - The HubSpot-only filters and functions that need no data: `convert_rgb`, `format_currency`, `color_contrast`, `locale_name`, `to_local_time` (done; see docs/hubl-coverage.md for the rest).
 3. **Themes.**
    - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS and `module_block` (done).
    - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
@@ -108,8 +108,8 @@ portal (December 2026). The answers are now in the code, the tests and
 
 ## Still open
 
-- What other HubSpot-only filters and functions return (`format_address`,
-  `color_variant`, `blog_*` and so on). Add cases to `oracle/hubspot-cases.json`.
+- What the rest of HubSpot's functions return (`format_address`, `blog_*` and
+  so on; see docs/hubl-coverage.md). Add cases to `oracle/hubspot-cases.json`.
 - How HubDB IMAGE, VIDEO, FILE and HUBSPOT_USER values print, and what an empty
   FOREIGN_ID column is.
 - Whether a page's own language (rather than the portal's) changes the locale.

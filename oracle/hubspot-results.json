@@ -1348,5 +1348,53 @@
  {
   "name": "es_eq_lists",
   "output": "false|false|true|true"
+ },
+ {
+  "name": "fu_unless_abort",
+  "output": "AuB"
+ },
+ {
+  "name": "fu_unless_abort_noelse",
+  "output": "AuB"
+ },
+ {
+  "name": "fu_indent_blank",
+  "output": "[  a\n  \n  b\n    \n  c]"
+ },
+ {
+  "name": "fu_indent_blank_first",
+  "output": "[a\n  \n  b]"
+ },
+ {
+  "name": "fu_set_loop",
+  "output": "55"
+ },
+ {
+  "name": "fu_set_loop_index",
+  "output": "||"
+ },
+ {
+  "name": "fu_list_methods",
+  "output": "-1|1|false|false"
+ },
+ {
+  "name": "fu_list_remove",
+  "output": "[1]"
+ },
+ {
+  "name": "fu_eq_safe",
+  "output": "[]|false|true"
+ },
+ {
+  "name": "fu_eq_long_overflow",
+  "output": "[]"
+ },
+ {
+  "name": "fu_eq_hexfloat",
+  "output": "[true]"
+ },
+ {
+  "name": "fu_eq_safe_both",
+  "output": "false|true|[true]|[true]|true"
  }
 ]

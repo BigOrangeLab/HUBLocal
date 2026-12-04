@@ -181,3 +181,29 @@ describe('equality and membership (es_* and tv_* cases)', () => {
     assert.equal(out('{{ not "false" }}|{{ "false" or "x" }}|{{ ["a","false"]|select("truthy")|list }}|{{ "false"|default("d", true) }}'), 'true|x|[a]|d');
   });
 });
+
+describe('template follow-ups (fu_* cases)', () => {
+  test('unless with a failing test runs its body', () => {
+    const res = r('A{% unless "abc" > 0 %}u{% else %}e{% endunless %}B|{% unless 1 > 0 %}u{% else %}e{% endunless %}');
+    assert.equal(res.output, 'AuB|e');
+    assert.equal(res.warnings.length, 1);
+  });
+  test('indent indents blank lines too', () => {
+    assert.equal(out('{{ "a\\n\\nb"|indent(2) }}|{{ "a\\n"|indent(2, true) }}'), 'a\n  \n  b|  a\n  ');
+  });
+  test('list methods compare without converting types', () => {
+    assert.equal(out('{{ [1].index("1") }}|{{ [1,"1"].count(1) }}|{{ [1].contains("1") }}|{{ [1.0].contains(1) }}|{{ [1].contains(1) }}'), '-1|1|false|false|true');
+    assert.equal(out('{% set l = [1, "1"] %}{% do l.remove("1") %}{{ l }}'), '[1]');
+  });
+  test('whole numbers out of long range and Java hex floats', () => {
+    const res = r('[{{ "99999999999999999999" == 1 }}]|{{ "0x1p3" == 8.0 }}|{{ "0x1.8p1" == 3.0 }}|{{ "9223372036854775807" == 1 }}');
+    assert.equal(res.output, '[]|true|true|false');
+    assert.equal(res.warnings.length, 1);
+  });
+  test('more equality and membership paths', () => {
+    const res = r('[{{ "abc" is ne 0 }}][{{ "abc" != 0 }}]');
+    assert.equal(res.output, '[][]');
+    assert.equal(res.warnings.length, 2);
+    assert.equal(out('{{ [1, "a"] is containingall ["1", "a"] }}|{{ "1" in {1: "a"} }}|{{ ("1"|escape) == 1 }}'), 'true|true|true');
+  });
+});

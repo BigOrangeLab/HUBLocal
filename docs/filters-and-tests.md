@@ -36,7 +36,7 @@ as on HubSpot.
 | `striptags` | | Remove tags and collapse whitespace. |
 | `wordcount` | | Number of words. |
 | `wordwrap` | `width=79, break_long_words=true, wrapstring="\n"` | Wrap text. |
-| `indent` | `width=4, indentfirst=false` | Indent each line except the first. `width` can also be a string. |
+| `indent` | `width=4, indentfirst=false` | Indent each line except the first, blank lines included. `width` can also be a string. |
 | `format` | `*args` | `%`-style formatting: `"%s has %d"\|format(name, n)`. |
 | `urlize` | `trim_url_limit, nofollow=false, target` | Turn URLs and email addresses into links. Returns a plain string, as Jinjava does, so with autoescape on the result is escaped. |
 | `string` | | Convert to a string. |

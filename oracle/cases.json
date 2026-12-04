@@ -1727,5 +1727,65 @@
   "name": "es_eq_lists",
   "template": "{{ [1] == [1.0] }}|{{ [1] == [\"1\"] }}|{{ [1] == \"[1]\" }}|{{ {\"a\": 1} == {\"a\": 1} }}",
   "context": {}
+ },
+ {
+  "name": "fu_unless_abort",
+  "template": "A{% unless \"abc\" > 0 %}u{% else %}e{% endunless %}B",
+  "context": {}
+ },
+ {
+  "name": "fu_unless_abort_noelse",
+  "template": "A{% unless \"abc\" > 0 %}u{% endunless %}B",
+  "context": {}
+ },
+ {
+  "name": "fu_indent_blank",
+  "template": "[{{ \"a\\n\\nb\\n  \\nc\"|indent(2, true) }}]",
+  "context": {}
+ },
+ {
+  "name": "fu_indent_blank_first",
+  "template": "[{{ \"a\\n\\nb\"|indent(2) }}]",
+  "context": {}
+ },
+ {
+  "name": "fu_set_loop",
+  "template": "{% for x in [1,2] %}{% set loop = 5 %}{{ loop }}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "fu_set_loop_index",
+  "template": "{% for x in [1,2] %}{% set loop = 5 %}{{ loop.index }}|{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "fu_list_methods",
+  "template": "{{ [1].index(\"1\") }}|{{ [1,\"1\"].count(1) }}|{{ [1].contains(\"1\") }}|{{ [1.0].contains(1) }}",
+  "context": {}
+ },
+ {
+  "name": "fu_list_remove",
+  "template": "{% set l = [1, \"1\"] %}{% do l.remove(\"1\") %}{{ l }}",
+  "context": {}
+ },
+ {
+  "name": "fu_eq_safe",
+  "template": "[{{ (\"1\"|safe) == 1 }}]|{{ 1 in [\"1\"|safe] }}|{{ (\"a\"|safe) == \"a\" }}",
+  "context": {}
+ },
+ {
+  "name": "fu_eq_long_overflow",
+  "template": "[{{ \"99999999999999999999\" == 1 }}]",
+  "context": {}
+ },
+ {
+  "name": "fu_eq_hexfloat",
+  "template": "[{{ \"0x1p3\" == 8.0 }}]",
+  "context": {}
+ },
+ {
+  "name": "fu_eq_safe_both",
+  "template": "{{ (\"a\"|safe) == (\"a\"|safe) }}|{% set s = \"a\"|safe %}{{ s == s }}|[{{ (\"1\"|escape) == 1 }}]|[{{ (\"1\"|trim) == 1 }}]|{{ (\"a\"|safe) in [\"a\"] }}",
+  "context": {}
  }
 ]

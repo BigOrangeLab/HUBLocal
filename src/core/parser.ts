@@ -488,7 +488,6 @@ export class Parser {
       case 'if':
       case 'unless': {
         let test = this.safe(() => { const e = p.parseExpr(); p.expectEnd(); return e; });
-        if (seg.name === 'unless') test = { type: 'Unary', op: 'not', operand: test };
         const endName = seg.name === 'if' ? 'endif' : 'endunless';
         const branches: Array<{ test: Expr; body: Node[] }> = [];
         let elseBody: Node[] | null = null;
@@ -516,7 +515,7 @@ export class Parser {
           cur = this.parseBody(['elif', 'elseif', 'else', endName], end.line, seg.name);
           branches.push({ test: t, body: cur.body });
         }
-        return { type: 'If', branches, else: elseBody, line };
+        return { type: 'If', branches, else: elseBody, line, ...(seg.name === 'unless' ? { unless: true } : {}) };
       }
 
       case 'for': {

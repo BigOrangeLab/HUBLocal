@@ -341,13 +341,15 @@ export class Renderer {
         return;
 
       case 'If': {
-        for (const b of n.branches) {
+        for (const [i, b] of n.branches.entries()) {
           // A test that fails counts as false, so later branches and the else still run (as in Jinjava).
+          // unless negates its own test afterwards, so a failing test runs the unless body.
           let ok = false;
           try { ok = isTruthy(this.eval(b.test)); } catch (err) {
             if (!(err instanceof ExpressionAbort)) throw err;
             this.ctx.warn(err.message);
           }
+          if (i === 0 && n.unless) ok = !ok;
           if (ok) { this.renderNodes(b.body, out); return; }
         }
         if (n.else) this.renderNodes(n.else, out);
@@ -367,7 +369,6 @@ export class Renderer {
       case 'Break':
       case 'Continue': {
         const loop = this.ctx.loops[this.ctx.loops.length - 1];
-        // Jinjava checks for an enclosing loop when the tag renders, and fails the whole page without one.
         // Jinjava checks for an enclosing loop when the tag renders. Without one, the
         // error fails the macro call or |render it's in, or else the whole page.
         if (!loop) throw new NotInLoop(`"${n.type.toLowerCase()}" is only allowed inside a for loop`);

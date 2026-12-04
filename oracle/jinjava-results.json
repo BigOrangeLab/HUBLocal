@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@8bd73b   x ",
+  "output" : "[Ljava.lang.String;@6f3399c9   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@4170fd66",
+  "output" : "cba [Ljava.lang.Object;@28ef73a2",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1253,5 +1253,53 @@
 }, {
   "name" : "es_eq_lists",
   "output" : "false|false|true|true",
+  "errors" : [ ]
+}, {
+  "name" : "fu_unless_abort",
+  "output" : "AuB",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fu_unless_abort_noelse",
+  "output" : "AuB",
+  "errors" : [ "FATAL: Cannot coerce 'abc' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fu_indent_blank",
+  "output" : "[  a\n  \n  b\n    \n  c]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_indent_blank_first",
+  "output" : "[a\n  \n  b]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_set_loop",
+  "output" : "55",
+  "errors" : [ ]
+}, {
+  "name" : "fu_set_loop_index",
+  "output" : "||",
+  "errors" : [ "WARNING: Cannot resolve property 'index' in '5'" ]
+}, {
+  "name" : "fu_list_methods",
+  "output" : "-1|1|false|false",
+  "errors" : [ ]
+}, {
+  "name" : "fu_list_remove",
+  "output" : "[1]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_eq_safe",
+  "output" : "[]|false|true",
+  "errors" : [ "FATAL: Cannot coerce '1' of class com.hubspot.jinjava.objects.SafeString to class java.lang.Long (incompatible type)" ]
+}, {
+  "name" : "fu_eq_long_overflow",
+  "output" : "[]",
+  "errors" : [ "FATAL: Cannot coerce '99999999999999999999' of class java.lang.String to class java.lang.Long (incompatible value)" ]
+}, {
+  "name" : "fu_eq_hexfloat",
+  "output" : "[true]",
+  "errors" : [ ]
+}, {
+  "name" : "fu_eq_safe_both",
+  "output" : "false|true|[true]|[true]|true",
   "errors" : [ ]
 } ]

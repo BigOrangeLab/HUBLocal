@@ -31,7 +31,7 @@ export interface MacroParam {
 export type Node =
   | { type: 'Text'; value: string }
   | { type: 'Output'; expr: Expr; line: number; warn?: string }
-  | { type: 'If'; branches: Array<{ test: Expr; body: Node[] }>; else: Node[] | null; line: number }
+  | { type: 'If'; branches: Array<{ test: Expr; body: Node[] }>; else: Node[] | null; line: number; unless?: boolean }
   | { type: 'For'; targets: string[]; iter: Expr; body: Node[]; line: number }
   | { type: 'Set'; targets: SetTarget[]; value: Expr; line: number }
   | { type: 'SetBlock'; target: string; filters: Expr | null; body: Node[]; line: number }

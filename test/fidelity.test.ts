@@ -341,5 +341,6 @@ describe('none and tojson (none_missing, tojson_sorted_keys)', () => {
   });
   test('tojson sorts dict keys at every level, as HubSpot does', () => {
     assert.equal(out('{{ {"b": 1, "a": {"d": 1, "c": 2} }|tojson }}'), '{"a":{"c":2,"d":1},"b":1}');
+    assert.equal(out('{{ {"9": 1, "10": 2, "a": [none]}|tojson }}'), '{"10":2,"9":1,"a":[null]}');
   });
 });

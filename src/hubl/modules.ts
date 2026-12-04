@@ -4,11 +4,12 @@
 // The module's folder (hero.module/) holds module.html, rendered with `module`
 // set to the field values: the defaults from fields.json, with the tag's
 // arguments laid over them. The behaviour here was worked out against a real
-// portal (the md_*, mp_* and mq_* cases in oracle/hubspot-cases.json).
+// portal (the md_*, mp_*, mq_* and mr_* cases in oracle/hubspot-cases.json).
 
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import { isTruthy } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
+import { TemplateNotFoundError } from '../core/errors.ts';
 
 type Field = {
   name: string;
@@ -152,8 +153,14 @@ export function parseLiteral(s: string): unknown {
   }
 }
 
-/** Render any HubL in a value's strings ("{{ var }}"), then read it as a literal if it is one. */
-function argValue(raw: string, ctx: RenderContext): unknown {
+/**
+ * An argument's value: its text, with any HubL in it rendered ("{{ var }}"),
+ * and the literal that text spells, if it is one. Which of the two a field
+ * gets depends on the field's type (see override).
+ */
+interface ArgValue { text: string; value: unknown }
+
+function argValue(raw: string, ctx: RenderContext): ArgValue {
   const render = (s: string) => (/\{[{%]/.test(s) ? ctx.renderString(s, ctx.template) : s);
   const deep = (v: unknown): unknown => {
     if (typeof v === 'string') return render(v);
@@ -163,7 +170,10 @@ function argValue(raw: string, ctx: RenderContext): unknown {
   };
   if (raw.startsWith('{') || raw.startsWith('[')) {
     const lit = parseLiteral(raw);
-    if (lit !== undefined) return deep(lit);
+    if (lit !== undefined) {
+      const value = deep(lit);
+      return { text: JSON.stringify(value), value };
+    }
   }
   // Quotes are dropped wherever they appear: heading ~ "!" is the text `heading ~ !`.
   let text = '';
@@ -175,9 +185,10 @@ function argValue(raw: string, ctx: RenderContext): unknown {
     } else text += raw[k];
   }
   text = render(text);
-  const lit = parseLiteral(text);
-  return lit === undefined ? text : lit;
+  return { text, value: parseLiteral(text) };
 }
+
+const literalOrText = (a: ArgValue) => (a.value === undefined ? a.text : a.value);
 
 // ---------------------------------------------------------------------------
 // Field values
@@ -241,7 +252,8 @@ function merge(base: unknown, over: unknown): unknown {
 /** One value of a field (one item, for a repeater). */
 function itemDefault(f: Field, dflt: unknown): unknown {
   if (f.type === 'group') {
-    const base = defaults(f.children ?? []);
+    // A group whose children aren't a list (a broken fields.json) has no children.
+    const base = defaults(Array.isArray(f.children) ? f.children : []);
     return isPlainObject(dflt) ? merge(base, dflt) : base;
   }
   return normalize(f, dflt === undefined ? undefined : structuredClone(dflt));
@@ -260,7 +272,7 @@ function fieldDefault(f: Field): unknown {
 export function defaults(fields: Field[]): Values {
   const out: Values = {};
   for (const f of fields) {
-    if (!f || typeof f.name !== 'string') continue;
+    if (!f || typeof f.name !== 'string' || f.name === '__proto__') continue;
     const v = fieldDefault(f);
     if (v !== undefined) out[f.name] = v;
   }
@@ -268,13 +280,18 @@ export function defaults(fields: Field[]): Values {
 }
 
 /** Lay a tag argument over a field's value. */
-function override(f: Field, current: unknown, v: unknown): unknown {
-  if (f.occurrence) return Array.isArray(v) ? v.map((x) => (f.type === 'group' ? itemDefault(f, x) : normalize(f, x))) : v;
-  if (f.type === 'boolean') return isTruthy(v);
-  // A text field keeps a dict or list as compact JSON text.
-  if ((f.type === 'text' || f.type === 'richtext') && typeof v === 'object' && v !== null) return JSON.stringify(v);
-  if (isPlainObject(current) && isPlainObject(v)) return normalize(f, merge(current, v));
-  return normalize(f, v);
+function override(f: Field, current: unknown, a: ArgValue): unknown {
+  const v = a.value;
+  if (f.occurrence) return Array.isArray(v) ? v.map((x) => (f.type === 'group' ? itemDefault(f, x) : normalize(f, x))) : a.text;
+  if (f.type === 'boolean') return isTruthy(literalOrText(a));
+  if (f.type === 'number') return typeof v === 'number' ? v : a.text;
+  if (typeof v === 'object' && v !== null) {
+    // A text field keeps a dict or list as compact JSON text.
+    if (f.type === 'text' || f.type === 'richtext') return JSON.stringify(v);
+    return normalize(f, isPlainObject(current) && isPlainObject(v) ? merge(current, v) : v);
+  }
+  // Anything else stays text: t="7" is the string "7" (mq_19 to mq_22).
+  return a.text;
 }
 
 // ---------------------------------------------------------------------------
@@ -310,7 +327,7 @@ function renderModule(call: TagCall): string {
     }
     args.set(k, v);
   }
-  const flag = (k: string) => args.has(k) && isTruthy(argValue(args.get(k)!, ctx));
+  const flag = (k: string) => args.has(k) && isTruthy(literalOrText(argValue(args.get(k)!, ctx)));
   const noWrapper = flag('no_wrapper');
   const wrap = (tag: 'div' | 'span', body: string) => (noWrapper ? body : `<${tag} id="hs_cos_wrapper_${name ?? ''}" ${WRAPPER_ATTRS}>${body}</${tag}>`);
 
@@ -318,7 +335,7 @@ function renderModule(call: TagCall): string {
     ctx.warn('module: the tag needs a name first, as in {% module "hero" path="../modules/hero" %}; HubSpot renders an error comment instead');
     return wrap('span', '<!-- error rendering module tag: no name provided -->');
   }
-  const path = args.has('path') ? String(argValue(args.get('path')!, ctx)) : '';
+  const path = args.has('path') ? argValue(args.get('path')!, ctx).text : '';
   if (path.startsWith('@hubspot/')) {
     ctx.warn(`module "${name}": HubSpot's default modules (${path}) aren't available locally, so it renders as a missing module`);
     return wrap('span', NOT_FOUND);
@@ -327,7 +344,9 @@ function renderModule(call: TagCall): string {
   let ast;
   try {
     ast = path ? ctx.env.loadAST(`${dir}/module.html`, ctx.template) : null;
-  } catch {
+  } catch (e) {
+    // A syntax error in module.html is reported as one, as for an include.
+    if (!(e instanceof TemplateNotFoundError)) throw e;
     ast = null;
   }
   if (!ast) {
@@ -340,7 +359,7 @@ function renderModule(call: TagCall): string {
   const fields: Field[] = Array.isArray(fieldsJson) ? fieldsJson : [];
   const values = defaults(fields);
   for (const f of fields) {
-    if (f && args.has(f.name)) values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
+    if (f && typeof f.name === 'string' && f.name !== '__proto__' && args.has(f.name)) values[f.name] = override(f, values[f.name], argValue(args.get(f.name)!, ctx));
   }
   values.type = 'module';
 

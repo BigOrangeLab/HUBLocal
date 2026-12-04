@@ -66,11 +66,12 @@ follows it:
 
 - **Values are text.** `heading=title` sets the text `title`, not the
   variable. Use `heading="{{ title }}"`: HubL inside a value is rendered.
-- **The text is then read as a literal if it is one**, so `count="7"` is the
-  number 7 and `show="false"` is false. Dicts and lists work
-  (`meta={"kicker": "New"}`, `items=["a", "b"]`). A dict is merged into a
-  group, link or color value rather than replacing it. A text field given a
-  dict keeps it as JSON text.
+- **The text is then converted by field type.** A number field reads
+  `count="7"` as 7, and a boolean field reads `show="false"` or `show=0` as
+  false. Text and choice fields keep the text as is (`title="7"` is the text
+  `7`). Dicts and lists work (`meta={"kicker": "New"}`, `items=["a", "b"]`).
+  A dict is merged into a group, link or color value rather than replacing
+  it, and a text field given a dict keeps it as JSON text.
 - **Quote every value.** An unquoted value runs on until the next closing
   quote or bracket. In `count=7 show=False heading="Hi"`, none of the three is
   set, because HubSpot reads one argument named `count=7 show=False heading`.

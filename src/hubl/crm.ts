@@ -134,6 +134,9 @@ export interface CrmOptions {
 
 export function registerCrm(env: Environment, provider: CrmProvider | undefined, opts: CrmOptions = {}): void {
   const tz = opts.timeZone ?? 'UTC';
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch {
+    throw new Error(`timeZone "${tz}" isn't a time zone; use an IANA id such as "America/New_York"`);
+  }
   const guard = <T>(ctx: RenderContext, fn: string, fallback: T, run: (c: Ctx) => T): T => {
     if (!provider) { ctx.warn(`${fn}: no CRM data source configured; load records with "hublocal crm import" or "hublocal crm pull"`); return fallback; }
     return run({ p: provider, ctx, fn, tz });
@@ -149,7 +152,13 @@ export function registerCrm(env: Environment, provider: CrmProvider | undefined,
       const records = () => (cache ??= c.p.listRecords(type));
       const arg = args[1];
       // A whole number is an id, even as a float (341162154729.0 works on HubSpot).
-      const key = (typeof arg === 'number' || isNum(arg)) && Number.isInteger(Number(arg)) ? String(BigInt(Math.round(Number(arg)))) : toStr(arg ?? '').trim();
+      const numeric = typeof arg === 'number' || isNum(arg);
+      // A number that isn't a whole, non-negative id can't match a record (HubLocal's guess; not checked on a portal).
+      if (numeric && !(Number.isInteger(Number(arg)) && Number(arg) >= 0)) {
+        c.ctx.warn(`crm_object: ${toStr(arg)} isn't a record id; ids are whole numbers`);
+        return {};
+      }
+      const key = numeric ? String(BigInt(Math.round(Number(arg)))) : toStr(arg ?? '').trim();
       if (!key) {
         c.ctx.warn('crm_object needs an id or a query; HubSpot returns nothing without one');
         return null;

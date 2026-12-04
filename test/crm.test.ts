@@ -77,6 +77,10 @@ describe('crm_object', () => {
     assert.equal(r.output, '[][][Abe]');
     assert.equal(r.warnings.length, 2);
   });
+  test('a negative id gives an empty object; a bad time zone is an error', () => {
+    assert.equal(out('{{ crm_object("contact", -1, "firstname") }}'), '{}');
+    assert.throws(() => createHublEnvironment({ providers: { crm }, timeZone: 'Mars/Olympus' }), /isn't a time zone/);
+  });
   test('keys in the same HashMap bucket come out alphabetically', () => {
     const s = new SqliteCrm(':memory:');
     s.putRecords('contact', [{ id: 1, properties: { firstname: 'A', website: 'w' } }]);

@@ -128,6 +128,7 @@ async function main(argv: string[]): Promise<void> {
     const root = resolve(values.root ?? dirname(file));
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
+    if (values.timezone) { try { new Intl.DateTimeFormat('en-US', { timeZone: values.timezone }); } catch { fail(`--timezone ${values.timezone} isn't a time zone; use an IANA id such as America/New_York`); } }
     const env = createHublEnvironment({ root, strict: values.strict, locale: values.locale, currency: values.currency, timeZone: values.timezone, providers: { hubdb, crm } });
     const vars = values.context ? JSON.parse(readFileSync(values.context, 'utf8')) : {};
     const name = relative(root, file).split('\\').join('/');

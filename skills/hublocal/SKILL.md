@@ -36,7 +36,8 @@ hublocal render templates/page.html --root . --strict > /dev/null   # lint: exit
   HubSpot's rules: `./x` and `../x` are relative to the current template;
   **`x` and `/x` both start at the root** (never next to the template).
 - `--context` is a JSON object of template variables (`{"content": {...}}`).
-- `--locale` and `--currency`: set them to the portal's settings. HubSpot formats
+- `--locale` and `--currency`: set them to the portal's settings, and
+  `--timezone` (such as `America/New_York`) for CRM dates. HubSpot formats
   numbers and dates, and parses `|int`/`|float`, in the portal's language.
 - Warnings go to stderr with `template:line`. The output is what HubSpot would
   show. A warning means "HubSpot would do this too, but you probably didn't mean

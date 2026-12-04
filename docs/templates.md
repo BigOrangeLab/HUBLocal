@@ -275,7 +275,22 @@ Tags HubSpot renders from portal data or its own assets (`form`, `cta`, `icon`,
 `post_listing`, `blog_subscribe`, `blog_comments`, `blog_social_sharing`,
 `language_switcher`, `password_prompt`) render the same wrapper around a
 `<div class="hublocal-placeholder" data-tag="form">` placeholder, with a
-warning. The `{% widget_block %}` form of these tags isn't supported yet.
+warning. The `cta(guid)` function renders nothing, as in a template preview
+with no such CTA, with a warning.
+
+`{% widget_block %}` gives a widget tag its values from `{% widget_attribute %}`
+blocks (the `widget_block_*` cases):
+
+```hubl
+{% widget_block rich_text "intro" overrideable=True, label="Intro" %}
+  {% widget_attribute "html" %}<p>Hello</p>{% end_widget_attribute %}
+{% end_widget_block %}
+```
+
+It renders as `{% rich_text "intro" html="<p>Hello</p>" %}` does. Anything
+outside the `widget_attribute` blocks is dropped. When the tag and a
+`widget_attribute` set the same field, the tag wins locally, as with
+`module_block`; that part hasn't been checked on a portal.
 
 ### Page assets
 

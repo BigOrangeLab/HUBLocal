@@ -2314,5 +2314,30 @@
   "template": "{% module \"m1\" path=\"./_fx/hl_tiny\" %}",
   "context": {},
   "templateType": "email"
+ },
+ {
+  "name": "widget_block_rich_text",
+  "template": "{% widget_block rich_text \"wb\" overrideable=True, label=\"R\" %}{% widget_attribute \"html\" %}<p>Hi</p>{% end_widget_attribute %}{% end_widget_block %}",
+  "context": {}
+ },
+ {
+  "name": "widget_block_text",
+  "template": "{% widget_block text \"wt\" %}{% widget_attribute \"value\" %}V{% end_widget_attribute %}{% end_widget_block %}",
+  "context": {}
+ },
+ {
+  "name": "widget_block_empty",
+  "template": "{% widget_block rich_text \"we\" %}{% end_widget_block %}",
+  "context": {}
+ },
+ {
+  "name": "hs_cta_missing",
+  "template": "[{{ cta(\"00000000-0000-0000-0000-000000000000\") }}]",
+  "context": {}
+ },
+ {
+  "name": "hs_cta_no_args",
+  "template": "[{{ cta() }}]",
+  "context": {}
  }
 ]

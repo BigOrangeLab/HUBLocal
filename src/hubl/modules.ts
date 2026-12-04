@@ -339,7 +339,7 @@ function renderModuleTag(call: TagCall): string {
   return renderModule(call.ctx, name, moduleParams(call.ctx, `module${name ? ` "${name}"` : ''}`, params, call.line), { line: call.line });
 }
 
-/** The tag's own options, which a module_attribute can set too (mb_attr_path). */
+/** The tag's own options. A module_attribute can set path (mb_attr_path); the others are assumed to work the same way. */
 const OPTIONS = new Set(['path', 'no_wrapper', 'export_to_template_context', 'label']);
 
 export interface ModuleOptions {
@@ -359,9 +359,10 @@ export interface ModuleOptions {
 export function renderModule(ctx: RenderContext, name: string | null, args: Map<string, string>, opts: ModuleOptions = {}): string {
   const { attrs, tag = 'module', line } = opts;
   const warn = (msg: string) => ctx.warn(msg, line);
+  const shadowed = new Set<string>();
   const get = (k: string): ArgValue | undefined => {
     if (args.has(k)) {
-      if (attrs?.has(k)) warn(`${tag} "${name ?? ''}": the tag sets ${k}, so HubSpot ignores {% module_attribute "${k}" %}`);
+      if (attrs?.has(k) && !shadowed.has(k) && shadowed.add(k)) warn(`${tag} "${name ?? ''}": the tag sets ${k}, so HubSpot ignores {% module_attribute "${k}" %}`);
       return argValue(args.get(k)!, ctx);
     }
     const text = attrs?.get(k);

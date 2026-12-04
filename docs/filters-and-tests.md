@@ -77,7 +77,7 @@ as on HubSpot.
 | `log` | `base=e` | Logarithm (float). |
 | `root` | `root=2` | Nth root (float). |
 | `filesizeformat` | `binary=false` | `1500` → `1.5 KB`; with `binary`, `2048` → `2.0 KiB`. |
-| `format_number` | `locale, max_decimal_precision=3` | Locale-aware number formatting. `locale` defaults to the environment's. |
+| `format_number` | `locale, max_decimal_precision` | Locale-aware number formatting. `locale` defaults to the environment's; an ill-formed tag such as `de_DE` (use `de-DE`) means the root locale. Arguments are read by position, even when named. Keeps as many decimals as the input has, up to `max_decimal_precision`, rounding half to even. Only a leading number is read (`"12abc"` is 12; the exponent must be an upper-case `E`). A value with no leading number, such as `true`, warns and is returned unchanged. |
 | `format_currency_value` | keywords only: `locale=, currency=, maxDecimalDigits=, minDecimalDigits=` | Locale-aware currency formatting. HubSpot ignores positional arguments, so `format_currency_value('de-DE', 'EUR')` uses the portal's locale and currency; **HubL**ocal does the same, and warns. Defaults come from the `locale` and `currency` options. |
 | `bool` | | `"true"`, `"1"`, `"yes"` and `"on"` give true. |
 

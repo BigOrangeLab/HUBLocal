@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@27b24ece   x ",
+  "output" : "[Ljava.lang.String;@62a739fd   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@505f94b",
+  "output" : "cba [Ljava.lang.Object;@3851753",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1593,5 +1593,21 @@
 }, {
   "name" : "fn_kw_precision",
   "output" : "1,234.567|1,234.6",
+  "errors" : [ ]
+}, {
+  "name" : "fn_leading",
+  "output" : "[12][12][1][1,000][5][1,234.5][0]",
+  "errors" : [ ]
+}, {
+  "name" : "fn_nonstring",
+  "output" : "[true][[1]][12]",
+  "errors" : [ "WARNING: Input value 'true' could not be parsed.", "WARNING: Input value '[1]' could not be parsed." ]
+}, {
+  "name" : "fn_scale",
+  "output" : "[1.23456][1.23456][1.2][1.4][1,234,567.89][100,000,000,000,000,000,000]",
+  "errors" : [ ]
+}, {
+  "name" : "fn_underscore",
+  "output" : "[1,234.5][1.234,5]",
   "errors" : [ ]
 } ]

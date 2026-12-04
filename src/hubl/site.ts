@@ -16,6 +16,7 @@ import { posix } from 'node:path';
 import type { Environment, RenderContext } from '../core/environment.ts';
 import { HUBL_OBJECT } from './functions.ts';
 import { checkMenus, type MenuConfig } from './menus.ts';
+import type { DynamicPageConfig } from './dynamic-pages.ts';
 import { SITE_SETTINGS_DEFAULTS } from './site-settings-defaults.ts';
 import { copyTree } from './theme.ts';
 import { beanPropertyName, JAVA_BEAN, JAVA_TYPE, repr, TO_JSON, TO_STRING } from '../core/runtime.ts';
@@ -50,6 +51,8 @@ export interface SiteConfig {
   brandSettings?: Values;
   /** Navigation menus by name, for menu() and {% menu %}: a list of items ({label, url, children, ...}), or {id, items}. */
   menus?: Record<string, MenuConfig>;
+  /** A HubDB dynamic page: the page's table, and the row path from the URL ("ada", or "parent/child" with child tables). */
+  dynamicPage?: DynamicPageConfig;
 }
 
 const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -184,6 +187,7 @@ function requestFor(content: Values, site: SiteConfig): Values {
     referrer: '',
     remote_ip: '127.0.0.1',
     contact: null,
+    path_param_dict: {},
     ...given,
     domain, path, query, scheme,
     full_url: `${scheme}://${domain}${pathAndQuery}`,
@@ -258,7 +262,7 @@ export function registerSite(env: Environment, site: SiteConfig = {}, opts: { lo
 /** Read a site config: an object, with the documented field types. Problems are thrown as messages. */
 export function checkSiteConfig(v: unknown): SiteConfig {
   if (!isObj(v)) throw new Error('should hold a JSON object, such as {"portalId": 123, "domain": "www.example.com"}');
-  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings'];
+  const known = ['portalId', 'domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency', 'content', 'request', 'pageMeta', 'variables', 'themeSettings', 'menus', 'siteSettings', 'brandSettings', 'dynamicPage'];
   for (const k of Object.keys(v)) if (!known.includes(k)) throw new Error(`"${k}" isn't a site setting; the settings are ${known.join(', ')}`);
   if (v.portalId !== undefined && !Number.isInteger(v.portalId)) throw new Error('"portalId" should be a whole number');
   for (const k of ['domain', 'scheme', 'language', 'languageDirection', 'pageType', 'timeZone', 'locale', 'currency']) {
@@ -268,5 +272,10 @@ export function checkSiteConfig(v: unknown): SiteConfig {
     if (v[k] !== undefined && !isObj(v[k])) throw new Error(`"${k}" should be an object`);
   }
   if (v.menus !== undefined) checkMenus(v.menus);
+  if (v.dynamicPage !== undefined) {
+    const d = v.dynamicPage;
+    if (!isObj(d) || (typeof d.table !== 'string' && !Number.isInteger(d.table))) throw new Error('"dynamicPage" should be {"table": "team", "path": "ada"}: a HubDB table name or id, and the row\'s path');
+    if (d.path !== undefined && typeof d.path !== 'string') throw new Error('"dynamicPage.path" should be text, such as "ada" or "parent/child"');
+  }
   return v as SiteConfig;
 }

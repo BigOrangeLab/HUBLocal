@@ -259,10 +259,35 @@ You can open `hublocal.sqlite` with any SQLite tool:
 Editing values directly in SQLite works; keep JSON columns valid JSON. Prefer
 re-importing for structural changes.
 
+## Dynamic pages
+
+On HubSpot, a page whose data source is a HubDB table lists the table at its
+own path (`/events`) and shows one row at `/events/{hs_path}`. If the table
+allows child tables, a row whose `hs_child_table_id` names one also gets
+`/events/{hs_path}/{child hs_path}`. The template sees:
+
+| Variable | Listing page | Row page | Child row page |
+|---|---|---|---|
+| `dynamic_page_route_level` | `0` | `1` | `2` |
+| `dynamic_page_hubdb_table_id` | the page's table id | the same | the same (the parent table) |
+| `dynamic_page_hubdb_row` | none | the row | the child table's row |
+
+Rows are found by `hs_path`, ignoring case, and they look the same as
+`hubdb_table_row` rows. A path with no row is HubSpot's 404 page.
+
+Render one page with `hublocal render page.html --hubdb-table events
+--hubdb-path boston` (leave out `--hubdb-path` for the listing page). With
+`hublocal serve`, add `hubdbTable` to a route, as in `{"/events":
+{"template": "templates/event.html", "hubdbTable": "events"}}`; in a site file,
+set `"dynamicPage": {"table": "events", "path": "boston"}`.
+
+In a template preview, where there's no dynamic page, all three variables
+are undefined, as on HubSpot (checked on a portal). The values on a real
+dynamic page come from HubSpot's documentation and haven't been checked
+against a published page yet. Neither has the table id on a child row page,
+or the page title HubSpot takes from `hs_name`, which isn't modelled.
+
 ## Not yet supported
 
-- Dynamic pages: routing `/prefix/{hs_path}` to a template with
-  `dynamic_page_hubdb_row` set. Planned with the dev server.
-- Child-table pages.
 - Draft and published versions of the same table locally. A local table is
   whichever version you imported.

@@ -2604,5 +2604,9 @@
  {
   "name": "fmt_kwargs_and_bad_codes",
   "output": "[true|false|$ 1,234.50|]"
+ },
+ {
+  "name": "dynamic_page_in_preview",
+  "output": "[|||false|false|false|null|{}||]"
  }
 ]

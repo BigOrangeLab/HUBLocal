@@ -16,6 +16,7 @@ import { registerTheme } from './theme.ts';
 import { registerSite, type SiteConfig } from './site.ts';
 import { registerMenus } from './menus.ts';
 import { registerFormatting } from './formatting.ts';
+import { registerDynamicPage } from './dynamic-pages.ts';
 
 export interface HublEnvironmentOptions extends EnvironmentOptions {
   /** Theme / design-manager root. Used to build a FileSystemLoader when no loader is given. */
@@ -43,6 +44,7 @@ export function createHublEnvironment(opts: HublEnvironmentOptions = {}): Enviro
     },
   });
   registerHubDb(env, opts.providers?.hubdb);
+  registerDynamicPage(env, opts.providers?.hubdb, opts.site?.dynamicPage);
   registerCrm(env, opts.providers?.crm, { timeZone: opts.timeZone });
   registerModules(env);
   registerFunctions(env, { timeZone: opts.timeZone });

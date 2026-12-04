@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// HubDB dynamic pages (src/hubl/dynamic-pages.ts), from render and from serve.
+
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { createHublEnvironment, MemoryLoader, SqliteHubDb } from '../src/index.ts';
+import { createDevServer, type DevServer } from '../src/server/index.ts';
+import { resolveDynamicPage } from '../src/hubl/dynamic-pages.ts';
+
+function makeDb(file = ':memory:'): SqliteHubDb {
+  const db = new SqliteHubDb(file);
+  db.createTable({ id: 20, name: 'sessions', columns: [{ name: 'title', type: 'TEXT' }] });
+  db.insertRows('sessions', [{ hs_id: 1, hs_path: 'keynote', hs_name: 'Keynote', title: 'Opening' }]);
+  db.createTable({ id: 10, name: 'events', columns: [{ name: 'city', type: 'TEXT' }] });
+  db.insertRows('events', [
+    { hs_id: 1, hs_path: 'boston', hs_name: 'Boston 2026', city: 'Boston', hs_child_table_id: 20 },
+    { hs_id: 2, hs_path: 'paris', hs_name: 'Paris 2026', city: 'Paris' },
+  ]);
+  return db;
+}
+
+const TPL = '{{ dynamic_page_route_level }}|{{ dynamic_page_hubdb_table_id }}|{{ dynamic_page_hubdb_row.hs_name }}|{{ dynamic_page_hubdb_row.city }}{{ dynamic_page_hubdb_row.title }}';
+
+const render = (db: SqliteHubDb | undefined, dynamicPage?: { table: string | number; path?: string }) =>
+  createHublEnvironment({ loader: new MemoryLoader({ p: TPL }), providers: { hubdb: db }, site: dynamicPage ? { dynamicPage } : {} })
+    .getTemplate('p').renderWithDetails({});
+
+test('no dynamic page: the globals are undefined, as in a HubSpot template preview', () => {
+  const r = createHublEnvironment({ loader: new MemoryLoader({ p: '[{{ dynamic_page_hubdb_row is defined }}|{{ dynamic_page_route_level is defined }}|{{ request.path_param_dict }}]' }) }).getTemplate('p').renderWithDetails({});
+  assert.equal(r.output, '[false|false|{}]');
+});
+
+test('listing page, row page and child-table row page', () => {
+  const db = makeDb();
+  assert.equal(render(db, { table: 'events' }).output, '0|10||');
+  assert.equal(render(db, { table: 'events', path: 'boston' }).output, '1|10|Boston 2026|Boston');
+  assert.equal(render(db, { table: 10, path: 'PARIS' }).output, '1|10|Paris 2026|Paris');
+  assert.equal(render(db, { table: 'events', path: 'boston/keynote' }).output, '2|10|Keynote|Opening');
+});
+
+test('a path with no row warns and leaves the globals empty', () => {
+  const db = makeDb();
+  for (const path of ['nowhere', 'paris/keynote', 'boston/nothing', 'a/b/c']) {
+    const r = render(db, { table: 'events', path });
+    assert.equal(r.output, '|||', path);
+    assert.equal(r.warnings.length, 1, path);
+    assert.match(r.warnings[0].message, /404/);
+  }
+  assert.match(render(undefined, { table: 'events' }).warnings[0].message, /no HubDB data source/);
+});
+
+test('resolveDynamicPage', () => {
+  const db = makeDb();
+  const p = resolveDynamicPage(db, { table: 'events', path: '/boston/keynote/' });
+  assert.equal(p.level, 2);
+  assert.equal(p.rowTable.name, 'sessions');
+  assert.throws(() => resolveDynamicPage(db, { table: 'nope' }), /does not exist/);
+  assert.throws(() => resolveDynamicPage(db, { table: 'events', path: 'paris/x' }), /no child table/);
+});
+
+describe('serve: routes with hubdbTable', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hublocal-dyn-'));
+  let dev: DevServer;
+  let base: string;
+  before(async () => {
+    mkdirSync(join(dir, 'templates'));
+    writeFileSync(join(dir, 'templates/event.html'), `${TPL}|{{ request.path }}`);
+    dev = createDevServer({
+      root: dir, reload: false,
+      routes: { '/events': { template: 'templates/event.html', hubdbTable: 'events' } },
+      env: { providers: { hubdb: makeDb() } },
+    });
+    await new Promise<void>((done) => dev.server.listen(0, '127.0.0.1', () => done()));
+    base = `http://127.0.0.1:${(dev.server.address() as AddressInfo).port}`;
+  });
+  after(async () => { await dev.close(); rmSync(dir, { recursive: true, force: true }); });
+
+  test('/events lists, /events/{path} and /events/{path}/{child path} show rows', async () => {
+    assert.equal(await (await fetch(`${base}/events`)).text(), '0|10|||/events');
+    assert.equal(await (await fetch(`${base}/events/boston/`)).text(), '1|10|Boston 2026|Boston|/events/boston/');
+    assert.equal(await (await fetch(`${base}/events/boston/keynote`)).text(), '2|10|Keynote|Opening|/events/boston/keynote');
+  });
+  test('a path with no row is a 404, as on HubSpot', async () => {
+    const r = await fetch(`${base}/events/nowhere`);
+    assert.equal(r.status, 404);
+    assert.match(await r.text(), /no row in HubDB table/);
+  });
+});
+
+test('hublocal render --hubdb-table / --hubdb-path', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const dir = mkdtempSync(join(tmpdir(), 'hublocal-dyncli-'));
+  try {
+    makeDb(join(dir, 'h.sqlite')).close();
+    writeFileSync(join(dir, 'event.html'), TPL);
+    const cli = join(import.meta.dirname, '..', 'src', 'cli', 'index.ts');
+    const run = (...a: string[]) => spawnSync(process.execPath, [cli, 'render', join(dir, 'event.html'), '--db', join(dir, 'h.sqlite'), ...a], { encoding: 'utf8' });
+    assert.equal(run('--hubdb-table', 'events', '--hubdb-path', 'boston/keynote').stdout, '2|10|Keynote|Opening');
+    assert.equal(run('--hubdb-table', '10').stdout, '0|10||');
+    const bad = run('--hubdb-table', 'events', '--hubdb-path', 'nowhere');
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /no row in HubDB table "events" has the path "nowhere"/);
+    assert.match(run('--hubdb-path', 'x').stderr, /needs --hubdb-table/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

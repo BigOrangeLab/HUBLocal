@@ -12,7 +12,7 @@ Run `hublocal --help` for a summary. If you haven't run `npm link`, use
 Renders a template to standard output. Warnings go to standard error.
 
 ```
-hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict] [--hubdb-table TABLE [--hubdb-path PATH]]
 ```
 
 | Option | Default | Description |
@@ -27,6 +27,8 @@ hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale T
 | `--site FILE` | none | JSON site config: `portalId`, `domain`, `language`, `content`, `request`, `variables`, ... for `content`, `request`, `page_meta`, `hub_id` and the other page variables, plus defaults for `locale`, `currency`, `timeZone` and `themeSettings` (the flags win). See [Site and page variables](site.md). |
 | `--theme-settings FILE` | none | JSON object of theme settings (such as `{"colors": {"primary": {"color": "#ff0000"}}}`), laid over the defaults in the theme's `fields.json` for `theme`. The theme is the nearest folder above the template with a `theme.json`, so make `--root` that folder or one above it. See [Theme settings](templates.md#theme-settings-theme). |
 | `--strict` | off | Stop with an error at the first warning, instead of finishing the render. Useful in CI. |
+| `--hubdb-table TABLE` | none | Render as a HubDB [dynamic page](hubdb.md#dynamic-pages) of this table (name or id). Without `--hubdb-path`, the listing page. |
+| `--hubdb-path PATH` | none | The row's `hs_path` (`boston`), or `parent/child` for a child table's row. A path with no row is an error, where HubSpot would show its 404 page. |
 
 Examples:
 
@@ -103,7 +105,14 @@ shows an error page, which reloads once you fix the template. With
 `--strict`, the first warning is an error page too. Stack traces for internal
 errors show only in browsers on this computer.
 
-Not yet: HubDB dynamic pages (#36) and blog listing and post pages (#34).
+**HubDB dynamic pages.** A route with `hubdbTable` lists the table at its own
+path and renders the same template for each row below it:
+`{"/events": {"template": "templates/event.html", "hubdbTable": "events"}}`
+serves `/events`, `/events/{hs_path}` and, for child tables,
+`/events/{hs_path}/{child hs_path}`. A path with no row is a 404. See
+[HubDB](hubdb.md#dynamic-pages).
+
+Not yet: blog listing and post pages (#34).
 
 ## `hublocal hubdb list`
 

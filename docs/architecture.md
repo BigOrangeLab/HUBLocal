@@ -130,7 +130,7 @@ in SQL. SQL is used only to store and load records, with bound parameters.
 
 - `src/server` (`hublocal serve`, see [CLI](cli.md#hublocal-serve)) maps URLs
   to templates, serves theme assets, reloads on changes and shows warnings in
-  the page. Still to come: routing HubDB dynamic pages and blog pages.
+  the page. Routes with `hubdbTable` serve HubDB dynamic pages (src/hubl/dynamic-pages.ts). Still to come: blog pages.
 - More providers: blog posts and forms.
 
 See [PLAN.md](../PLAN.md).

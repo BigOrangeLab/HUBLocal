@@ -180,7 +180,7 @@ page.
 ## Not supported yet
 
 HubSpot's `@hubspot/...` modules, page-editor values (a
-`dnd_area` renders the template's layout), most HubL globals (`blog_*`, ...), blog data, and HubDB dynamic pages in `serve`.
+`dnd_area` renders the template's layout), most HubL globals (`blog_*`, ...), and blog data. HubDB dynamic pages work with `render --hubdb-table T --hubdb-path P` or a `hubdbTable` route in `serve`.
 docs/hubl-coverage.md lists every HubL filter, function and test and which exist.
 Unsupported tags render nothing and produce an `Unknown tag` warning. Pass stand-in values
 through `--context` where you can, and check those parts on HubSpot itself.

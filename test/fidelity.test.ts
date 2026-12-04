@@ -294,3 +294,14 @@ describe('negated POSIX classes (rx_posix_neg* cases)', () => {
     assert.equal(out('{{ "aB1"|regex_replace("(?i)[[:^lower:]]", "_") }}|{{ "aB1"|regex_replace("[[:^lower:]]+", "_") }}'), 'aB_|a_');
   });
 });
+
+describe('format_number (fn_* cases)', () => {
+  test('keyword arguments are read by position', () => {
+    assert.equal(out('{{ 1234.567|format_number(x="de-DE") }}|{{ 1234.567|format_number(decimal_precision=1) }}|{{ 1234.567|format_number("en-US", decimal_precision=1) }}'), '1.234,567|1,234.567|1,234.6');
+  });
+  test('a value with no leading number warns and is returned as is', () => {
+    const res = r('[{{ "abc"|format_number }}][{{ none|format_number }}]');
+    assert.equal(res.output, '[abc][]');
+    assert.equal(res.warnings.length, 2);
+  });
+});

@@ -220,7 +220,7 @@
   "errors" : [ ]
 }, {
   "name" : "string_methods",
-  "output" : "[Ljava.lang.String;@19a0b37   x ",
+  "output" : "[Ljava.lang.String;@27b24ece   x ",
   "errors" : [ "FATAL: Cannot find method upper with 0 parameters in class java.lang.String", "FATAL: Cannot find method lower with 0 parameters in class java.lang.String", "FATAL: Cannot find method startswith with 1 parameters in class java.lang.String" ]
 }, {
   "name" : "list_methods",
@@ -384,7 +384,7 @@
   "errors" : [ ]
 }, {
   "name" : "f_reverse",
-  "output" : "cba [Ljava.lang.Object;@17b808a2",
+  "output" : "cba [Ljava.lang.Object;@505f94b",
   "errors" : [ ]
 }, {
   "name" : "f_default",
@@ -1581,5 +1581,17 @@
 }, {
   "name" : "rx_posix_neg_case",
   "output" : "aB_|a__",
+  "errors" : [ ]
+}, {
+  "name" : "fn_positional",
+  "output" : "1.234,567|1,234.6",
+  "errors" : [ ]
+}, {
+  "name" : "fn_kw_locale",
+  "output" : "1.234,567|1.234,567",
+  "errors" : [ ]
+}, {
+  "name" : "fn_kw_precision",
+  "output" : "1,234.567|1,234.6",
   "errors" : [ ]
 } ]

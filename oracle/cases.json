@@ -2259,5 +2259,20 @@
   "name": "rx_posix_neg_case",
   "template": "{{ \"aB1\"|regex_replace(\"(?i)[[:^lower:]]\", \"_\") }}|{{ \"aB1\"|regex_replace(\"[[:^lower:]]\", \"_\") }}",
   "context": {}
+ },
+ {
+  "name": "fn_positional",
+  "template": "{{ 1234.567|format_number(\"de-DE\") }}|{{ 1234.567|format_number(\"en-US\", 1) }}",
+  "context": {}
+ },
+ {
+  "name": "fn_kw_locale",
+  "template": "{{ 1234.567|format_number(locale=\"de-DE\") }}|{{ 1234.567|format_number(x=\"de-DE\") }}",
+  "context": {}
+ },
+ {
+  "name": "fn_kw_precision",
+  "template": "{{ 1234.567|format_number(decimal_precision=1) }}|{{ 1234.567|format_number(\"en-US\", decimal_precision=1) }}",
+  "context": {}
  }
 ]

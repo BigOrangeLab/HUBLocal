@@ -1724,5 +1724,17 @@
  {
   "name": "hd_date_hint",
   "output": "1793491200000[One]"
+ },
+ {
+  "name": "fn_positional",
+  "output": "1.234,567|1,234.6"
+ },
+ {
+  "name": "fn_kw_locale",
+  "output": "1.234,567|1.234,567"
+ },
+ {
+  "name": "fn_kw_precision",
+  "output": "1,234.567|1,234.6"
  }
 ]

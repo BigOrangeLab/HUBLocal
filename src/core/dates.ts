@@ -13,7 +13,7 @@ const valid = (d: Date): Date | null => (Number.isNaN(d.getTime()) ? null : d);
 
 const ZONELESS = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?))?$/;
 
-const ISO_ZONED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?) ?(Z|UTC|GMT|[+-]\d{2}:?\d{2})$/i;
+const ISO_ZONED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?) ?(Z|UTC|GMT|[+-]\d{2}(?::?\d{2})?)$/i;
 
 /**
  * An ISO 8601 date or date-time as epoch milliseconds, for HubDB imports.
@@ -22,14 +22,22 @@ const ISO_ZONED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?) ?(
  * and the zone may be Z, UTC, GMT or an offset. Anything else, such as
  * "12/3/26" or "Dec 3", is NaN: Date.parse would guess, in local time.
  */
+/** NaN for an impossible calendar date: Date.parse rolls "2026-02-30" over to March 2. */
+function checked(ymd: string, t: number): number {
+  const [y, mo, d] = ymd.split('-').map(Number);
+  const u = new Date(Date.UTC(y, mo - 1, d));
+  return u.getUTCMonth() === mo - 1 && u.getUTCDate() === d ? t : NaN;
+}
+
 export function parseDateString(s: string): number {
   const t = s.trim();
   const m = ZONELESS.exec(t);
-  if (m) return Date.parse(`${m[1]}T${m[2] ?? '00:00'}Z`);
+  if (m) return checked(m[1], Date.parse(`${m[1]}T${m[2] ?? '00:00'}Z`));
   const z = ISO_ZONED.exec(t);
-  // SQL exports write "2026-01-02 10:30:00+00:00" or "... UTC": normalize to ISO.
-  if (z) return Date.parse(`${z[1]}T${z[2]}${/^(utc|gmt)$/i.test(z[3]) ? 'Z' : z[3].toUpperCase()}`);
-  return NaN;
+  if (!z) return NaN;
+  // SQL exports write "2026-01-02 10:30:00+00" (Postgres), "+00:00" or "UTC": normalize to ISO.
+  const zone = /^(utc|gmt)$/i.test(z[3]) ? 'Z' : /^[+-]\d{2}$/.test(z[3]) ? `${z[3]}:00` : z[3].toUpperCase();
+  return checked(z[1], Date.parse(`${z[1]}T${z[2]}${zone}`));
 }
 
 export function toDate(v: unknown): Date | null {

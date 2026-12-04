@@ -112,3 +112,9 @@ test('format_address: lines laid out by locale', () => {
   assert.equal(render("{{ format_address('en-us ', {'address': ' 1 A St ', 'city': ' C ', 'state': 'S', 'zip': 2110, 'country': true})|join('~') }}").output, ' 1 A St ~ C , S 2110~true');
   assert.equal(empty.warnings.length, 1);
 });
+
+test('format_address warns about a locale that is no language', () => {
+  const A = "{'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}";
+  assert.equal(render(`{{ format_address('xx', ${A})|join('~') }}`).warnings.length, 1);
+  assert.equal(render(`{{ format_address(' en-US', ${A})|join('~') }}{{ format_address('en_GB', ${A})|join('~') }}`).warnings.length, 0);
+});

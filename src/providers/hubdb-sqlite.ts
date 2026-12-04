@@ -58,8 +58,8 @@ const VALID_NAME = /^[a-z0-9_]+$/;
 const SYSTEM_FIELDS = new Set(['id', 'hs_id', 'path', 'hs_path', 'name', 'hs_name', 'childTableId', 'hs_child_table_id', 'createdAt', 'hs_created_at', 'updatedAt', 'hs_updated_at', 'values', 'publishedAt']);
 
 function toMs(v: unknown): number | null {
-  if (v === null || v === undefined || v === '') return null;
-  if (typeof v === 'number') return v;
+  if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
   if (v instanceof Date) return v.getTime();
   const s = String(v).trim();
   if (/^-?\d+$/.test(s)) return Number(s);
@@ -394,8 +394,9 @@ function encodeValue(col: HubDbColumn, v: unknown, changed: Set<HubDbColumn>, wh
       if (typeof v === 'string') return ['true', '1', 'yes', 'y'].includes(v.trim().toLowerCase()) ? 1 : 0;
       return v ? 1 : 0;
     case 'DATE': case 'DATETIME': {
+      if (typeof v === 'string' && v.trim() === '') return null;
       const ms = toMs(v);
-      if (ms === null) throw new HubDbQueryError(`${where}: ${col.type} column "${col.name}" needs an ISO 8601 date (2026-01-02, 2026-01-02T10:30:00Z) or milliseconds since 1970, got ${JSON.stringify(v)}`);
+      if (ms === null || Number.isNaN(ms)) throw new HubDbQueryError(`${where}: ${col.type} column "${col.name}" needs an ISO 8601 date (2026-01-02, 2026-01-02T10:30:00Z) or milliseconds since 1970, got ${JSON.stringify(v)}`);
       return ms;
     }
     case 'SELECT': {

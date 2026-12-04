@@ -2792,5 +2792,9 @@
  {
   "name": "sanitize_html_empty_and_valueless",
   "output": "[<div class=\"\">e</div><p id=\"id\">i</p><img src=\"https://e.com/a.png\">|<b></b>|<p></p>|<i> </i>|x<br>y|<span class=\"a\">xyz</span>]"
+ },
+ {
+  "name": "sanitize_html_url_tricks",
+  "output": "a|b|c||d|<a href=\"https://e.com\">e</a>|<a href=\"https://e.com/p?q=a:b\">f</a>"
  }
 ]

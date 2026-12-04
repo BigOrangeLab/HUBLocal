@@ -14,7 +14,7 @@ import {
 import { ExpressionAbort } from './errors.ts';
 import { re2Regex, javaReplacement } from './java.ts';
 import { ipaddr } from './ipaddr.ts';
-import { toDate, strftime, formatStyled, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId } from './dates.ts';
+import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId } from './dates.ts';
 
 type Args = unknown[];
 type Kw = Record<string, unknown>;
@@ -978,7 +978,11 @@ export const defaultFilters: Record<string, Filter> = {
   datetimeformat: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'datetimeformat');
     if (!d) return '';
-    return strftime(d, toStr(arg(a, kw, 0, 'format', '%H:%M / %d-%m-%Y')), tz(a, kw, 1), locale(a, kw, 2, ctx));
+    // Jinjava reads the locale with Locale.forLanguageTag, so "de_DE" (an underscore) is the root locale.
+    const tag = toStr(arg(a, kw, 2, 'locale', null));
+    let loc = locale(a, kw, 2, ctx);
+    if (tag) { try { Intl.getCanonicalLocales(tag); } catch { loc = ROOT_LOCALE; } }
+    return strftime(d, toStr(arg(a, kw, 0, 'format', '%H:%M / %d-%m-%Y')), tz(a, kw, 1), loc);
   },
   format_date: (v, a, kw, ctx) => {
     const d = dateOrWarn(v, ctx, 'format_date');

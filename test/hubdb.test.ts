@@ -87,7 +87,9 @@ describe('SQLite HubDB provider', () => {
   });
   test('boolean and date', () => {
     assert.deepEqual(names('active=false'), ['Don']);
-    assert.deepEqual(names('started__gte=2010-01-01'), ['Ada', 'Don']);
+    assert.deepEqual(names(`started__gte=${Date.UTC(2010, 0, 1)}`), ['Ada', 'Don']);
+    // HubSpot's date filters only take epoch milliseconds (hd_date_* cases).
+    assert.throws(() => names('started__gte=2010-01-01'), /milliseconds since 1970/);
   });
   test('select columns match by name or id', () => {
     assert.deepEqual(names('dept=Engineering'), ['Ada', 'Grace']);

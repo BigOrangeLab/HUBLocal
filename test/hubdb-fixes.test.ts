@@ -140,9 +140,24 @@ describe('CLI and HubDB files', () => {
     assert.equal(q.status, 1);
     assert.match(q.stderr, /no HubDB database/);
     assert.equal(existsSync(join(dir, 'hublocal.sqlite')), false);
-    const r = run(['render', 'nope.html', '--db', 'other.txt'], dir);
+    // The template exists, so render really gets as far as opening the database.
+    spawnSync('sh', ['-c', `printf 'x' > ${JSON.stringify(join(dir, 'p.html'))}`]);
+    const r = run(['render', 'p.html', '--db', 'other.txt'], dir);
     assert.equal(r.status, 1);
+    assert.match(r.stderr, /no HubDB database at other\.txt/);
     assert.equal(existsSync(join(dir, 'other.txt')), false);
+  });
+  test('hubdb pull and import check --id and --name before doing anything', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hublocal-'));
+    for (const args of [['hubdb', 'pull', 't', '--id', 'abc'], ['hubdb', 'pull', 't', '--id', '0'], ['hubdb', 'import', 'f.json', '--id', '1.5']]) {
+      const r = spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, HUBSPOT_ACCESS_TOKEN: 'x' } });
+      assert.equal(r.status, 1, args.join(' '));
+      assert.match(r.stderr, /--id must be a positive whole number/);
+    }
+    const all = spawnSync(process.execPath, [cli, 'hubdb', 'pull', '--all', '--name', 'x'], { cwd: dir, encoding: 'utf8', env: { ...process.env, HUBSPOT_ACCESS_TOKEN: 'x' } });
+    assert.equal(all.status, 1);
+    assert.match(all.stderr, /only work when pulling a single table/);
+    assert.equal(existsSync(join(dir, 'hublocal.sqlite')), false);
   });
   test('render opens an existing database read-only, and finds templates under --root', () => {
     const dir = mkdtempSync(join(tmpdir(), 'hublocal-'));
@@ -169,5 +184,14 @@ describe('CLI and HubDB files', () => {
     assert.equal(r.status, 0, r.stderr);
     const rows = JSON.parse(r.stdout);
     assert.equal(rows[0].boss[0].boss[0].hs_id, 1);
+  });
+});
+
+describe('HubDB dates are read strictly', () => {
+  test('imports accept ISO 8601 and epoch milliseconds only', () => {
+    const db = new SqliteHubDb();
+    db.createTable({ name: 'd', columns: [{ name: 'when', type: 'DATE' }] });
+    db.insertRows('d', [{ hs_id: 1, when: '2026-01-02' }, { hs_id: 2, when: '2026-01-02T10:00:00+02:00' }, { hs_id: 3, when: '12/3/26' }, { hs_id: 4, when: 'Dec 3' }, { hs_id: 5, when: '1796000000000' }]);
+    assert.deepEqual([1, 2, 3, 4, 5].map((id) => db.getRow('d', id)!.when), [Date.UTC(2026, 0, 2), Date.UTC(2026, 0, 2, 8), null, null, 1796000000000]);
   });
 });

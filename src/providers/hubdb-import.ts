@@ -213,7 +213,14 @@ export function tokenApi(token: string, baseUrl = 'https://api.hubapi.com', doFe
   const base = baseUrl.replace(/\/$/, '');
   return async (path) => {
     const res = await doFetch(base + path, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`HubSpot API ${res.status} for ${path}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) {
+      const hint = res.status === 401 ? ' (the token is missing, expired or revoked)'
+        : res.status === 403 ? ' (the token needs the hubdb scope)'
+        : res.status === 404 ? ' (no such table; check the name or id, and use --draft for a table that was never published)'
+        : res.status === 429 ? ' (rate limited; try again in a moment)'
+        : '';
+      throw new Error(`HubSpot API ${res.status}${hint} for ${path}: ${(await res.text()).slice(0, 300)}`);
+    }
     return res.json() as Promise<Record<string, unknown>>;
   };
 }

@@ -282,5 +282,60 @@
   "name": "dv_cycle_as",
   "template": "{% for x in range(3) %}{% cycle 'o','e' as c %}{{ c }}{% endfor %}",
   "context": {}
+ },
+ {
+  "name": "hd_date_ms",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=1796000000000')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=1796000000000')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_iso",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=2026-11-01')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=2026-11-01')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_isotime",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=2026-11-01T00:00:00Z')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=2026-11-01T00:00:00Z')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_isozoneless",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=2026-11-01T10:00')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=2026-11-01T10:00')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_us",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=11/1/2026')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=11/1/2026')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_words",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=Nov 1 2026')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=Nov 1 2026')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_year",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=2026')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=2026')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_junk",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=abc')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=abc')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_space",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt= 2026-11-01')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt= 2026-11-01')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_isooffset",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=2026-11-01T00:00:00+02:00')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=2026-11-01T00:00:00+02:00')|map(attribute='title')|join(',') }}]",
+  "context": {}
+ },
+ {
+  "name": "hd_date_isoms",
+  "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=2026-11-01T00:00:00.000Z')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=2026-11-01T00:00:00.000Z')|map(attribute='title')|join(',') }}]",
+  "context": {}
  }
 ]

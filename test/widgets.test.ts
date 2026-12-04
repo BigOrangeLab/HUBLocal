@@ -36,3 +36,28 @@ test('widget tags: escaped text, numeric widths, header tags, booleans, ids and 
     '<W:b:boolean>false</span>|<W:c:boolean>false</span>|<W:n_1_:text>v</span>|<W:r:text>y</span>|<W:j:text></span>');
   assert.ok(r.warnings.some((w) => /"junk value=\"y\"" isn't key=value/.test(w.message)));
 });
+
+test('@hubspot modules: module div around the widget span, with defaults', () => {
+  const div = (name: string, type: string | null) => `<div id="hs_cos_wrapper_${name}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module${type ? ` widget-type-${type}` : ''}" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module">`;
+  assert.equal(unwrap(render('{% module "m" path="@hubspot/rich_text" html="<p>Hi</p>" %}').output), `${div('m', 'rich_text')}<W:m_:rich_text><p>Hi</p></span></div>`);
+  assert.equal(unwrap(render('{% module "m" path="@hubspot/text" %}').output), `${div('m', 'text')}<W:m_:text>Some additional information in one line</span></div>`);
+  assert.equal(unwrap(render('{% module "m" path="@hubspot/header" header_tag="h3" %}').output), `${div('m', 'header')}\n\n\n\n<W:m_:header><h3>A clear and bold heading</h3></span></div>`);
+  assert.match(render('{% module "m" path="@hubspot/rich_text" %}').output, /Something Powerful/);
+  assert.equal(unwrap(render('{% module "m" path="@hubspot/rich_text", html="x", no_wrapper=True %}').output), '<W:m_:rich_text>x</span>');
+});
+test('@hubspot image modules read img, ignore src and target, default to a placeholder', () => {
+  const out = render('{% module "m" path="@hubspot/linked_image" img={"src": "https://e.test/a.png", "alt": "A"} link="https://e.test" target="_blank" src="ignored" %}').output;
+  assert.match(out, /<a href="https:\/\/e\.test" target="_parent" id="hs-link-m_" style="border-width:0px;border:0px;"><img src="https:\/\/e\.test\/a\.png" class="hs-image-widget " style="width:200px;border-width:0px;border:0px;" width="200" alt="A" title="A"><\/a>/);
+  assert.match(render('{% module "m" path="@hubspot/image" src="x" %}').output, /placeholder_200x200\.png.*alt="placeholder_200x200"/);
+});
+test('@hubspot raw_html renders empty; server modules show a placeholder; unknown ones are missing', () => {
+  const raw = render('{% module "m" path="@hubspot/raw_html" value="<b>x</b>" %}');
+  assert.equal(raw.output, '<div id="hs_cos_wrapper_m" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module"></div>');
+  assert.match(raw.warnings[0].message, /renders @hubspot\/raw_html empty/);
+  const form = render('{% module "m" path="@hubspot/form" %}');
+  assert.match(form.output, /widget-type-form.*hublocal-placeholder/);
+  assert.match(form.warnings[0].message, /portal data/);
+  const nope = render('{% module "m" path="@hubspot/nope" %}');
+  assert.match(nope.output, /custom widget definition not found/);
+  assert.match(nope.warnings[0].message, /no default module @hubspot\/nope/);
+});

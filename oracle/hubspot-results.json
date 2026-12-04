@@ -3160,5 +3160,69 @@
  {
   "name": "hs_load_translations_default_region",
   "output": "[Hello (theme dir)]"
+ },
+ {
+  "name": "hubspot_module_rich_text",
+  "output": "[<div id=\"hs_cos_wrapper_m1\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_m1_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><p>Hi</p></span></div>]"
+ },
+ {
+  "name": "hubspot_module_text",
+  "output": "[<div id=\"hs_cos_wrapper_m2\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_m2_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">Plain &amp; simple</span></div>]"
+ },
+ {
+  "name": "hubspot_module_header",
+  "output": "[<div id=\"hs_cos_wrapper_m3\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">\n\n\n\n<span id=\"hs_cos_wrapper_m3_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><h2>Head</h2></span></div>]"
+ },
+ {
+  "name": "hubspot_module_image_src_ignored",
+  "output": "[<div id=\"hs_cos_wrapper_m4\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">\n    \n\n\n\n\n\n\n  \n\n\n\n<span id=\"hs_cos_wrapper_m4_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><img src=\"https://static.hubspot.com/final/img/content/email-template-images/placeholder_200x200.png\" class=\"hs-image-widget \" style=\"width:200px;border-width:0px;border:0px;\" width=\"200\" alt=\"placeholder_200x200\" title=\"placeholder_200x200\"></span></div>]"
+ },
+ {
+  "name": "hubspot_module_section_header",
+  "output": "[<div id=\"hs_cos_wrapper_m5\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_m5_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"section_header\"><div class=\"page-header section-header\"><h1>Big</h1><p class=\"secondary-header\"><span id=\"hs_cos_wrapper_subheader\" class=\"section-subheader\">Small</span></p></div></span></div>]"
+ },
+ {
+  "name": "hubspot_module_rich_text_default",
+  "output": "[<div id=\"hs_cos_wrapper_m6\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_m6_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><h2>Something Powerful</h2>\n<h3>Tell The Reader More</h3>\n<p>The headline and subheader tells us what you're <a href=\"#\" target=\"_self\">offering</a>, and the form header closes the deal. Over here you can explain why your offer is so great it's worth filling out a form for.</p>\n<p>Remember:</p>\n<ul>\n<li>Bullets are great</li>\n<li>For spelling out <a href=\"#\" target=\"_self\">benefits</a> and</li>\n<li>Turning visitors into leads.</li>\n</ul></span></div>]"
+ },
+ {
+  "name": "hubspot_module_linked_image_src_ignored",
+  "output": "[<div id=\"hs_cos_wrapper_m7\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">\n    \n\n\n\n\n\n\n  \n\n\n\n<span id=\"hs_cos_wrapper_m7_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><a href=\"https://example.com\" target=\"_parent\" id=\"hs-link-m7_\" style=\"border-width:0px;border:0px;\"><img src=\"https://static.hubspot.com/final/img/content/email-template-images/placeholder_200x200.png\" class=\"hs-image-widget \" style=\"width:200px;border-width:0px;border:0px;\" width=\"200\" alt=\"placeholder_200x200\" title=\"placeholder_200x200\"></a></span></div>]"
+ },
+ {
+  "name": "hubspot_module_unknown",
+  "output": "[<span id=\"hs_cos_wrapper_m8\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><!-- custom widget definition not found (portalId: null, path: null, moduleId: null) --></span>]"
+ },
+ {
+  "name": "hubspot_module_no_wrapper",
+  "output": "[<span id=\"hs_cos_wrapper_m9_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_rich_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"rich_text\"><p>Hi</p></span>]"
+ },
+ {
+  "name": "hubspot_module_raw_html",
+  "output": "[<div id=\"hs_cos_wrapper_m10\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"></div>]"
+ },
+ {
+  "name": "hubspot_module_image_img",
+  "output": "[<div id=\"hs_cos_wrapper_m11\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">\n    \n\n\n\n\n\n\n  \n\n\n\n<span id=\"hs_cos_wrapper_m11_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><img src=\"https://example.com/a.png\" class=\"hs-image-widget \" style=\"width:100px;border-width:0px;border:0px;\" width=\"100\" alt=\"A\" title=\"A\"></span></div>]"
+ },
+ {
+  "name": "hubspot_module_text_default",
+  "output": "[<div id=\"hs_cos_wrapper_m12\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_m12_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_text\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"text\">Some additional information in one line</span></div>]"
+ },
+ {
+  "name": "hubspot_module_header_default",
+  "output": "[<div id=\"hs_cos_wrapper_m13\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">\n\n\n\n<span id=\"hs_cos_wrapper_m13_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"header\"><h1>A clear and bold heading</h1></span></div>]"
+ },
+ {
+  "name": "hubspot_module_section_header_default",
+  "output": "[<div id=\"hs_cos_wrapper_m14\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\"><span id=\"hs_cos_wrapper_m14_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_section_header\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"section_header\"><div class=\"page-header section-header\"><h1>A clear and bold heading</h1><p class=\"secondary-header\"><span id=\"hs_cos_wrapper_subheader\" class=\"section-subheader\">A more subdued subheading</span></p></div></span></div>]"
+ },
+ {
+  "name": "hubspot_module_linked_image_img",
+  "output": "[<div id=\"hs_cos_wrapper_m15\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">\n    \n\n\n\n\n\n\n  \n\n\n\n<span id=\"hs_cos_wrapper_m15_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_linked_image\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"linked_image\"><a href=\"https://example.com\" target=\"_parent\" id=\"hs-link-m15_\" style=\"border-width:0px;border:0px;\"><img src=\"https://example.com/a.png\" class=\"hs-image-widget \" style=\"width:200px;border-width:0px;border:0px;\" width=\"200\" alt=\"A\" title=\"A\"></a></span></div>]"
+ },
+ {
+  "name": "hubspot_module_form",
+  "output": "[<div id=\"hs_cos_wrapper_m16\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module widget-type-form\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"module\">\n\n\n\t\n\n\n\n\t<span id=\"hs_cos_wrapper_m16_\" class=\"hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_form\" style=\"\" data-hs-cos-general-type=\"widget\" data-hs-cos-type=\"form\"><div id=\"hs_form_target_m16\">\n  <form class=\"hs-form stacked\">\n      <div class=\"field hs-form-field\">\n          <label>First Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Last Name</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Company</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <div class=\"field hs-form-field\">\n          <label>Email</label>\n          <div class=\"input\">\n              <input class=\"hs-input\" type=\"text\">\n          </div>\n      </div>\n      <a class=\"hs-button large primary\" href=\"#\" target=\"_self\">Get Free Widget</a>\n  </form>\n</div>\n</span>\n</div>]"
  }
 ]

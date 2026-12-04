@@ -55,6 +55,7 @@ the rest as `site` to `createHublEnvironment()`.
 | `brandSettings` | Fields laid over `brand_settings`. |
 | `variables` | Any other global variables. They replace built-in globals of the same name, functions included, so `variables.site_settings` replaces the whole `site_settings` object. |
 | `menus` | Navigation menus by name, for `menu()` and `{% menu %}` (see [Menus](#menus)). |
+| `dynamicPage` | `{"table": "events", "path": "boston"}`: render as a HubDB dynamic page (see [HubDB](hubdb.md#dynamic-pages)). |
 
 ## What the variables hold
 

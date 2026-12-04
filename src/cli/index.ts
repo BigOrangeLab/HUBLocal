@@ -4,6 +4,7 @@
 // hublocal command-line interface.
 //
 //   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+//                    [--hubdb-table TABLE [--hubdb-path PATH]]
 //   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
 //   hublocal hubdb list [--db FILE]
 //   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE ...]
@@ -27,11 +28,13 @@ import { applyCrmQuery, parseCrmQuery } from '../providers/crm-query.ts';
 import { TemplateError } from '../core/errors.ts';
 import { checkSiteConfig, type SiteConfig } from '../hubl/site.ts';
 import { createDevServer, checkRoutes, type Route } from '../server/index.ts';
+import { resolveDynamicPage } from '../hubl/dynamic-pages.ts';
 
 const HELP = `hublocal — render HubL templates locally
 
 Usage:
   hublocal render <template> [--root DIR] [--db FILE] [--context FILE] [--locale TAG] [--currency CODE] [--timezone ZONE] [--theme-settings FILE] [--site FILE] [--strict]
+                  [--hubdb-table TABLE [--hubdb-path PATH]]
   hublocal serve [--root DIR] [--port N] [--host HOST] [--routes FILE] [--no-reload] [--no-overlay] [render options]
   hublocal hubdb list [--db FILE]
   hublocal hubdb import <file.json|file.csv> [--db FILE] [--name NAME] [--id ID] [--replace] [--type col=TYPE]...
@@ -55,6 +58,9 @@ Options:
   --theme-settings FILE  JSON file of theme settings, laid over the defaults in fields.json
                   for the theme variable (a theme is a folder with theme.json, inside --root)
   --strict        Fail on the first warning
+  --hubdb-table TABLE  render: render as a HubDB dynamic page of TABLE (name or id)
+  --hubdb-path PATH    render: the row's path ("ada", or "parent/child" for a child table's row);
+                  without it, the listing page
   --port N        serve: port to listen on (default: 3000)
   --host HOST     serve: address to listen on (default: 127.0.0.1, this computer only)
   --routes FILE   serve: JSON of URL paths to templates, such as {"/": "templates/home.html"}
@@ -131,6 +137,8 @@ async function main(argv: string[]): Promise<void> {
       port: { type: 'string' },
       host: { type: 'string' },
       routes: { type: 'string' },
+      'hubdb-table': { type: 'string' },
+      'hubdb-path': { type: 'string' },
       'no-reload': { type: 'boolean', default: false },
       'no-overlay': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -155,6 +163,13 @@ async function main(argv: string[]): Promise<void> {
     const hubdb = values.db !== undefined || existsSync(dbPath) ? openExisting() : undefined;
     const crm = hubdb ? new SqliteCrm(dbPath, { readOnly: true }) : undefined;
     const site = readSite();
+    if (values['hubdb-path'] !== undefined && values['hubdb-table'] === undefined) fail('--hubdb-path needs --hubdb-table');
+    if (values['hubdb-table'] !== undefined) {
+      const table = /^\d+$/.test(values['hubdb-table']) ? Number(values['hubdb-table']) : values['hubdb-table'];
+      site.dynamicPage = { table, path: values['hubdb-path'] ?? '' };
+      if (!hubdb) fail('--hubdb-table needs a database: pass --db, or create hublocal.sqlite');
+      try { resolveDynamicPage(hubdb, site.dynamicPage); } catch (e) { fail(`--hubdb-table ${values['hubdb-table']}${values['hubdb-path'] ? ` --hubdb-path ${values['hubdb-path']}` : ''}: ${(e as Error).message} (HubSpot would show its 404 page)`); }
+    }
     const timeZone = values.timezone ?? site.timeZone;
     if (timeZone) { try { new Intl.DateTimeFormat('en-US', { timeZone }); } catch { fail(`${values.timezone ? '--timezone' : `timeZone in ${values.site}`} ${timeZone} isn't a time zone; use an IANA id such as America/New_York`); } }
     let themeSettings: Record<string, unknown> | undefined = site.themeSettings;

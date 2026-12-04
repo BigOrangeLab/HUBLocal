@@ -57,7 +57,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
    - Jinjava comparison suite: 398/418 match, and the rest are documented.
-   - HubSpot-portal comparison: 637/654 match, and the rest are documented.
+   - HubSpot-portal comparison: 638/655 match, and the rest are documented.
 2. **HubL globals and functions.** Next.
    - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta`, `blog_*`, and so on.
    - Page and site variables: `content`, `request`, `page_meta`, `hub_id`, `html_lang`, `builtin_body_classes`, the editor flags, `site_settings` and `brand_settings`, from `--site` (done, shapes checked on a portal).
@@ -66,12 +66,12 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Modules: `module.html` with defaults from `fields.json` and the tag's arguments (done, checked on a portal); module CSS/JS and `module_block` (done).
    - `dnd_area`/`dnd_section`/`dnd_row`/`dnd_column`/`dnd_module`, rendered from the template's layout (done, checked on a portal).
    - Partials; `theme` settings from `fields.json` (done, checked on a portal).
-   - Dev server with file watching, live reload and an error overlay (done: `hublocal serve`; dynamic pages and blog routes still to do).
+   - Dev server with file watching, live reload and an error overlay (done: `hublocal serve`, with HubDB dynamic pages; blog routes still to do).
 4. **HubDB.** Largely done.
    - SQLite store and the query language, including SELECT/MULTISELECT, foreign IDs and geo_distance.
    - `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column`.
    - Import from `hs hubdb fetch` JSON, API JSON and CSV; `hubdb pull` from the live API.
-   - Still to do: dynamic pages (`dynamic_page_hubdb_row`, `/prefix/{hs_path}` routing) and child tables.
+   - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Still to check on a published page.
 5. **Other providers.**
    - CRM: `crm_object(s)`, `crm_associations`, `crm_property_definition(s)`, stored as a generic SQLite object store, with `crm pull`/`crm import` (done, checked on a portal).
    - Blog posts, forms (stub embed), per-route context (`request`, `contact`).

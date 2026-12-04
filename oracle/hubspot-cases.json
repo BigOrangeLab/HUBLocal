@@ -1336,5 +1336,10 @@
   "name": "fmt_kwargs_and_bad_codes",
   "template": "[{{ color_contrast('#ffffff','#000000', rating='AAA') }}|{{ color_contrast('#757575','#ffffff', rating='AAA') }}|{{ 1234.5|format_currency('xx-bad') }}|{{ 1234.5|format_currency('en-US','XXXX') }}]",
   "context": {}
+ },
+ {
+  "name": "dynamic_page_in_preview",
+  "template": "[{{ dynamic_page_hubdb_row }}|{{ dynamic_page_hubdb_table_id }}|{{ dynamic_page_route_level }}|{{ dynamic_page_hubdb_row is defined }}|{{ dynamic_page_hubdb_table_id is defined }}|{{ dynamic_page_route_level is defined }}|{{ type(dynamic_page_route_level) }}|{{ request.path_param_dict }}|{{ dynamic_page_crm_object }}|{{ dynamic_page_crm_object_type_fqn }}]",
+  "context": {}
  }
 ]

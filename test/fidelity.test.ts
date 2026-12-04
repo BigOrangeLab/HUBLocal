@@ -271,6 +271,8 @@ describe('datetimeformat codes (dt_* cases)', () => {
     assert.equal(out(`{{ t|datetimeformat("yyyy-MM-dd HH:mm|EEEE 'at' h a") }}`, { t }), '2026-12-03 17:05|Thursday at 5 PM');
     assert.equal(f('long'), 'December 3, 2026, 5:05:09\u202fPM UTC');
     assert.equal(f('long', 'sr-Cyrl-ME'), '3. децембар 2026. 17:05:09 UTC');
+    // Java 21's own long/full separators (not Intl's "at", "alle", "klo" or the medium one).
+    assert.equal(f('long', 'it-IT') + '|' + f('long', 'pt-BR') + '|' + f('long', 'fi-FI'), '3 dicembre 2026 17:05:09 UTC|3 de dezembro de 2026 17:05:09 UTC|3. joulukuuta 2026 17.05.09 UTC');
     assert.equal(out("{{ t|format_datetime('long') }}", { t }), 'December 3, 2026, 5:05:09\u202fPM Z');
     const res = r("[{{ t|datetimeformat('hello') }}][{{ t|datetimeformat('ddd') }}][{{ t|format_date('MMMM d at h') }}]", { t });
     assert.equal(res.output, '[][][]');

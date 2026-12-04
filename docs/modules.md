@@ -34,14 +34,27 @@ ends in `_` (`hs_cos_wrapper_x_`). `no_wrapper=True` drops only the `div`.
 | `@hubspot/section_header` | `header`, `subheader`, `heading_level` | "A clear and bold heading" / "A more subdued subheading" |
 | `@hubspot/image`, `@hubspot/linked_image` | `img` (a dict: `src`, `alt`, `width`), `link` | HubSpot's 200x200 placeholder image |
 
-The image modules ignore `src`, `alt` and `width` given directly (use `img`),
-default the width to 200, and open links with `target="_parent"` whatever
-`target` says. `@hubspot/raw_html` renders empty from a template, with a
-warning. Modules filled from portal data (`@hubspot/form`, `cta`, `menu`,
-`video`, `social_sharing`, ...) show a marked placeholder inside the same
-wrappers, with a warning. Any other `@hubspot/` path renders as a missing
-module, as on HubSpot.
-`module.html` renders with the defaults and whatever the tag passes.
+The image modules ignore `src`, `alt` and `width` given directly (use `img`).
+`img` is laid over the placeholder image, so `img={"src": "a.png"}` keeps the
+placeholder's alt text and width 200; a width that isn't a number is left
+out, and an `img` that isn't a dict renders no image. Links open with
+`target="_parent"` whatever `target` says.
+
+`@hubspot/divider`, `horizontal_spacer`, `cta`, `simple_menu` and `video`
+render their markup without arguments as a portal does. `@hubspot/raw_html`
+renders empty from a template, with a warning. The other default modules a
+portal has (`form`, `menu`, `button`, `icon`, `logo`, `social_sharing`,
+`google_search`, `post_listing`, ...) show a marked placeholder inside the
+same wrappers, with a warning. Any other `@hubspot/` path (such as
+`image_gallery`) renders as a missing module, as on HubSpot.
+
+`export_to_template_context=True` works as for custom modules: nothing is
+rendered, and `widget_data.<name>` holds the defaults with the tag's
+arguments over them (`widget_data.x.html`, `widget_data.x.img.src`).
+`{% module_block %}` and `{% dnd_module %}` take `@hubspot/` paths too.
+
+The checked cases are the `hubspot_module_*` ones; the placeholders are
+HubLocal's own.
 
 ## Paths
 

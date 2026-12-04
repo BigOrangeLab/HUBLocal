@@ -9,7 +9,7 @@
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import { isTruthy, toStr } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
-import { renderHubSpotModule } from './widgets.ts';
+import { renderHubSpotModule, hubSpotModuleValues } from './widgets.ts';
 import { TemplateNotFoundError } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
 
@@ -352,6 +352,16 @@ export interface ModuleOptions {
   line?: number;
 }
 
+/** Not rendered: a module's values go to widget_data.<name> for the template to use. */
+function exportValues(ctx: RenderContext, name: string, values: Values): void {
+  let root = ctx.scope;
+  while (root.parent) root = root.parent;
+  const found = root.lookup('widget_data');
+  const widgetData = isPlainObject(found.value) ? found.value : {};
+  widgetData[name] = values;
+  root.set('widget_data', widgetData);
+}
+
 /**
  * Render a module: `args` are the tag's raw arguments by key. An argument in
  * the tag beats a module_attribute for the same key (mb_head_and_attr,
@@ -379,7 +389,11 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   }
   const path = get('path')?.text ?? '';
   if (path.startsWith('@hubspot/')) {
-    const html = renderHubSpotModule(ctx, path, name, get, noWrapper, line);
+    if (flag('export_to_template_context')) {
+      const values = hubSpotModuleValues(path, get, new Set([...args.keys(), ...(attrs?.keys() ?? [])]));
+      if (values) { exportValues(ctx, name, values); return ''; }
+    }
+    const html = renderHubSpotModule(ctx, path, name, get, noWrapper, line, tag);
     if (html !== null) return html;
     warn(`${tag} "${name}": HubSpot has no default module ${path}, so it renders as a missing module`);
     return wrap('span', NOT_FOUND);
@@ -417,13 +431,7 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   values.type = 'module';
 
   if (flag('export_to_template_context')) {
-    // Not rendered: its values go to widget_data.<name> for the template to use.
-    let root = ctx.scope;
-    while (root.parent) root = root.parent;
-    const found = root.lookup('widget_data');
-    const widgetData = isPlainObject(found.value) ? found.value : {};
-    widgetData[name] = values;
-    root.set('widget_data', widgetData);
+    exportValues(ctx, name, values);
     return '';
   }
   // The module's own CSS and JS go on the page once per module, before

@@ -142,4 +142,10 @@ describe('date attributes', () => {
     const tpl = '{% set d = "2026-03-05T10:20:30Z"|strtotime("yyyy-MM-dd\'T\'HH:mm:ssX") %}{{ d.year }}|{{ d.month }}|{{ d.monthValue }}|{{ d.day }}|{{ d.hour }}|{{ d.minute }}|{{ d.second }}|{{ d.microsecond }}|{{ d.strftime("%Y/%m/%d %H") }}|{{ d.weekday() }}';
     assert.equal(env.fromString(tpl).render({}), '2026|3|3|5|10|20|30|0|2026/03/05 10|');
   });
+  test('microsecond is the milliseconds, as in Jinjava (date_attributes_ms); an invalid date has no parts', async () => {
+    const { createHublEnvironment } = await import('../src/index.ts');
+    const env = createHublEnvironment();
+    assert.equal(env.fromString('{% set d = "2026-03-05T10:20:30.123Z"|strtotime("yyyy-MM-dd\'T\'HH:mm:ss.SSSX") %}{{ d.microsecond }}').render({}), '123');
+    assert.equal(env.fromString('[{{ d.year }}]').render({ d: new Date(NaN) }), '[]');
+  });
 });

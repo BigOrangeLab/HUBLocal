@@ -76,3 +76,14 @@ describe('hublocal render --site', async () => {
     assert.match(run('--site', 'missing.json').stderr, /--site missing\.json/);
   });
 });
+
+describe('site variables inside imports', () => {
+  test('imported macros and includes without context see the given content', () => {
+    const env = createHublEnvironment({ loader: new MemoryLoader({
+      'templates/about.html': '{% import "templates/mac.html" as m %}{{ m.p() }}|{% include "templates/inc.html" without context %}|{{ request.path }}|{{ page_meta.canonical_url }}',
+      'templates/mac.html': '{% macro p() %}{{ request.path }}{% endmacro %}',
+      'templates/inc.html': '{{ request.path }}',
+    }) });
+    assert.equal(env.getTemplate('templates/about.html').render({ content: { slug: 'given' } }), '/given|/given|/given|https://localhost/given');
+  });
+});

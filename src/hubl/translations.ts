@@ -8,9 +8,10 @@
 //   "placeholders": {...}}}, as in a browser extension. <language>.json files
 //   aren't read.
 // - Without a default language, or for another folder name, it returns null.
-// - The language matches without regard to case, then by its first part
-//   ("fr-ca" reads fr/); the default language's messages fill in missing keys.
-//   When neither language has a file, it returns null.
+// - Folder names match without regard to case or "-"/"_" (pt_BR reads
+//   pt-BR/), then by the first part ("fr-ca" reads fr/); the default
+//   language's messages fill in missing keys. When the default language has
+//   no file, or the language is empty, it returns null.
 // - Each value is a Message (type "unknown") with message, description and
 //   placeholders; the map itself is a dict, in HashMap order, that prints as a
 //   Java object with an identity hash (which HubLocal can't reproduce).
@@ -31,15 +32,18 @@ function bean<T extends Obj>(o: T, print: () => string): T {
   return o;
 }
 
+/** A Java String field: text, or a number or boolean as text; null otherwise. */
+const jstr = (v: unknown): string | null => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : null);
+
 function placeholder(raw: unknown): Obj {
   const d = isDict(raw) ? raw : {};
-  const p = { content: d.content ?? null, example: d.example ?? null };
+  const p = { content: jstr(d.content), example: jstr(d.example) };
   return bean(p, () => `Placeholder{content=${javaString(p.content)}, example=${javaString(p.example)}}`);
 }
 
 function message(raw: Obj): Obj {
   const ph = isDict(raw.placeholders) ? Object.fromEntries(Object.entries(raw.placeholders).filter(([k]) => k !== '__proto__').map(([k, v]) => [k, placeholder(v)])) : null;
-  const m = { message: raw.message ?? null, description: raw.description ?? null, placeholders: ph };
+  const m = { message: jstr(raw.message), description: jstr(raw.description), placeholders: ph };
   return bean(m, () => `Message{message=${javaString(m.message)}, description=${javaString(m.description)}, placeholders=${ph === null ? 'null' : `{${Object.entries(ph).map(([k, v]) => `${k}=${toStr(v)}`).join(', ')}}`}}`);
 }
 
@@ -64,16 +68,33 @@ function readMessages(ctx: RenderContext, folder: string, lang: string): Map<str
   for (const [k, v] of Object.entries(data)) {
     if (k === '__proto__') continue;
     if (!isDict(v)) { ctx.warn(`load_translations: "${k}" in ${r.name} should be {"message": "..."}; HubSpot won't accept the file`); continue; }
+    if (v.placeholders !== undefined && v.placeholders !== null && (!isDict(v.placeholders) || Object.values(v.placeholders).some((x) => !isDict(x)))) {
+      ctx.warn(`load_translations: "${k}" in ${r.name} has placeholders that aren't {"name": {"content": "$1"}} objects; HubSpot won't accept the file`);
+    }
     out.set(k, message(v));
   }
   return out;
 }
 
-/** The folders to try for a language: as given (lowercased), then its first part. */
+/**
+ * The folders to try for a language. A portal matches folder names without
+ * regard to case or to "-" versus "_" (pt_BR, pt-br and pt-BR all read
+ * pt-BR/), then falls back to the first part ("fr-ca" reads fr/ when there's
+ * no fr_CA/). The loader can't list folders, so the usual spellings are tried.
+ */
 function candidates(lang: string): string[] {
-  const l = lang.trim().toLowerCase().replace(/_/g, '-');
-  const base = l.split('-')[0];
-  return [...new Set([l, base].filter(Boolean))];
+  const [base, ...rest] = lang.trim().split(/[-_]/);
+  const b = base.toLowerCase();
+  if (!b) return [];
+  const region = rest.join('-');
+  const out: string[] = [];
+  if (region) {
+    for (const r of [region.toUpperCase(), region.toLowerCase(), region]) {
+      for (const sep of ['-', '_']) out.push(`${b}${sep}${r}`);
+    }
+  }
+  out.push(b);
+  return [...new Set(out)];
 }
 
 export function registerTranslations(env: Environment): void {
@@ -88,16 +109,25 @@ export function registerTranslations(env: Environment): void {
       this.warn('load_translations needs a default language as its third argument, such as load_translations("../_locales", html_lang, "en"); HubSpot returns nothing without one');
       return null;
     }
+    // Read each file once per call (the language may be the default).
+    const seen = new Map<string, Map<string, Obj> | null>();
+    const read = (c: string) => { if (!seen.has(c)) seen.set(c, readMessages(this, folder, c)); return seen.get(c)!; };
     const find = (lang: unknown) => {
-      for (const c of candidates(toStr(lang ?? ''))) { const m = readMessages(this, folder, c); if (m) return m; }
+      for (const c of candidates(toStr(lang ?? ''))) { const m = read(c); if (m) return m; }
       return null;
     };
+    // The default language's file must exist; without it, or without a
+    // language, HubSpot returns nothing (hs_load_translations_default_missing_file).
     const fallback = find(defaultLanguage);
-    const own = language === undefined || language === null ? null : find(language);
-    if (!own && !fallback) {
-      this.warn(`load_translations: neither ${folder}/${candidates(toStr(language ?? '')).join(' nor ')}/messages.json nor the default language's file exists, so this returns nothing`);
+    if (!fallback) {
+      this.warn(`load_translations: there's no ${folder}/${candidates(toStr(defaultLanguage))[0]}/messages.json for the default language "${toStr(defaultLanguage)}", so HubSpot returns nothing; add that file or pick a default language that has one`);
       return null;
     }
+    if (language === undefined || language === null || toStr(language).trim() === '') {
+      this.warn('load_translations: the language is empty, so HubSpot returns nothing; pass one, such as html_lang');
+      return null;
+    }
+    const own = find(language);
     const merged = new Map([...(fallback ?? []), ...(own ?? [])]);
     // Keys in Java HashMap order (hs_load_translations_merge).
     const out: Obj = Object.fromEntries(hashSetOrder([...merged.keys()]).map((k) => [k, merged.get(k)]));

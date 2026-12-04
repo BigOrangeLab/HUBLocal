@@ -389,11 +389,12 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   }
   const path = get('path')?.text ?? '';
   if (path.startsWith('@hubspot/')) {
+    const keys = new Set([...args.keys(), ...(attrs?.keys() ?? [])]);
     if (flag('export_to_template_context')) {
-      const values = hubSpotModuleValues(path, get, new Set([...args.keys(), ...(attrs?.keys() ?? [])]));
+      const values = hubSpotModuleValues(path, get, keys);
       if (values) { exportValues(ctx, name, values); return ''; }
     }
-    const html = renderHubSpotModule(ctx, path, name, get, noWrapper, line, tag);
+    const html = renderHubSpotModule(ctx, path, name, get, noWrapper, line, tag, keys);
     if (html !== null) return html;
     warn(`${tag} "${name}": HubSpot has no default module ${path}, so it renders as a missing module`);
     return wrap('span', NOT_FOUND);

@@ -597,5 +597,25 @@
   "name": "mr_override",
   "template": "[{% module \"r\" path=\"./_fx/hl_links\" no_wrapper=True l1={\"open_in_new_tab\": true} c1={\"opacity\": 25} g1={\"b\": true} %}]",
   "context": {}
+ },
+ {
+  "name": "mq_19",
+  "template": "{% set outer = \"O\" %}{% module \"q19\" path=\"./_fx/hl_mini\" t=\"7\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_20",
+  "template": "{% set outer = \"O\" %}{% module \"q20\" path=\"./_fx/hl_mini\" t=\"true\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_21",
+  "template": "{% set outer = \"O\" %}{% module \"q21\" path=\"./_fx/hl_mini\" t=\"none\" %}",
+  "context": {}
+ },
+ {
+  "name": "mq_22",
+  "template": "{% set outer = \"O\" %}{% module \"q22\" path=\"./_fx/hl_mini\" c=\"2\" %}",
+  "context": {}
  }
 ]

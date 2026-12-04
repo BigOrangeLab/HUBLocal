@@ -572,22 +572,35 @@ function setOp(a: unknown, b: unknown, op: 'union' | 'intersect' | 'difference' 
   }
 }
 
-/** A copy of a dict with its keys in alphabetical order. */
-const sortedDict = (o: Record<string, unknown>) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
-
+/**
+ * Compact JSON. HubSpot writes dict keys in alphabetical order at every level
+ * (open-source Jinjava keeps insertion order). It's written out by hand
+ * because a JavaScript object always lists integer-like keys first.
+ */
 function toJson(v: unknown): string {
-  return JSON.stringify(v, (_k, x) => {
-    if (x instanceof Undefined) return null;
-    if (x instanceof SafeString) return x.value;
-    // HubSpot writes dict keys in alphabetical order (open-source Jinjava keeps insertion order).
-    if (x instanceof Map) return sortedDict(Object.fromEntries(x));
+  const enc = (x: unknown): string | undefined => {
+    if (x instanceof Undefined || x === undefined) return x === undefined ? undefined : 'null';
+    if (x instanceof SafeString) return JSON.stringify(x.value);
     if (typeof x === 'function') return undefined;
-    if (typeof x === 'object' && x !== null && !Array.isArray(x)) {
+    if (x instanceof Map) x = Object.fromEntries(x);
+    if (Array.isArray(x)) return `[${x.map((i) => enc(i) ?? 'null').join(',')}]`;
+    if (typeof x === 'object' && x !== null) {
       const proto = Object.getPrototypeOf(x);
-      if (proto === Object.prototype || proto === null) return sortedDict(x);
+      if (proto === Object.prototype || proto === null) {
+        const o = x as Record<string, unknown>;
+        const parts: string[] = [];
+        for (const k of Object.keys(o).sort()) {
+          const e = enc(o[k]);
+          if (e !== undefined) parts.push(`${JSON.stringify(k)}:${e}`);
+        }
+        return `{${parts.join(',')}}`;
+      }
+      const toJSON = (x as { toJSON?: () => unknown }).toJSON;
+      if (typeof toJSON === 'function') return enc(toJSON.call(x));
     }
-    return x;
-  }) ?? 'null';
+    return JSON.stringify(x);
+  };
+  return enc(v) ?? 'null';
 }
 
 export const defaultFilters: Record<string, Filter> = {

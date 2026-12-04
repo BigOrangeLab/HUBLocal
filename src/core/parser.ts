@@ -684,7 +684,7 @@ export class Parser {
 
     const ext = this.extensionTags.get(seg.name);
     if (ext?.rawArgs) {
-      const raw = seg.source.replace(/^\{%[-+]?\s*[^\s%}-]+/, '').replace(/[-+]?%\}$/, '').trim();
+      const raw = seg.source.slice(seg.source.indexOf(seg.name) + seg.name.length).replace(/[-+]?%\}$/, '').trim();
       const body = ext.hasBody ? this.parseBody(['end_' + seg.name], line, seg.name).body : null;
       return { type: 'Extension', tag: seg.name, args: [], kwargs: [], raw, body, line };
     }

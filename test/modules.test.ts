@@ -28,6 +28,9 @@ const files = {
   'theme/modules/card.module/fields.json': JSON.stringify(fields),
   'theme/modules/name.module/module.html': '{{ name }}|{{ outer }}|{{ module.empty is none }}',
   'theme/modules/name.module/fields.json': JSON.stringify(fields),
+  'theme/modules/broken.module/module.html': '{{ module|tojson }}',
+  'theme/modules/broken.module/fields.json': JSON.stringify([{ name: 'g', type: 'group', children: { a: 1 } }, { name: '__proto__', type: 'text', default: 'x' }, null, 7]),
+  'theme/modules/bad.module/module.html': '{% if %}x',
 };
 const env = createHublEnvironment({ loader: new MemoryLoader(files) });
 const r = (tpl: string, ctx: Record<string, unknown> = {}) => env.fromString(tpl, 'theme/templates/page.html').renderWithDetails(ctx);
@@ -57,9 +60,11 @@ describe('module defaults from fields.json', () => {
 });
 
 describe('module tag arguments', () => {
-  test('values are text, read as literals by field type', () => {
+  test('values are text, converted by field type', () => {
     const v = values('n="7"');
     assert.equal(v.n, 7);
+    assert.equal(values('t="7"').t, '7');
+    assert.equal(values('t="none"').t, 'none');
     assert.equal(values('b=0').b, false);
     assert.equal(values('b="false"').b, false);
     assert.equal(values('t=h').t, 'h'); // not a variable
@@ -85,6 +90,20 @@ describe('module tag arguments', () => {
     assert.deepEqual(splitModuleArgs(' "a" path="p" t="x"n=7 heading=heading ~ "!"'), { name: 'a', params: [['path', '"p"'], ['t', '"x"'], ['n=7 heading', 'heading ~ "!"']] });
     assert.deepEqual(parseLiteral("{a: [1, 'b', True, none]}"), { a: [1, 'b', true, null] });
     assert.equal(parseLiteral('h'), undefined);
+  });
+});
+
+describe('broken modules', () => {
+  test('a malformed fields.json is skipped over, not fatal', () => {
+    assert.equal(out('{% module "m" path="../modules/broken" no_wrapper="true" %}'), '{"g":{},"type":"module"}');
+  });
+  test('a syntax error in module.html is not reported as a missing module', () => {
+    const res = (() => { try { return r('{% module "m" path="../modules/bad" %}'); } catch (e) { return e as Error; } })();
+    const text = res instanceof Error ? res.message : res.output + res.warnings.map((w) => w.message).join();
+    assert.doesNotMatch(text, /no module at|not found/);
+  });
+  test('the tag name needs no space after it', () => {
+    assert.equal(out('{%module"hero" path="../modules/name" no_wrapper=True%}'), 'hero||true');
   });
 });
 

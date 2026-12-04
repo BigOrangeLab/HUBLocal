@@ -134,3 +134,12 @@ describe('escaping as HubSpot does it', () => {
     assert.equal(r('{{ "<p>Hello</p><p>World again</p>"|truncatehtml(8) }}'), '<p>Hello</p>\n<p>...</p>');
   });
 });
+
+describe('date attributes', () => {
+  test('parts and strftime, in UTC; weekday() doesn\'t exist (date_attributes)', async () => {
+    const { createHublEnvironment } = await import('../src/index.ts');
+    const env = createHublEnvironment();
+    const tpl = '{% set d = "2026-03-05T10:20:30Z"|strtotime("yyyy-MM-dd\'T\'HH:mm:ssX") %}{{ d.year }}|{{ d.month }}|{{ d.monthValue }}|{{ d.day }}|{{ d.hour }}|{{ d.minute }}|{{ d.second }}|{{ d.microsecond }}|{{ d.strftime("%Y/%m/%d %H") }}|{{ d.weekday() }}';
+    assert.equal(env.fromString(tpl).render({}), '2026|3|3|5|10|20|30|0|2026/03/05 10|');
+  });
+});

@@ -18,8 +18,29 @@ and `standard_footer_includes`: see [Page assets](templates.md#page-assets).
 Modules in drag-and-drop areas use `{% dnd_module %}`: see
 [Drag-and-drop areas](drag-and-drop.md).
 
-Not supported yet: HubSpot's own
-modules (`@hubspot/...`), and per-page values entered in the page editor.
+Not supported yet: per-page values entered in the page editor.
+
+### HubSpot's default modules
+
+`{% module "x" path="@hubspot/<name>" ... %}` renders as a portal does: a module
+`div` (with `widget-type-<type>`) around the built-in widget's `span`, whose id
+ends in `_` (`hs_cos_wrapper_x_`). `no_wrapper=True` drops only the `div`.
+
+| Path | Arguments | Without them |
+|---|---|---|
+| `@hubspot/rich_text` | `html` | HubSpot's sample text ("Something Powerful", ...) |
+| `@hubspot/text` | `value` (escaped as the `text` widget does) | "Some additional information in one line" |
+| `@hubspot/header` | `value`, `header_tag` | `<h1>A clear and bold heading</h1>` |
+| `@hubspot/section_header` | `header`, `subheader`, `heading_level` | "A clear and bold heading" / "A more subdued subheading" |
+| `@hubspot/image`, `@hubspot/linked_image` | `img` (a dict: `src`, `alt`, `width`), `link` | HubSpot's 200x200 placeholder image |
+
+The image modules ignore `src`, `alt` and `width` given directly (use `img`),
+default the width to 200, and open links with `target="_parent"` whatever
+`target` says. `@hubspot/raw_html` renders empty from a template, with a
+warning. Modules filled from portal data (`@hubspot/form`, `cta`, `menu`,
+`video`, `social_sharing`, ...) show a marked placeholder inside the same
+wrappers, with a warning. Any other `@hubspot/` path renders as a missing
+module, as on HubSpot.
 `module.html` renders with the defaults and whatever the tag passes.
 
 ## Paths

@@ -2057,5 +2057,85 @@
   "template": "[{% set t = load_translations(\"../_locales\", \"de\", \"en-US\") %}{{ t.greeting.message }}]",
   "context": {},
   "dir": "_fx/hl_theme/templates"
+ },
+ {
+  "name": "hubspot_module_rich_text",
+  "template": "[{% module \"m1\" path=\"@hubspot/rich_text\" html=\"<p>Hi</p>\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_text",
+  "template": "[{% module \"m2\" path=\"@hubspot/text\" value=\"Plain & simple\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_header",
+  "template": "[{% module \"m3\" path=\"@hubspot/header\" value=\"Head\" header_tag=\"h2\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_image_src_ignored",
+  "template": "[{% module \"m4\" path=\"@hubspot/image\" src=\"https://example.com/a.png\" alt=\"A\" width=100 %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_section_header",
+  "template": "[{% module \"m5\" path=\"@hubspot/section_header\" header=\"Big\" subheader=\"Small\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_rich_text_default",
+  "template": "[{% module \"m6\" path=\"@hubspot/rich_text\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_linked_image_src_ignored",
+  "template": "[{% module \"m7\" path=\"@hubspot/linked_image\" src=\"https://example.com/a.png\" link=\"https://example.com\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_unknown",
+  "template": "[{% module \"m8\" path=\"@hubspot/nope_module\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_no_wrapper",
+  "template": "[{% module \"m9\" path=\"@hubspot/rich_text\", html=\"<p>Hi</p>\", no_wrapper=True %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_raw_html",
+  "template": "[{% module \"m10\" path=\"@hubspot/raw_html\" value=\"<b>raw</b>\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_image_img",
+  "template": "[{% module \"m11\" path=\"@hubspot/image\" img={\"src\": \"https://example.com/a.png\", \"alt\": \"A\", \"width\": 100, \"height\": 50} %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_text_default",
+  "template": "[{% module \"m12\" path=\"@hubspot/text\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_header_default",
+  "template": "[{% module \"m13\" path=\"@hubspot/header\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_section_header_default",
+  "template": "[{% module \"m14\" path=\"@hubspot/section_header\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_linked_image_img",
+  "template": "[{% module \"m15\" path=\"@hubspot/linked_image\" img={\"src\": \"https://example.com/a.png\", \"alt\": \"A\"} link=\"https://example.com\" target=\"_blank\" %}]",
+  "context": {}
+ },
+ {
+  "name": "hubspot_module_form",
+  "template": "[{% module \"m16\" path=\"@hubspot/form\" %}]",
+  "context": {}
  }
 ]

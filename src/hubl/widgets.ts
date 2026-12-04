@@ -84,6 +84,90 @@ const WIDGETS: Record<string, (get: Get, name: string) => string> = {
   },
 };
 
+// ---- HubSpot's default modules ({% module "x" path="@hubspot/rich_text" %}) ----
+// A portal renders these as a module wrapper (div, widget-type-<type>)
+// around the built-in widget's own wrapper, whose id has a trailing "_"
+// (the hubspot_module_* cases). Their fields have defaults; the image
+// modules read an img dict and always open links with target="_parent".
+
+const PLACEHOLDER_IMG = 'https://static.hubspot.com/final/img/content/email-template-images/placeholder_200x200.png';
+const RICH_TEXT_DEFAULT = `<h2>Something Powerful</h2>
+<h3>Tell The Reader More</h3>
+<p>The headline and subheader tells us what you're <a href="#" target="_self">offering</a>, and the form header closes the deal. Over here you can explain why your offer is so great it's worth filling out a form for.</p>
+<p>Remember:</p>
+<ul>
+<li>Bullets are great</li>
+<li>For spelling out <a href="#" target="_self">benefits</a> and</li>
+<li>Turning visitors into leads.</li>
+</ul>`;
+/** Whitespace a module's template leaves before the widget (as rendered on a portal). */
+const IMAGE_LEAD = '\n    \n\n\n\n\n\n\n  \n\n\n\n';
+
+/** A getter with defaults for missing arguments. */
+const withDefaults = (get: Get, defaults: Record<string, string>): Get => (k) => get(k) ?? (k in defaults ? { text: defaults[k], value: defaults[k] } as ArgValue : undefined);
+
+interface HubSpotModule { type: string; lead?: string; body: (get: Get, inner: string) => string }
+const HUBSPOT_MODULES: Record<string, HubSpotModule> = {
+  rich_text: { type: 'rich_text', body: (get) => text(get, 'html', RICH_TEXT_DEFAULT) },
+  text: { type: 'text', body: (get) => WIDGETS.text(withDefaults(get, { value: 'Some additional information in one line' }), '') },
+  header: { type: 'header', lead: '\n\n\n\n', body: (get) => WIDGETS.header(withDefaults(get, { value: 'A clear and bold heading' }), '') },
+  section_header: { type: 'section_header', body: (get) => WIDGETS.section_header(withDefaults(get, { header: 'A clear and bold heading', subheader: 'A more subdued subheading' }), '') },
+  image: { type: 'linked_image', lead: IMAGE_LEAD, body: (get, inner) => imageModule(get, inner) },
+  linked_image: { type: 'linked_image', lead: IMAGE_LEAD, body: (get, inner) => imageModule(get, inner) },
+};
+
+function imageModule(get: Get, inner: string): string {
+  const a = get('img');
+  const v = a === undefined ? undefined : literalOrText(a);
+  const d = v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null;
+  const str = (x: unknown) => (x === undefined || x === null ? '' : String(x));
+  const src = d ? str(d.src) : PLACEHOLDER_IMG;
+  const alt = d ? str(d.alt) : 'placeholder_200x200';
+  const w = d && NUMBER.test(str(d.width).trim()) ? str(d.width).trim() : '200';
+  const vals: Record<string, string> = { src, alt, width: w };
+  const imgArgs: Get = (k) => (k in vals ? { text: vals[k], value: vals[k] } as ArgValue : undefined);
+  const tag = img(imgArgs);
+  const link = text(get, 'link');
+  return link ? `<a href="${attr(link)}" target="_parent" id="hs-link-${idName(inner)}" style="border-width:0px;border:0px;">${tag}</a>` : tag;
+}
+
+/** Modules HubSpot fills from portal data: a placeholder inside the same wrappers. */
+const HUBSPOT_SERVER_MODULES = new Set([
+  'form', 'cta', 'menu', 'simple_menu', 'social_sharing', 'follow_me', 'video', 'video_player', 'google_search', 'logo',
+  'icon', 'blog_comments', 'blog_subscribe', 'post_filter', 'post_listing', 'language_switcher', 'password_prompt',
+  'email_simple_subscription', 'gallery', 'image_gallery', 'image_slider_gallery', 'page_footer', 'rss_listing',
+  'search_input', 'search_results', 'button', 'divider', 'horizontal_spacer', 'payments', 'meetings', 'blog_content',
+]);
+
+const moduleDiv = (name: string, type: string | null, body: string) =>
+  `<div id="hs_cos_wrapper_${name}" class="hs_cos_wrapper hs_cos_wrapper_widget hs_cos_wrapper_type_module${type ? ` widget-type-${type}` : ''}" style="" data-hs-cos-general-type="widget" data-hs-cos-type="module">${body}</div>`;
+
+/**
+ * One of HubSpot's default modules, or null for a path it doesn't have.
+ * noWrapper drops the module's div but keeps the widget's span, as on a portal.
+ */
+export function renderHubSpotModule(ctx: RenderContext, path: string, name: string, get: Get, noWrapper: boolean, line?: number): string | null {
+  const id = path.replace(/^@hubspot\//, '').replace(/\/+$/, '');
+  const inner = `${name}_`;
+  const m = HUBSPOT_MODULES[id];
+  let type: string | null;
+  let html: string;
+  if (m) {
+    type = m.type;
+    html = (m.lead ?? '') + wrapper(inner, m.type, m.body(get, inner));
+  } else if (id === 'raw_html') {
+    // A portal rendered it empty, even with a value (hubspot_module_raw_html).
+    ctx.warn(`module "${name}": HubSpot renders @hubspot/raw_html empty from a template; use {% raw_html %} or a custom module`, line);
+    type = null;
+    html = '';
+  } else if (HUBSPOT_SERVER_MODULES.has(id)) {
+    ctx.warn(`module "${name}": HubSpot fills @hubspot/${id} from portal data, so HubLocal shows a placeholder`, line);
+    type = id;
+    html = wrapper(inner, id, `<div class="hublocal-placeholder" data-module="@hubspot/${escapeHtml(id)}">${escapeHtml(`@hubspot/${id} "${name}"`)}</div>`);
+  } else return null;
+  return noWrapper ? html : moduleDiv(name, type, html);
+}
+
 /** Tags HubSpot renders from portal data or its own assets. */
 const SERVER_TAGS = [
   'form', 'cta', 'icon', 'logo', 'video_player', 'google_search', 'social', 'follow_me',

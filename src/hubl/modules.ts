@@ -9,6 +9,7 @@
 import type { Environment, RenderContext, TagCall } from '../core/environment.ts';
 import { isTruthy, toStr } from '../core/runtime.ts';
 import { joinTemplatePath } from '../core/loader.ts';
+import { renderHubSpotModule } from './widgets.ts';
 import { TemplateNotFoundError } from '../core/errors.ts';
 import { addAsset, moduleCss, moduleJs } from './assets.ts';
 
@@ -378,7 +379,9 @@ export function renderModule(ctx: RenderContext, name: string | null, args: Map<
   }
   const path = get('path')?.text ?? '';
   if (path.startsWith('@hubspot/')) {
-    warn(`${tag} "${name}": HubSpot's default modules (${path}) aren't available locally, so it renders as a missing module`);
+    const html = renderHubSpotModule(ctx, path, name, get, noWrapper, line);
+    if (html !== null) return html;
+    warn(`${tag} "${name}": HubSpot has no default module ${path}, so it renders as a missing module`);
     return wrap('span', NOT_FOUND);
   }
   const dir = moduleDir(path);

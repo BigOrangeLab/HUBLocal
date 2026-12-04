@@ -1501,5 +1501,75 @@
   "name": "helper_personalization_token_case",
   "template": "[{{ personalization_token('DEAL.amount') }}|{{ personalization_token('Deal.amount', 'x') }}|{{ personalization_token('CONTACT.firstname', 'x') }}|{{ personalization_token('Contact.firstname', 'x') }}|{{ personalization_token('COMPANY.name') }}|{{ personalization_token('TICKET.subject', 'x') }}|{{ personalization_token('TICKET.subject') }}|{{ personalization_token('contact.FirstName') }}|{{ personalization_token('deal.Amount', 'x') }}|{{ personalization_token('Owner.email', 'x') }}]",
   "context": {}
+ },
+ {
+  "name": "sanitize_html_kept_tags",
+  "template": "{{ '<div class=\"x\" style=\"color:red\" id=\"y\"><h1>H</h1><p>a <b>b</b> <i>i</i> <u>u</u> <em>e</em> <strong>s</strong><br>c</p><ul><li>1</li></ul><code>k</code><blockquote>q</blockquote></div>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_removed",
+  "template": "{{ '<p onclick=\"x()\">t<span class=\"s\">sp</span><span>plain</span><pre>pr</pre><script>bad()</script><iframe src=\"https://e.com\"></iframe><style>p{}</style>z</p>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_table_img",
+  "template": "{{ '<table><tr><td>1</td><th>2</th></tr></table><img src=\"https://e.com/a.png\" alt=\"A\" width=\"10\" height=\"5\" onerror=\"x\"><img src=\"data:image/png;base64,AA\">'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_links",
+  "template": "{{ '<a href=\"https://e.com/x?a=1&b=2\" target=\"_blank\" rel=\"nofollow\" title=\"T\">L</a><a href=\"javascript:alert(1)\">J</a><a href=\"mailto:a@e.com\">M</a><a name=\"n\">N</a><a>bare</a><a href=\"https://e.com\" target=\"x\">tx</a><a href=\"https://e.com\" rel=\"nofollow\">rn</a><a href=\"https://e.com\" class=\"c\" id=\"i\" style=\"s\">ac</a>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_text",
+  "template": "[{{ '& 1 < 2 > 3 \"q\" \\' é &nbsp; &copy;'|sanitize_html }}|{{ none|sanitize_html }}|{{ 5|sanitize_html }}|{{ '<p>a</p>'|sanitize_html('basic') }}|{{ '<b>unclosed <i>x'|sanitize_html }}|{{ '  lead\n trail  '|sanitize_html }}]",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_more_tags",
+  "template": "{{ '<h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5><h6>e</h6><ol start=\"2\"><li>x</li></ol><dl><dt>t</dt><dd>d</dd></dl><sub>s</sub><sup>s</sup><small>m</small><strike>k</strike><s>s</s><del>d</del><ins>i</ins><big>g</big><tt>t</tt><cite>c</cite><q cite=\"https://e.com\">q</q><abbr title=\"A\">ab</abbr><hr><font color=\"red\">f</font><section>s</section><article>a</article><header>h</header><nav>n</nav><mark>m</mark><kbd>k</kbd><figure>f</figure>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_forms_media",
+  "template": "{{ '<p align=\"center\" dir=\"rtl\" lang=\"en\" data-x=\"1\" class=\"c\" STYLE=\"x\">a</p><div><form action=\"/f\"><input name=\"i\" value=\"v\"><button>b</button><select><option>o</option></select><textarea>t</textarea></form></div><video src=\"https://e.com/v.mp4\" controls></video><svg><circle/></svg><object></object><embed src=\"x\"><noscript>ns</noscript><!-- c --><main>m</main>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_urls",
+  "template": "{{ '<a href=\"ftp://e.com\">f</a><a href=\"tel:123\">t</a><a href=\" javascript:x\">j</a><img src=\"//e.com/a.png\"><img src=\"http://e.com/b.png\"><a href=\"https://e.com\" rel=\"author\">ra</a><a href=\"https://e.com\" target=\"_self\">ts</a><a href=\"https://e.com\">plain</a><a href=\"https://e.com/a b?x=&lt;\">sp</a>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_attrs",
+  "template": "{{ '<div class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">div</div><p class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">p</p><span class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">span</span><h1 class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">h1</h1><b class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">b</b><code class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">code</code><blockquote class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">blockquote</blockquote><ul class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">ul</ul><sub class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">sub</sub><img class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">img</img><a class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">a</a><br class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_table_attrs",
+  "template": "{{ '<table class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\"><caption class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">c</caption><colgroup class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\"><col class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\"></colgroup><thead class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\"><tr class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\"><th class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">h</th></tr></thead><tbody class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\"><tr><td class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\">d</td></tr></tbody><tfoot class=\"c\" id=\"i\" style=\"s\" title=\"t\" width=\"1\" height=\"2\" align=\"l\" colspan=\"3\" rowspan=\"4\" alt=\"a\" dir=\"d\" name=\"n\" border=\"1\" cellpadding=\"1\" type=\"1\" start=\"2\" scope=\"r\" valign=\"v\" target=\"_blank\" rel=\"r\" href=\"https://e.com\" src=\"https://e.com/i.png\"><tr><td>f</td></tr></tfoot></table>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_css",
+  "template": "{{ '<div style=\"color:red; position:fixed; background:url(https://e.com/a.png); width: expression(x); font-weight:bold;margin:0 auto\">a</div><p style=\"color: #fff\">b</p><span style=\"text-align:center;COLOR:Blue\">c</span><div style=\"background-color: rgb(1,2,3); display:none; float:left; z-index:9\">d</div>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_css_more",
+  "template": "{{ '<div style=\"font-family: Arial, sans-serif; font-size: 12px; line-height:1.5; padding: 1em 2px; border: 1px solid red; height: 10px; max-width:100%\">e</div><div style=\"color: red !important; color:\">f</div><div style=\"top:0; left:0; opacity:.5; visibility:hidden; cursor:pointer\">g</div>'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_structure",
+  "template": "{{ '<P CLASS=\\'a b\\'>x<div>y</div>z</P><ul>\n <li>1</li>\n <li>2<ul><li>n</li></ul></li>\n</ul><table>\n<tr><td>1</td></tr>\n</table><b>x<a href=\"https://e.com\">l<a href=\"https://f.com\">m</a></a></b><br/><img src=\"https://e.com/a.png\" alt=\"&quot;q&amp;\">'|sanitize_html }}",
+  "context": {}
+ },
+ {
+  "name": "sanitize_html_empty_and_valueless",
+  "template": "[{{ '<div class=\"\">e</div><p id>i</p><img src=\"https://e.com/a.png\"/>|<b></b>|<p></p>|<i> </i>|x<br>y|<span class=\"a\">x<span>y</span>z</span>'|sanitize_html }}]",
+  "context": {}
  }
 ]

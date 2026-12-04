@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Small page helpers (src/hubl/page-helpers.ts), following the helper_* cases
+// Small page helpers (src/hubl/page-helpers.ts) and sanitize_html (sanitize.ts), following the helper_* and sanitize_html_* cases
 // in oracle/hubspot-cases.json.
 
 import { test } from 'node:test';
@@ -41,4 +41,23 @@ test('flag_content_for_access_check, include_default_custom_css and module_asset
   const r = render("[{{ flag_content_for_access_check(123) }}|{{ flag_content_for_access_check('abc') }}|{{ include_default_custom_css() }}|{{ module_asset_url('a b') }}|{{ module_asset_url(none) }}]");
   assert.equal(r.output, "[hs-member-content-access=\"123\"|||(missing asset 'a b')|]");
   assert.equal(r.warnings.length, 3);
+});
+
+test('sanitize_html: allowlisted tags and attributes, safe URLs, CSS and structure', () => {
+  const r = (t: string) => render(t).output;
+  assert.equal(r(`{{ '<p onclick="x()" class="c">t<span>plain</span><script>bad()</script>z</p><a href="javascript:x">J</a><a href="https://e.com" target="_blank" rel="nofollow" title="T">L</a><img src="data:x">'|sanitize_html }}`),
+    '<p class="c">tplainz</p>J<a href="https://e.com" target="_blank" rel="nofollow noopener noreferrer">L</a>');
+  assert.equal(r(`{{ '<table><tr><td>1</td></tr></table><div style="COLOR:Blue; position:fixed; font-family: Arial, sans-serif; background: url(x)">d</div>'|sanitize_html }}`),
+    `<table><tbody><tr><td>1</td></tr></tbody></table><div style="color:blue;font-family:'arial' , sans-serif">d</div>`);
+  assert.equal(r(`[{{ '& 1 < 2 &nbsp;<b>x'|sanitize_html }}|{{ none|sanitize_html }}|{{ '<span class="a">x<span>y</span>z</span><p id>i</p>'|sanitize_html }}]`),
+    '[&amp; 1 &lt; 2 &nbsp;<b>x</b>||<span class="a">xyz</span><p id="id">i</p>]');
+});
+
+test('sanitize_html runs in linear time on hostile input', () => {
+  const t0 = Date.now();
+  const env = createHublEnvironment({ loader: new MemoryLoader({ p: '{{ x|sanitize_html|length }}' }) });
+  for (const x of ['<script>a</script>'.repeat(20000), '<li>'.repeat(20000), '<table><td>'.repeat(5000), '<a href="x">'.repeat(20000), '<!'.repeat(20000), '<b>'.repeat(20000) + '</i>'.repeat(20000), '<b>'.repeat(20000) + '<div>'.repeat(20000)]) {
+    env.getTemplate('p').renderWithDetails({ x });
+  }
+  assert.ok(Date.now() - t0 < 3000, `took ${Date.now() - t0}ms`);
 });

@@ -33,7 +33,7 @@ const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
  * text has its entities decoded and & < > re-escaped, with a no-break space
  * as &nbsp; (widget_text_entities, widget_text_escaped_markup).
  */
-const textValue = (s: string) => s.split(/(<[^>]*>)/).map((part, i) => (i % 2
+const textValue = (s: string) => s.split(/(<[A-Za-z/!][^>]*>)/).map((part, i) => (i % 2
   ? part
   : decodeEntities(part).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, '&nbsp;'))).join('');
 

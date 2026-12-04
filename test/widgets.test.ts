@@ -30,9 +30,9 @@ test('server-rendered tags give a marked placeholder and a warning', () => {
 });
 
 test('widget tags: escaped text, numeric widths, header tags, booleans, ids and argument parsing', () => {
-  const r = render('{% text "t" value="&lt;b&gt;x&lt;/b&gt; &eacute; &AMP; &foo; &nbsp;" %}|{% image "i" src="a.png", width="1;x" %}|{% header "h" value="y", header_tag="h1 x" %}|{% boolean "b" value="no" %}|{% boolean "c" %}|{% text "n{{ 1 }}" value="v" %}|{% text "r" value="x" value="y" %}|{% text "j" junk value="y" %}');
+  const r = render('{% text "t" value="&lt;b&gt;x&lt;/b&gt; &eacute; &AMP; &foo; &nbsp; a < b > c" %}|{% image "i" src="a.png", width="1;x" %}|{% header "h" value="y", header_tag="h1 x" %}|{% boolean "b" value="no" %}|{% boolean "c" %}|{% text "n{{ 1 }}" value="v" %}|{% text "r" value="x" value="y" %}|{% text "j" junk value="y" %}');
   assert.equal(unwrap(r.output),
-    '<W:t:text>&lt;b&gt;x&lt;/b&gt; é &amp; &amp;foo; &nbsp;</span>|<W:i:image><img src="a.png" class="hs-image-widget " style="border-width:0px;border:0px;" alt="" title=""></span>|<W:h:header><h1 x>y</h1></span>|' +
+    '<W:t:text>&lt;b&gt;x&lt;/b&gt; é &amp; &amp;foo; &nbsp; a &lt; b &gt; c</span>|<W:i:image><img src="a.png" class="hs-image-widget " style="border-width:0px;border:0px;" alt="" title=""></span>|<W:h:header><h1 x>y</h1></span>|' +
     '<W:b:boolean>false</span>|<W:c:boolean>false</span>|<W:n_1_:text>v</span>|<W:r:text>y</span>|<W:j:text></span>');
   assert.ok(r.warnings.some((w) => /"junk value=\"y\"" isn't key=value/.test(w.message)));
 });

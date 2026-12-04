@@ -79,6 +79,7 @@ const { output, warnings } = env.getTemplate('templates/home.html').renderWithDe
 | [Library API](docs/library-api.md) | Environments, loaders, render results, custom filters, tags and functions |
 | [HubL language support](docs/templates.md) | Supported tags, expressions, scoping, inheritance and includes |
 | [Filters and tests](docs/filters-and-tests.md) | Every filter and test, with arguments |
+| [HubL coverage](docs/hubl-coverage.md) | HubSpot's filters, functions and tests, and which HubLocal has |
 | [Modules](docs/modules.md) | `{% module %}`, `{% module_block %}`, field defaults and how the tag's arguments are read |
 | [Drag-and-drop areas](docs/drag-and-drop.md) | `{% dnd_area %}` and the `dnd_*` tags |
 | [HubDB](docs/hubdb.md) | The SQLite store, query language, column types, import and pull |

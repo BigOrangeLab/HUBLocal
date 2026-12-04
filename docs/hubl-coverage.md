@@ -1,0 +1,201 @@
+# HubL coverage
+
+Every filter, function and expression test in HubSpot's HubL reference
+(December 2026), and whether **HubL**ocal has it. "yes" means it is
+implemented. What HubSpot returns was checked on a portal where a case in
+`oracle/hubspot-cases.json` covers it, and otherwise follows Jinjava. An issue
+number means it's planned. Functions that need portal data (blog posts,
+files, ...) need a local data source first.
+
+Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
+[Templates](templates.md).
+
+## Filters
+
+| Filter | HubLocal |
+|---|---|
+| `abs` | yes |
+| `add` | yes |
+| `attr` | yes |
+| `batch` | yes |
+| `between_times` | yes |
+| `bool` | yes |
+| `capitalize` | yes |
+| `center` | yes |
+| `convert_rgb` | yes |
+| `cut` | yes |
+| `datetimeformat` | yes |
+| `default` | yes |
+| `dictsort` | yes |
+| `difference` | yes |
+| `divide` | yes |
+| `divisible` | yes |
+| `escape_html` | yes |
+| `escape_attr` | yes |
+| `escape_jinjava` | yes |
+| `escape_js` | yes |
+| `escape_url` | yes |
+| `escapejson` | yes |
+| `filesizeformat` | yes |
+| `first` | yes |
+| `float` | yes |
+| `forceescape` | yes |
+| `format` | yes |
+| `format_currency` | yes |
+| `format_currency_value` | yes |
+| `format_date` | yes |
+| `format_datetime` | yes |
+| `format_number` | yes |
+| `format_time` | yes |
+| `fromjson` | yes |
+| `geo_distance` | in HubDB queries only (#51) |
+| `groupby` | yes |
+| `indent` | yes |
+| `int` | yes |
+| `intersect` | yes |
+| `ipaddr` | yes |
+| `join` | yes |
+| `last` | yes |
+| `length` | yes |
+| `list` | yes |
+| `log` | yes |
+| `lower` | yes |
+| `map` | yes |
+| `md5` | yes |
+| `minus_time` | yes |
+| `multiply` | yes |
+| `plus_time` | yes |
+| `pprint` | yes |
+| `random` | yes |
+| `regex_replace` | yes |
+| `reject` | yes |
+| `rejectattr` | yes |
+| `render` | yes |
+| `replace` | yes |
+| `reverse` | yes |
+| `root` | yes |
+| `round` | yes |
+| `safe` | yes |
+| `sanitize_html` | #49 |
+| `select` | yes |
+| `selectattr` | yes |
+| `shuffle` | yes |
+| `slice` | yes |
+| `sort` | yes |
+| `split` | yes |
+| `string` | yes |
+| `striptags` | yes |
+| `strtodate` | yes |
+| `strtotime` | yes |
+| `sum` | yes |
+| `symmetric_difference` | yes |
+| `title` | yes |
+| `tojson` | yes |
+| `trim` | yes |
+| `truncate` | yes |
+| `truncatehtml` | yes |
+| `unescape_html` | yes |
+| `union` | yes |
+| `unique` | yes |
+| `unixtimestamp` | yes |
+| `upper` | yes |
+| `urlencode` | yes |
+| `urldecode` | yes |
+| `urlize` | yes |
+| `wordcount` | yes |
+| `wordwrap` | yes |
+| `xmlattr` | yes |
+
+## Functions
+
+| Function | HubLocal |
+|---|---|
+| `blog_all_posts_url` | #34 |
+| `blog_author_url` | #34 |
+| `blog_authors` | #34 |
+| `blog_by_id` | #34 |
+| `blog_page_link` | #34 |
+| `blog_popular_posts` | #34 |
+| `blog_post_archive_url` | #34 |
+| `blog_recent_author_posts` | #34 |
+| `blog_recent_posts` | #34 |
+| `blog_recent_tag_posts` | #34 |
+| `blog_tag_url` | #34 |
+| `blog_tags` | #34 |
+| `blog_total_post_count` | #34 |
+| `color_contrast` | yes |
+| `color_variant` | yes |
+| `content_by_id` | #50 |
+| `content_by_ids` | #50 |
+| `crm_associations` | yes |
+| `crm_object` | yes |
+| `crm_objects` | yes |
+| `crm_property_definition` | yes |
+| `crm_property_definitions` | yes |
+| `cta` | #38 |
+| `file_by_id` | #50 |
+| `files_by_ids` | #50 |
+| `flag_content_for_access_check` | #51 |
+| `follow_me_links` | #50 |
+| `format_address` | #49 |
+| `format_company_name` | #49 |
+| `format_name` | #49 |
+| `format_date` | yes |
+| `format_datetime` | yes |
+| `format_time` | yes |
+| `geo_distance` | in HubDB queries only (#51) |
+| `get_asset_url` | yes |
+| `get_public_template_url_by_id` | #50 |
+| `hubdb_table` | yes |
+| `hubdb_table_column` | yes |
+| `hubdb_table_row` | yes |
+| `hubdb_table_rows` | yes |
+| `include_default_custom_css` | #51 |
+| `load_translations` | #51 |
+| `locale_name` | yes |
+| `menu` | yes |
+| `module_asset_url` | #51 |
+| `namespace` | yes |
+| `oembed` | #50 |
+| `personalization_token` | #51 |
+| `postal_location` | #50 |
+| `range` | yes |
+| `require_css` | yes |
+| `require_personalization_properties` | #51 |
+| `require_js` | yes |
+| `resize_image_url` | yes |
+| `super` | yes (in blocks) |
+| `today` | yes |
+| `to_local_time` | yes |
+| `topic_cluster_by_content_id` | #50 |
+| `type` | yes |
+| `unixtimestamp` | yes |
+
+## Tests
+
+| Test | HubLocal |
+|---|---|
+| `boolean` | yes |
+| `containing` | yes |
+| `containingall` | yes |
+| `defined` | yes |
+| `divisibleby` | yes |
+| `equalto` | yes |
+| `even` | yes |
+| `float` | yes |
+| `integer` | yes |
+| `iterable` | yes |
+| `lower` | yes |
+| `mapping` | yes |
+| `none` | yes |
+| `number` | yes |
+| `odd` | yes |
+| `sameas` | yes |
+| `sequence` | yes |
+| `string` | yes |
+| `string_containing` | yes |
+| `string_startingwith` | yes |
+| `truthy` | yes |
+| `undefined` | yes |
+| `upper` | yes |
+| `within` | yes |

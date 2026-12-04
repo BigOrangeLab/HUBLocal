@@ -1446,5 +1446,60 @@
   "name": "fmt_currency_root_more",
   "template": "[{{ 1234.5|format_currency('xx-bad','CAD') }}|{{ 1234.5|format_currency('xx-bad','AUD') }}|{{ 1234.5|format_currency('xx-bad','CNY') }}|{{ 1234.5|format_currency('xx-bad','INR') }}|{{ 1234.5|format_currency('xx-bad','KRW') }}|{{ 1234.5|format_currency('xx-bad','BRL') }}|{{ 1234.5|format_currency('xx-bad','MXN') }}|{{ 1234.5|format_currency('xx-bad','RUB') }}|{{ 1234.5|format_currency('xx-bad','SEK') }}|{{ 1234.5|format_currency('xx-bad','HKD') }}|{{ 1234.5|format_currency('xx-bad','NZD') }}|{{ 1234.5|format_currency('xx-bad','TWD') }}|{{ 1234.5|format_currency('xx-bad','ILS') }}|{{ 1234.5|format_currency('xx-bad','PLN') }}|{{ 1234.5|format_currency('xx-bad','ZAR') }}|{{ 1234.5|format_currency('xx-bad','THB') }}]",
   "context": {}
+ },
+ {
+  "name": "helper_personalization_token",
+  "template": "[{{ personalization_token('contact.firstname', 'Friend') }}|{{ personalization_token('contact.firstname') }}|{{ type(personalization_token('contact.firstname', 'Friend')) }}|{{ personalization_token('company.name', 'Co') }}|{{ personalization_token('nope', 'D') }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_require_personalization",
+  "template": "[{{ require_personalization_properties(['firstname']) }}|{{ type(require_personalization_properties(['firstname'])) }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_access_check",
+  "template": "[{{ flag_content_for_access_check(123) }}|{{ type(flag_content_for_access_check(123)) }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_default_custom_css",
+  "template": "[{{ include_default_custom_css() }}|{{ type(include_default_custom_css()) }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_module_asset_url",
+  "template": "[{{ module_asset_url('x') }}|{{ type(module_asset_url('x')) }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_personalization_token_types",
+  "template": "[{{ personalization_token('contact.email') }}|{{ personalization_token('contact') }}|{{ personalization_token('contact', 'D') }}|{{ personalization_token('Contact.FirstName', '') }}|{{ personalization_token('deal.amount', 5) }}|{{ type(personalization_token('deal.amount', 5)) }}|{{ personalization_token('a.b.c', 'D') }}|{{ personalization_token(none, 'D') }}|{{ personalization_token('contact.firstname', default='K') }}|{{ personalization_token('ticket.subject', 'T') }}|{{ personalization_token('owner.firstname', 'O') }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_access_check_bad",
+  "template": "[{{ flag_content_for_access_check('abc') }}|{{ flag_content_for_access_check(none) }}|{{ flag_content_for_access_check(1, 2) }}|{{ flag_content_for_access_check('a\"b') }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_access_check_empty",
+  "template": "[{{ flag_content_for_access_check() }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_misc",
+  "template": "[{{ module_asset_url('a b') }}|{{ module_asset_url(none) }}|{{ module_asset_url() }}|{% set x = require_personalization_properties(['firstname']) %}{{ x is defined }}|{{ include_default_custom_css(1) }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_personalization_token_unknown",
+  "template": "[{{ personalization_token('foo.bar', 'D') }}|{{ personalization_token('foo.bar') }}|{{ personalization_token('Contact.firstname') }}|{{ personalization_token('DEAL.amount', 'x') }}|{{ type(personalization_token('contact.x', 5)) }}|{{ personalization_token('contact.x', 5) }}|{{ personalization_token('company.domain') }}|{{ personalization_token('product.name', 'P') }}|{{ personalization_token('site_settings.company_name', 'S') }}]",
+  "context": {}
+ },
+ {
+  "name": "helper_personalization_token_case",
+  "template": "[{{ personalization_token('DEAL.amount') }}|{{ personalization_token('Deal.amount', 'x') }}|{{ personalization_token('CONTACT.firstname', 'x') }}|{{ personalization_token('Contact.firstname', 'x') }}|{{ personalization_token('COMPANY.name') }}|{{ personalization_token('TICKET.subject', 'x') }}|{{ personalization_token('TICKET.subject') }}|{{ personalization_token('contact.FirstName') }}|{{ personalization_token('deal.Amount', 'x') }}|{{ personalization_token('Owner.email', 'x') }}]",
+  "context": {}
  }
 ]

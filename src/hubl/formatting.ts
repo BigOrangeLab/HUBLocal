@@ -153,6 +153,14 @@ export function formatName(first: unknown, last: unknown): string {
 
 const ADDRESS_KEYS = ['address', 'city', 'state', 'zip', 'country'] as const;
 
+/** Whether a locale (spaces around it and "_" allowed) names a real language: "xx" doesn't. */
+function knownLanguage(locale: string): boolean {
+  try {
+    const lang = new Intl.Locale(locale.trim().replace(/_/g, '-')).language;
+    return !!new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(lang);
+  } catch { return false; }
+}
+
 /**
  * format_address(locale, {address, address2?, city, state, zip, country}):
  * the address as a list of lines, laid out as HubSpot does for the locale
@@ -270,7 +278,7 @@ export function registerFormatting(env: Environment, opts: FormattingOptions = {
     const a: Record<string, string> = {};
     for (const k of [...ADDRESS_KEYS, 'address2']) a[k] = text(d[k]);
     const loc = text(locale);
-    if (!/^[a-z]{2,3}([-_][a-z0-9]{2,8})*\s*$/i.test(loc)) this.warn(`format_address: "${loc}" isn't a locale such as "en-US"; HubSpot's template check refuses to save the template`);
+    if (!knownLanguage(loc)) this.warn(`format_address: "${loc}" isn't a locale such as "en-US"; HubSpot's template check may refuse to save the template (it refused "xx")`);
     return formatAddress(loc, a);
   });
   // The functions take the date first, then the filter's arguments.

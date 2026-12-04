@@ -1224,5 +1224,17 @@
   "name": "theme_outside",
   "template": "[{{ theme }}|{{ type(theme) }}|{{ theme.tagline }}|{{ theme|length }}]",
   "context": {}
+ },
+ {
+  "name": "theme_loop_nulls",
+  "dir": "_fx/hl_theme/templates",
+  "template": "[{% for v in theme %}{{ v is none }}/{{ v ~ '' }}/{% if v %}T{% else %}F{% endif %}/{{ v|default('d') }},{% endfor %}]",
+  "context": {}
+ },
+ {
+  "name": "theme_tojson",
+  "dir": "_fx/hl_theme/templates",
+  "template": "[{{ theme|tojson }}]\n[{{ theme.max_width }}{{ theme.colors.primary.css }}][{{ theme|tojson }}]",
+  "context": {}
  }
 ]

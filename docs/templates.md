@@ -316,11 +316,19 @@ What it holds, as on HubSpot:
   `letter_spacing` and `casing` are passed through but not checked.
 - A spacing field adds `css`: padding, then margin, each top, right, bottom,
   left, one declaration per line.
-- HubSpot doesn't allow `text` fields, or a field named `body`, in a theme's
-  `fields.json` (upload fails).
+- HubSpot's upload validation rejects `text` fields, and a field named `body`,
+  in a theme's `fields.json`.
 
 `|tojson` on `theme` shows every value locally. On HubSpot it shows only the
-values the template has already read.
+values the template has already read, and `""` for the rest (case `theme_tojson`).
+
+A child theme with no `fields.json` of its own uses its parent's, when
+`theme.json`'s `extends` names a theme folder under the root. A parent from
+`@hubspot/` isn't available locally, so you get a warning; copy its
+`fields.json` into the child to use its defaults. Settings for fields that
+don't exist, settings of the wrong shape (a color must be an object such as
+`{"color": "#336699"}`), and settings with no theme around the page are
+warned about and ignored.
 
 ## Global functions
 

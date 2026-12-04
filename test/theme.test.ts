@@ -92,3 +92,43 @@ describe('Environment.addLazyGlobal', () => {
     assert.equal(calls, 2);
   });
 });
+
+describe('theme settings: review follow-ups', () => {
+  const page = { 'my-theme/templates/page.html': '' };
+  test('templates can\'t change the settings object, and renders don\'t share values', () => {
+    const settings = { logo: { src: 'a.png' } };
+    const env = createHublEnvironment({
+      loader: new MemoryLoader({ 'th/theme.json': '{}', 'th/fields.json': '[{"name":"logo","type":"image"}]', 'th/p.html': "{{ theme.logo.src }}{% do theme.logo.update({'src':'HACK'}) %}" }),
+      themeSettings: settings,
+    });
+    assert.equal(env.getTemplate('th/p.html').render(), 'a.png');
+    assert.equal(env.getTemplate('th/p.html').render(), 'a.png');
+    assert.deepEqual(settings, { logo: { src: 'a.png' } });
+  });
+  test('unknown settings and wrongly shaped values are warned about', () => {
+    const r = render('my-theme/templates/page.html', theme({ ...page, 'my-theme/templates/page.html': '{{ theme.colors.primary.css }}' }),
+      { themeSettings: { nope: 1, colors: { primary: '#fff', bogus: 1 } } });
+    assert.equal(r.output, 'rgba(51, 102, 153, 50%)');
+    const msgs = r.warnings.map((w) => w.message).join('\n');
+    assert.match(msgs, /theme setting nope: fields\.json has no such field/);
+    assert.match(msgs, /theme setting colors\.bogus/);
+    assert.match(msgs, /theme setting colors\.primary: a color field's value is an object/);
+  });
+  test('settings with no theme to apply to are warned about', () => {
+    const r = render('page.html', { 'page.html': '{{ theme }}' }, { themeSettings: { a: 1 } });
+    assert.equal(r.output, '{}');
+    assert.match(r.warnings[0].message, /no theme\.json/);
+  });
+  test('a child theme without fields.json uses its parent\'s', () => {
+    const r = render('child/templates/p.html', {
+      'parent/theme.json': '{}',
+      'parent/fields.json': '[{"name":"w","type":"number","default":5}]',
+      'child/theme.json': '{"extends": "parent"}',
+      'child/templates/p.html': '{{ theme.w }}',
+    });
+    assert.equal(r.output, '5');
+    const hs = render('child/p.html', { 'child/theme.json': '{"extends": "@hubspot/growth"}', 'child/p.html': '{{ theme }}' });
+    assert.equal(hs.output, '{}');
+    assert.match(hs.warnings[0].message, /@hubspot\/growth/);
+  });
+});

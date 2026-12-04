@@ -137,9 +137,9 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `files_by_ids` | #50 |
 | `flag_content_for_access_check` | #51 |
 | `follow_me_links` | #50 |
-| `format_address` | #49 |
-| `format_company_name` | #49 |
-| `format_name` | #49 |
+| `format_address` | yes |
+| `format_company_name` | yes |
+| `format_name` | yes |
 | `format_date` | yes |
 | `format_datetime` | yes |
 | `format_time` | yes |

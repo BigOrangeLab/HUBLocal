@@ -2640,5 +2640,45 @@
  {
   "name": "date_bc_years",
   "output": "[0010-01-01 00:00:00|0010-01-01|-62451216000000]"
+ },
+ {
+  "name": "fmt_name_order",
+  "output": "[Ada Lovelace|Ada Lovelace|山田 太郎|山田 太郎|Ada Lovelace|Ada Lovelace|김 민준|Ada|Lovelace|Ada Lovelace|Ada Lovelace|Ada Lovelace]"
+ },
+ {
+  "name": "fmt_company_name",
+  "output": "[Acme Inc|Acme|アクメ|Acme|Acme||str]"
+ },
+ {
+  "name": "fmt_address_locales",
+  "output": "[[Hauptstr. 1, 10115 Berlin, BE Germany]|[1-1, 100-0001 Chiyoda, Tokyo Japan]|[1 Main St, Apt 2, Boston, MA 02110, United States]|[]|[]|list|[]]"
+ },
+ {
+  "name": "fmt_address_layouts",
+  "output": "[[1 A St, C, S Z1, K]|[1 A St, Z1 C, S K]|[1 A St, Z1 C, S K]|[1 A St, C, S Z1, K]|[1 A St, Z1 C, S K]|[1 A St, Z1 C, S K]|[1 A St, C S K, Z1]|[1 A St, Z1 C, S K]|[1 A St, Z1 C, S K]]"
+ },
+ {
+  "name": "fmt_address_layouts_more",
+  "output": "[[1 A St, Z1 C, S K]|[1 A St, C, S Z1, K]|[1 A St, Z1 C, S K]|[1 A St, Z1 C, S K]|[1 A St, Z1 C, S K]|[1 A St, C S K, Z1]|[1 A St, Z1 C, S K]|[1 A St, Z1 C, S K]]"
+ },
+ {
+  "name": "fmt_name_edges",
+  "output": "[Ada 山田|太郎 Lovelace|Lovelace|||Иван Петров|王 明|やまだ たろう|สมชาย ใจดี||str|Ada Lovelace.]"
+ },
+ {
+  "name": "fmt_company_name_edges",
+  "output": "[Acme||5|Acme.|acme inc.]"
+ },
+ {
+  "name": "fmt_address_lines",
+  "output": "[1 A St~C, S Z1~K|1 A St~Z1 C~S K|1 A St~C S K~Z1|1 A St~C S K~Z1|1 A St, B2~C, S Z1~K|1 A St, B2~Z1 C~S K|1 A St, B2~C S K~Z1]"
+ },
+ {
+  "name": "fmt_address_english",
+  "output": "[1 A St~Z1 C~S K|1 A St~C~S K Z1|1 A St~C, S Z1~K|1 A St~Z1 C~S K|1 A St~Z1 C~S K|1 A St~Z1 C~S K|1 A St~Z1 C~S K|1 A St~Z1 C~S K|1 A St~Z1 C~S K]"
+ },
+ {
+  "name": "fmt_address_empty_parts",
+  "output": "[|1 A St~C, Z1~K|1 A St~Z1 C~K|1 A St~C, S Z1~K|1 A St~C, S Z1~K|1 A St~C, S Z1~K]"
  }
 ]

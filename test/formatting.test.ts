@@ -87,3 +87,27 @@ test('locale_name: English for languages Java has no names in; Cyrillic Serbian'
   assert.equal(render("[{{ locale_name('fr-ca', 'fil') }}|{{ locale_name('fr-ca', 'haw') }}|{{ locale_name('de', 'sr-ME') }}|{{ locale_name('de', 'sr-Latn') }}]").output,
     '[French - Canada|French - Canada|Немачки|Nemački]');
 });
+
+test('format_name: family name first only for Chinese, Japanese and Korean names', () => {
+  const r = render("[{{ format_name('Ada', 'Lovelace', 'en-US') }}|{{ format_name('Ada', 'Lovelace', 'ja-JP') }}|{{ format_name('太郎', '山田', 'en-US') }}|{{ format_name('민준', '김', 'ko-KR') }}|{{ format_name('Ada', '山田', 'ja') }}|{{ format_name(' Ada ', '', 'en-US') }}|{{ format_name(none, 'Lovelace', 'en-US') }}]");
+  assert.equal(r.output, '[Ada Lovelace|Ada Lovelace|山田 太郎|김 민준|Ada 山田|Ada|Lovelace]');
+  const bad = render("[{{ format_name('Ada', 'Lovelace') }}|{{ format_name(first_name='Ada', last_name='Lovelace', locale='en-US') }}]");
+  assert.equal(bad.output, '[|]');
+  assert.equal(bad.warnings.length, 2);
+});
+
+test('format_company_name: the trimmed name, with exactly two values', () => {
+  const r = render("[{{ format_company_name(' Acme Inc ', 'en-US') }}|{{ format_company_name(5, none) }}|{{ format_company_name(none, 'en-US') }}|{{ format_company_name('Acme') }}|{{ format_company_name('Acme', true, 'en-US') }}]");
+  assert.equal(r.output, '[Acme Inc|5|||]');
+  assert.equal(r.warnings.length, 2);
+});
+
+test('format_address: lines laid out by locale', () => {
+  const A = "{'address': '1 A St', 'address2': 'B2', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'}";
+  const j = (loc: string) => `{{ format_address('${loc}', ${A})|join('~') }}`;
+  assert.equal(render(['en-US', 'EN_us', 'de-DE', 'en-CA', 'en-IE', 'ja-JP'].map(j).join('|')).output,
+    '1 A St, B2~C, S Z1~K|1 A St, B2~C, S Z1~K|1 A St, B2~Z1 C~S K|1 A St, B2~C S K~Z1|1 A St, B2~C~S K Z1|1 A St, B2~Z1 C~S K');
+  const empty = render("[{{ format_address('de-DE', {'address': '1 A St', 'city': 'C', 'state': '', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-US', {'address': '', 'city': '', 'state': '', 'zip': '', 'country': ''}) }}|{{ type(format_address('en-US', {'city': 'C'})) }}]");
+  assert.equal(empty.output, '[1 A St~Z1 C~K|[]|list]');
+  assert.equal(empty.warnings.length, 1);
+});

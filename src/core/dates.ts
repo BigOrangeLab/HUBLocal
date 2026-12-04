@@ -155,11 +155,23 @@ export function strftime(d: Date, fmt: string, tz: string | null = 'UTC', locale
 // ---- Java pattern letters -------------------------------------------------
 
 /**
+ * How Java shows a zone id: "UTC+2" is "UTC+02:00" (prefix kept), "+2" is
+ * "+02:00", a region stays as it is. Null if Java wouldn't accept it.
+ */
+export function javaZoneId(s: string): string | null {
+  if (s === 'Z') return 'Z';
+  const z = zoneId(s);
+  if (!z) return null;
+  const prefix = /^(UTC|GMT|UT)[+-]/.exec(s)?.[1];
+  return prefix && /^[+-]\d{2}:\d{2}$/.test(z) ? prefix + z : z;
+}
+
+/**
  * A Java ZoneId as an Intl time zone, or null if Java wouldn't accept it:
  * region ids (Europe/Paris), UTC/GMT/UT/Z, offsets (+02:00) and UTC+2 forms.
  */
 export function zoneId(s: string): string | null {
-  const z = s.trim();
+  const z = s;
   if (z === 'Z') return 'UTC';
   const off = /^(?:UTC|GMT|UT)?([+-])(\d{1,2})(?::?(\d{2}))?$/.exec(z);
   if (off && (/^[+-]/.test(z) ? off[2].length === 2 : true)) {
@@ -169,7 +181,12 @@ export function zoneId(s: string): string | null {
     return `${off[1]}${pad(h)}:${pad(m)}`;
   }
   if (!/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(z)) return null;
-  try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch { return null; }
+  try {
+    // Java's ids are case-sensitive ("utc" and "asia/tokyo" fail on HubSpot); Intl's aren't.
+    const resolved = new Intl.DateTimeFormat('en-US', { timeZone: z }).resolvedOptions().timeZone;
+    if (resolved !== z && resolved.toLowerCase() === z.toLowerCase()) return null;
+    return z;
+  } catch { return null; }
 }
 
 /** Midnight at the start of today in a zone, as Jinjava's today(). Null for a zone Java doesn't know. */
@@ -605,6 +622,29 @@ function addMonths(d: Date, months: number): Date {
   return target;
 }
 
+/**
+ * Add `amount` of a ChronoUnit in a zone, as Java's ZonedDateTime.plus: days
+ * and longer change the local date and time (a day across a DST change is
+ * still 12:00 to 12:00), shorter units the instant. Checked on a portal.
+ */
+export function addTimeIn(d: Date, amount: number, unit: string, tz: string | undefined): Date | null {
+  const u = unit.toLowerCase();
+  if (!tz || tz === 'UTC' || !(u in UNIT_MONTHS || u === 'days' || u === 'weeks')) return addTime(d, amount, unit);
+  const p = dateParts(d, tz);
+  const local = new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, p.ms));
+  if (p.year < 100) local.setUTCFullYear(p.year);
+  const moved = addTime(local, amount, unit);
+  if (!moved || Number.isNaN(moved.getTime())) return moved;
+  return localToInstant(moved.getTime(), tz);
+}
+
+/** An instant from local wall-clock milliseconds in a zone (re-checking the offset near DST changes). */
+function localToInstant(localMs: number, tz: string): Date {
+  const off = dateParts(new Date(localMs), tz).offsetMinutes;
+  const off2 = dateParts(new Date(localMs - off * 60000), tz).offsetMinutes;
+  return new Date(localMs - off2 * 60000);
+}
+
 /** Add `amount` of a ChronoUnit (see TIME_UNITS) in UTC. Returns null for an unknown unit. */
 export function addTime(d: Date, amount: number, unit: string): Date | null {
   const u = unit.toLowerCase();
@@ -662,10 +702,10 @@ export function ownZone(d: Date): string | null {
  *   (Jinjava's getMicrosecond() reads MILLI_OF_SECOND); a zoned one also has
  *   zone. weekday(), isoweekday() and date() don't exist.
  * - A ZonedDateTime (today()) has Java's getters instead: year, monthValue,
- *   dayOfMonth, hour, minute, second, zone and offset. Its month is a Java
- *   enum, which prints nothing on HubSpot, so it's left undefined.
+ *   dayOfMonth, dayOfYear, hour, minute, second, nano, zone and offset. Its
+ *   month and dayOfWeek are Java enums, which print nothing on HubSpot (none).
  */
-export function datePart(d: Date, name: string): number | string | undefined {
+export function datePart(d: Date, name: string): number | string | null | undefined {
   if (Number.isNaN(d.getTime())) return undefined;
   const p = dateParts(d, intlZone(d) ?? 'UTC');
   if (d instanceof ZonedDate && d.java) {
@@ -678,6 +718,10 @@ export function datePart(d: Date, name: string): number | string | undefined {
       case 'second': return p.second;
       case 'zone': return d.zone;
       case 'offset': return p.offsetMinutes === 0 ? 'Z' : offsetString(p.offsetMinutes, true);
+      case 'dayOfYear': return dayOfYear(p);
+      case 'nano': return p.ms * 1e6;
+      // Java enums (Month, DayOfWeek) print nothing on HubSpot.
+      case 'month': case 'dayOfWeek': return null;
     }
     return undefined;
   }

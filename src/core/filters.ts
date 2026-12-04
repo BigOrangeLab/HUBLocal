@@ -14,7 +14,7 @@ import {
 import { ExpressionAbort } from './errors.ts';
 import { re2Regex, javaReplacement } from './java.ts';
 import { ipaddr } from './ipaddr.ts';
-import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart, ownZone } from './dates.ts';
+import { toDate, strftime, formatStyled, ROOT_LOCALE, parseWithPattern, strftimeToJava, addTime, diffTime, TIME_UNITS, zoneId, datePart, ownZone, addTimeIn, intlZone } from './dates.ts';
 
 type Args = unknown[];
 type Kw = Record<string, unknown>;
@@ -548,7 +548,7 @@ function shiftTime(v: unknown, a: unknown[], kw: Record<string, unknown>, ctx: R
   }
   const d = dateOrWarn(v, ctx, filter);
   if (!d) return undef(filter);
-  return withZoneOf(d, checkedDate(addTime(d, sign * Number(diffText), unit)!, filter));
+  return withZoneOf(d, checkedDate(addTimeIn(d, sign * Number(diffText), unit, intlZone(d))!, filter));
 }
 
 /** A date computed by a filter, which may have overflowed the supported range. */

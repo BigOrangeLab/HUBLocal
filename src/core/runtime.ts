@@ -219,9 +219,21 @@ export class ZonedDate extends Date {
   }
 }
 
-/** A copy of `src`'s zone (and kind) on another instant: for date arithmetic. */
+/**
+ * `src`'s zone on another instant, for date arithmetic. The result is a
+ * PyishDate even for a ZonedDateTime, as Jinjava's plus_time/minus_time give
+ * (checked on a portal).
+ */
 export function withZoneOf(src: Date, d: Date): Date {
-  return src instanceof ZonedDate && !Number.isNaN(d.getTime()) ? new ZonedDate(d.getTime(), src.zone, src.java) : d;
+  return src instanceof ZonedDate && !Number.isNaN(d.getTime()) ? new ZonedDate(d.getTime(), src.zone) : d;
+}
+
+/** The zone a date compares with: plain dates are ZoneOffset.UTC. */
+const zoneKey = (d: Date) => (d instanceof ZonedDate ? d.zone : 'Z');
+
+/** Java's equals: the same instant in the same zone (checked on a portal: +05:00 and Z differ). */
+export function sameDate(a: Date, b: Date): boolean {
+  return a.getTime() === b.getTime() && zoneKey(a) === zoneKey(b);
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -229,7 +241,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 function formatPyishDate(d: Date): string {
   if (!(d instanceof ZonedDate)) return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
   const p = dateParts(d, intlZone(d) ?? 'UTC');
-  const date = `${String(p.year).padStart(4, '0')}-${pad2(p.month)}-${pad2(p.day)}`;
+  const date = `${p.year > 9999 ? '+' : ''}${String(p.year).padStart(4, '0')}-${pad2(p.month)}-${pad2(p.day)}`;
   if (!d.java) return `${date} ${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}`;
   // Java's ZonedDateTime.toString(): seconds and milliseconds only when not 0,
   // the offset ("Z" for 0), then the region in brackets unless the zone is an offset.
@@ -312,7 +324,7 @@ export function looseEquals(a: unknown, b: unknown, depth = 0): boolean {
     const kb = dictKeys(b);
     return ka.length === kb.length && ka.every((k) => looseEquals(dictGet(a, k), dictGet(b, k), depth + 1));
   }
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (a instanceof Date && b instanceof Date) return sameDate(a, b);
   return a === b;
 }
 
@@ -384,7 +396,7 @@ export function javaEquals(a: unknown, b: unknown, depth = 0): boolean {
     const kb = dictKeys(b);
     return ka.length === kb.length && ka.every((k) => kb.includes(k) && javaEquals(dictGet(a, k), dictGet(b, k), depth + 1));
   }
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (a instanceof Date && b instanceof Date) return sameDate(a, b);
   return false;
 }
 

@@ -57,7 +57,7 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Lexer, parser and evaluator; inheritance, include, import, macros, call.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
    - Jinjava comparison suite: 398/418 match, and the rest are documented.
-   - HubSpot-portal comparison: 600/616 match, and the rest are documented.
+   - HubSpot-portal comparison: 622/639 match, and the rest are documented.
 2. **HubL globals and functions.** Next.
    - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `cta`, `blog_*`, `menu`, and so on.
    - The HubSpot-only filters missing from open-source Jinjava.

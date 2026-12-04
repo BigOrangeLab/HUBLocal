@@ -2536,5 +2536,13 @@
  {
   "name": "zd_local_dt",
   "output": "[true|true|datetime|true|true|US/Eastern|19|true|true|true]"
+ },
+ {
+  "name": "zd_arithmetic",
+  "output": "[ 00:00:00|true|00 +0900|23]\n[2026-02-28 00:30:00|2026-03-08 12:00:00|2026-03-08 13:00:00]\n[T00:00+02:00[UTC+02:00]|UTC+02:00|T00:00-03:00[GMT-03:00]]\n[|true||0]\n[false|true]"
+ },
+ {
+  "name": "zd_today_bad_zone",
+  "output": "[|]"
  }
 ]

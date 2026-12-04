@@ -991,7 +991,14 @@ export { markSafe, length };
 /** A date's strftime() method, and its parts (see datePart). */
 function dateAttr(d: Date, name: string, forCall: boolean): unknown {
   if (Number.isNaN(d.getTime())) return undefined;
-  // A ZonedDateTime (today()) has no strftime.
-  if (name === 'strftime' && forCall) return d instanceof ZonedDate && d.java ? undefined : (fmt: unknown) => strftime(d, toStr(fmt ?? ''), ownZone(d));
+  if (name === 'strftime' && forCall) {
+    if (d instanceof ZonedDate && d.java) {
+      return function (this: RenderContext) {
+        this.warn('today() is a ZonedDateTime, which has no strftime(); HubSpot won\'t save a template that calls it. Use |datetimeformat("%Y-%m-%d") instead');
+        return undefined;
+      };
+    }
+    return (fmt: unknown) => strftime(d, toStr(fmt ?? ''), ownZone(d));
+  }
   return datePart(d, name);
 }

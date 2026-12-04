@@ -123,8 +123,13 @@ export function registerFunctions(env: Environment, opts: FunctionOptions = {}):
   // local_dt: now, as a date in the portal's time zone (checked on a portal:
   // it prints and reads its parts in that zone). year: its year, a number.
   // Both are worked out once per render.
-  env.addLazyGlobal('local_dt', () => new ZonedDate(Date.now(), tz));
-  env.addLazyGlobal('year', (ctx) => dateParts(ctx.resolve('local_dt') instanceof Date ? (ctx.resolve('local_dt') as Date) : new Date(), tz).year);
+  // One "now" per render, shared by both (a template's own local_dt doesn't change year).
+  const now = (ctx: RenderContext): number => {
+    if (!ctx.extras.has('hubl:now')) ctx.extras.set('hubl:now', Date.now());
+    return ctx.extras.get('hubl:now') as number;
+  };
+  env.addLazyGlobal('local_dt', (ctx) => new ZonedDate(now(ctx), tz));
+  env.addLazyGlobal('year', (ctx) => dateParts(new Date(now(ctx)), tz).year);
   env.addGlobal('color_variant', function (this: RenderContext, ...args: unknown[]) {
     if (args.some((x) => x instanceof Kwargs)) {
       this.warn('color_variant takes no keyword arguments on HubSpot; pass them in order: color_variant("#336699", -20)');

@@ -22,6 +22,17 @@ type Values = Record<string, unknown>;
 interface ThemeField { name?: unknown; type?: unknown; default?: unknown; children?: unknown }
 
 const isObj = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A deep copy of plain objects and lists; anything else (dates, safe strings, functions) is kept as it is. */
+function copyTree<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(copyTree) as T;
+  if (isObj(v) && Object.getPrototypeOf(v) === Object.prototype) {
+    const out: Values = {};
+    for (const [k, x] of Object.entries(v)) if (k !== '__proto__') out[k] = copyTree(x);
+    return out as T;
+  }
+  return v;
+}
 const has = (o: Values, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
 /** A dict that prints as its keys with empty values, in HashMap order, like HubSpot's theme objects. */
@@ -138,7 +149,7 @@ function fieldValue(f: ThemeField, setting: unknown, path: string, warn: Warn): 
     warn(`theme setting ${path}: a ${String(f.type)} field's value is an object, such as ${example}, so this setting is ignored`);
     setting = undefined;
   }
-  const raw = setting === undefined ? structuredClone(f.default) : merge(structuredClone(f.default), setting);
+  const raw = setting === undefined ? copyTree(f.default) : merge(copyTree(f.default), setting);
   switch (f.type) {
     case 'color': return themeColor(raw);
     case 'font': return themeFont(raw);
@@ -167,7 +178,7 @@ function groupValue(fields: unknown[], settings: unknown, prefix: string, warn: 
  * defaults. The settings aren't changed or shared with the result.
  */
 export function themeValues(fields: unknown, settings?: Record<string, unknown>, warn: Warn = () => {}): Values {
-  return groupValue(Array.isArray(fields) ? fields : [], settings === undefined ? undefined : structuredClone(settings), '', warn);
+  return groupValue(Array.isArray(fields) ? fields : [], settings === undefined ? undefined : copyTree(settings), '', warn);
 }
 
 /** The nearest folder above `page` (from the loader's root) with a theme.json, or null. */
@@ -231,9 +242,8 @@ function themeFields(ctx: RenderContext, root: string, seen = new Set<string>())
 }
 
 export function registerTheme(env: Environment, opts: ThemeOptions = {}): void {
-  // Copied now, so settings that can't be copied (a function) fail when the
-  // environment is made rather than in the middle of a render.
-  const themeSettings = opts.themeSettings === undefined ? undefined : structuredClone(opts.themeSettings);
+  // Copied now, so later changes to the caller's object don't show up.
+  const themeSettings = opts.themeSettings === undefined ? undefined : copyTree(opts.themeSettings);
   env.addLazyGlobal('theme', (ctx) => {
     const root = themeRoot(ctx);
     if (root === null) {

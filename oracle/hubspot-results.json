@@ -1720,5 +1720,9 @@
  {
   "name": "hd_date_isoms",
   "output": "[][]"
+ },
+ {
+  "name": "hd_date_hint",
+  "output": "1793491200000[One]"
  }
 ]

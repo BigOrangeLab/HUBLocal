@@ -393,7 +393,11 @@ function encodeValue(col: HubDbColumn, v: unknown, changed: Set<HubDbColumn>, wh
     case 'BOOLEAN':
       if (typeof v === 'string') return ['true', '1', 'yes', 'y'].includes(v.trim().toLowerCase()) ? 1 : 0;
       return v ? 1 : 0;
-    case 'DATE': case 'DATETIME': return toMs(v);
+    case 'DATE': case 'DATETIME': {
+      const ms = toMs(v);
+      if (ms === null) throw new HubDbQueryError(`${where}: ${col.type} column "${col.name}" needs an ISO 8601 date (2026-01-02, 2026-01-02T10:30:00Z) or milliseconds since 1970, got ${JSON.stringify(v)}`);
+      return ms;
+    }
     case 'SELECT': {
       const o = findOrAddOption(col, v, changed);
       return o ? JSON.stringify(o) : null;

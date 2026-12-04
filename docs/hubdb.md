@@ -118,7 +118,7 @@ A query is a URL-style string of `key=value` pairs joined with `&`. A leading
 | `icontains` | text types | Substring, case-insensitive (including non-ASCII letters). |
 | `startswith` | text types | Prefix. |
 | `like`, `not_like` | text types | SQL `LIKE` (`%` and `_` wildcards; write `%25` for `%` in a URL-encoded query). |
-| `lt`, `lte`, `gt`, `gte` | number, currency, date, datetime, text | Comparisons. Dates must be epoch milliseconds, as on HubSpot, where `started__gt=2026-01-01` returns no rows. Build the value with `unixtimestamp`: `"started__gt=" ~ ("2026-01-01"\|unixtimestamp)`. |
+| `lt`, `lte`, `gt`, `gte` | number, currency, date, datetime, text | Comparisons. Dates must be epoch milliseconds, as on HubSpot, where `started__gt=2026-01-01` returns no rows. Build the value with `unixtimestamp`: `"started__gt=" ~ ("2026-01-01"\|strtodate("yyyy-MM-dd")\|unixtimestamp)` (HubSpot's `unixtimestamp` won't take a string directly). |
 | `in`, `nin` | number, text, SELECT, MULTISELECT, FOREIGN_ID | Comma-separated list. For MULTISELECT: has **any** (`in`) or **none** (`nin`) of them. |
 | `is_null`, `not_null` | all | Whether the cell is empty; the value is ignored (`photo__not_null=`). |
 
@@ -225,7 +225,7 @@ When importing JSON or calling `insertRows`, these value forms are accepted:
 | `IMAGE` | URL string, or `{url, width, height, altText}` |
 | `LOCATION` | `"lat,long"`, or `{lat, long}` (also `lon` or `lng`). Both numbers are required. |
 | `FOREIGN_ID` | array of row ids or `{id, name}`, or a comma-separated string |
-| `DATE`, `DATETIME` | epoch milliseconds, `YYYY-MM-DD`, an ISO 8601 date-time or a `Date`. A string with no zone is UTC. Other formats (`12/3/26`, `Dec 3`) import as empty. |
+| `DATE`, `DATETIME` | epoch milliseconds, `YYYY-MM-DD`, an ISO 8601 date-time or a `Date`. A string with no zone is UTC. A space can replace the `T`, and the zone can be `Z`, `UTC` or an offset (`2026-01-02 10:30:00+00:00`, as SQL exports write it). Any other format (`12/3/26`, `Dec 3`) stops the import with an error naming the row. |
 | `BOOLEAN` | `true`/`false`, `1`/`0`, `"yes"`/`"no"` |
 
 Put column values under `values` when a column is called `name`, `path` or `id`,

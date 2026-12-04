@@ -337,5 +337,10 @@
   "name": "hd_date_isoms",
   "template": "[{{ hubdb_table_rows('hublocal_conf', 'when__gt=2026-11-01T00:00:00.000Z')|map(attribute='title')|join(',') }}][{{ hubdb_table_rows('hublocal_conf', 'when__lt=2026-11-01T00:00:00.000Z')|map(attribute='title')|join(',') }}]",
   "context": {}
+ },
+ {
+  "name": "hd_date_hint",
+  "template": "{{ \"2026-11-01\"|strtodate(\"yyyy-MM-dd\")|unixtimestamp }}[{{ hubdb_table_rows('hublocal_conf', 'when__gt=' ~ (\"2026-11-01\"|strtodate(\"yyyy-MM-dd\")|unixtimestamp))|map(attribute='title')|join(',') }}]",
+  "context": {}
  }
 ]

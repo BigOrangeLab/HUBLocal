@@ -97,7 +97,7 @@ Copies a table's schema and all of its rows, with HubSpot's table and row ids,
 from the HubDB v3 API into the local database, replacing any local copy.
 
 ```
-hublocal hubdb pull <table-id-or-name> --account <hs-account> [--db FILE] [--draft] [--name NAME]
+hublocal hubdb pull <table-id-or-name> --account <hs-account> [--db FILE] [--draft] [--name NAME] [--id ID]
 hublocal hubdb pull --all --account <hs-account> [--db FILE] [--draft]
 HUBSPOT_ACCESS_TOKEN=<token> hublocal hubdb pull <table-id-or-name> [--db FILE] [--draft] [--name NAME]
 ```
@@ -109,6 +109,7 @@ HUBSPOT_ACCESS_TOKEN=<token> hublocal hubdb pull <table-id-or-name> [--db FILE] 
 | `--all` | Pull every table in the account. |
 | `--draft` | Pull the draft version instead of the published one. |
 | `--name NAME` | Store a single table under a different local name. |
+| `--id ID` | Store a single table under a different local id. `--name` and `--id` can't be used with `--all`. |
 
 Everything is downloaded before the database is changed, so a failed pull
 leaves the local copy as it was.

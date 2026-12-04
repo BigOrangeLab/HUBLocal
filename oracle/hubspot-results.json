@@ -1676,5 +1676,49 @@
  {
   "name": "rx_posix_neg_case",
   "output": "aB_|a__"
+ },
+ {
+  "name": "hd_date_ms",
+  "output": "[One][]"
+ },
+ {
+  "name": "hd_date_iso",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_isotime",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_isozoneless",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_us",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_words",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_year",
+  "output": "[One][]"
+ },
+ {
+  "name": "hd_date_junk",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_space",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_isooffset",
+  "output": "[][]"
+ },
+ {
+  "name": "hd_date_isoms",
+  "output": "[][]"
  }
 ]

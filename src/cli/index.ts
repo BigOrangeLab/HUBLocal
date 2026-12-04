@@ -60,6 +60,13 @@ function plainRow(v: unknown, depth = 0): unknown {
   return out;
 }
 
+/** --id: a positive whole number, as HubSpot table ids are. */
+function idOption(v: string | undefined): number | undefined {
+  if (v === undefined) return undefined;
+  if (!/^\d+$/.test(v) || Number(v) < 1 || !Number.isSafeInteger(Number(v))) fail(`--id must be a positive whole number, got "${v}"`);
+  return Number(v);
+}
+
 function fail(msg: string): never {
   process.stderr.write(`hublocal: ${msg}\n`);
   process.exit(1);
@@ -130,9 +137,8 @@ async function main(argv: string[]): Promise<void> {
       case 'import': {
         const file = rest[0];
         if (!file) fail('hubdb import needs a file');
+        const id = idOption(values.id);
         const text = readFileSync(file, 'utf8');
-        if (values.id !== undefined && !/^\d+$/.test(values.id)) fail(`--id must be a whole number, got "${values.id}"`);
-        const id = values.id === undefined ? undefined : Number(values.id);
         const db = new SqliteHubDb(dbPath);
         if (/\.csv$/i.test(file)) {
           const types: Record<string, HubDbColumnType> = {};
@@ -169,7 +175,8 @@ async function main(argv: string[]): Promise<void> {
           if (!token) fail('set HUBSPOT_ACCESS_TOKEN to a service key or private app token with the hubdb scope, or pass --account <name> to use the HubSpot CLI\'s login');
           get = tokenApi(token);
         }
-        const opts = { get, draft: values.draft, replace: true, name: values.name, id: values.id === undefined ? undefined : Number(values.id), onWarning: warn };
+        if (values.all && (values.name !== undefined || values.id !== undefined)) fail('--name and --id only work when pulling a single table');
+        const opts = { get, draft: values.draft, replace: true, name: values.name, id: idOption(values.id), onWarning: warn };
         const db = new SqliteHubDb(dbPath);
         const pulled = values.all ? await pullAllTables(db, opts) : [await pullTable(db, table!, opts)];
         for (const t of pulled) process.stdout.write(`Pulled ${t.name} (${t.rowCount} rows) into ${dbPath}\n`);

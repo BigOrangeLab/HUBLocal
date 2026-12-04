@@ -70,7 +70,7 @@ Values look the way they do on HubSpot:
 - SELECT is an option: print `row.col.name`, not `row.col`.
 - MULTISELECT is a list of options: `row.col|map(attribute="name")|join(", ")`.
 - Empty cells are `none`, including an empty MULTISELECT, and `none is defined` is false.
-- DATE and DATETIME are epoch milliseconds: `row.date|format_date("long")`.
+- DATE and DATETIME are epoch milliseconds: `row.date|format_date("long")`. Date filters in queries take epoch milliseconds too (`when__gt=1796000000000`); an ISO date returns no rows, on HubSpot as here.
 - `hubdb_table_row` with an unknown id returns an empty but truthy row. Test `row.hs_id`.
 
 ## As a library

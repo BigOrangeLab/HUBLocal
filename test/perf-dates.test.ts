@@ -82,7 +82,7 @@ describe('dates without a zone are UTC', () => {
       db.createTable({ name: 't', columns: [{ name: 'd', type: 'DATETIME' }] });
       db.insertRows('t', [{ hs_id: 1, d: '2026-01-02 10:30' }]);
       out.push(String(db.getRow('t', 1).d));
-      out.push(String(db.getRows('t', 'd=2026-01-02T10:30').length));
+      out.push(String(db.getRows('t', 'd=' + Date.UTC(2026, 0, 2, 10, 30)).length));
       console.log(out.join(','));`;
     const res = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd: new URL('..', import.meta.url), env: { ...process.env, TZ: 'America/Los_Angeles' }, encoding: 'utf8' });
     assert.equal(res.stderr, '');

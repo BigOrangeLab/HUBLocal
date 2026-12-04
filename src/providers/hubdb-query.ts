@@ -14,7 +14,6 @@
 // of the column name, which then doesn't exist (checked on a portal).
 
 import { HubDbQueryError, type HubDbColumn, type HubDbColumnType, type HubDbTable } from './types.ts';
-import { parseDateString } from '../core/dates.ts';
 
 export const OPERATORS = [
   'eq', 'ne', 'contains', 'icontains', 'startswith', 'like', 'not_like',
@@ -155,12 +154,10 @@ export function sqliteType(t: HubDbColumnType): string {
   }
 }
 
+/** HubSpot's date filters only take epoch milliseconds; an ISO date matches nothing there. */
 function toDateMs(v: string): number {
-  const s = v.trim();
-  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-  const t = parseDateString(s);
-  if (Number.isNaN(t)) throw new HubDbQueryError(`"${v}" is not a valid date`);
-  return t;
+  if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+  throw new HubDbQueryError(`"${v}" is not a date HubDB can filter by: use milliseconds since 1970, such as {{ "2026-11-01"|unixtimestamp }}. HubSpot returns no rows for this query`);
 }
 
 function scalar(type: HubDbColumnType, v: string): string | number {

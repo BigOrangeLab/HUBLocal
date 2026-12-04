@@ -319,3 +319,15 @@ describe('format_number (fn_* cases)', () => {
     assert.equal(out('[{{ 1234.5|format_number("de_DE") }}][{{ 1234.5|format_number("de-DE") }}]'), '[1,234.5][1.234,5]');
   });
 });
+
+describe('datetimeformat locales (dl_* cases)', () => {
+  const t = 1796317509000;
+  test('a tag Java can\'t read ("de_DE", "@@bad") is the root locale, without a warning', () => {
+    const res = r("[{{ t|datetimeformat('%A|%B|%x|%X|%w', 'UTC', 'de_DE') }}][{{ t|datetimeformat('%c', 'UTC', '@@bad') }}]", { t });
+    assert.equal(res.output, '[Thu|Dec|2026-12-03|17:05:09|5][2026 Dec 3 17:05:09]');
+    assert.equal(res.warnings.length, 0);
+  });
+  test('a bare language has Sunday-first weeks, as in Java', () => {
+    assert.equal(out("{{ t|datetimeformat('%w %U', 'UTC', 'fr') }}|{{ t|datetimeformat('%w %U', 'UTC', 'fr-FR') }}", { t }), '5 49|4 49');
+  });
+});

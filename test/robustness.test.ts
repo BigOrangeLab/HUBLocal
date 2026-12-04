@@ -13,7 +13,7 @@ describe('filter and test errors become warnings', () => {
   for (const src of [
     '{{ "a\nb"|indent(1e9) }}', '{{ "a"|center(2000000000) }}', '{{ [1]|batch(2000000000) }}',
     '{{ [1,2,3]|slice(0) }}', '{{ none|format_number("(") }}', '{{ 1e400|datetimeformat }}',
-    '{{ none|plus_time(9999999999) }}', '{{ 0|datetimeformat("%a", "UTC", "@@bad") }}',
+    '{{ none|plus_time(9999999999) }}',
   ]) {
     test(src, () => {
       const res = render(`before${src}after`);

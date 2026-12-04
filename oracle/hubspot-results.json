@@ -1752,5 +1752,25 @@
  {
   "name": "fn_underscore",
   "output": "[1,234.5][1.234,5]"
+ },
+ {
+  "name": "dl_ampm",
+  "output": "[PM][午後][PM]"
+ },
+ {
+  "name": "dl_zone_paris",
+  "output": "[CET][IST][EST]"
+ },
+ {
+  "name": "dl_bare_fr",
+  "output": "[5 49][4 49]"
+ },
+ {
+  "name": "dl_underscore",
+  "output": "[Dec][Dezember]"
+ },
+ {
+  "name": "dl_root_locale",
+  "output": "[Thu|Thu|Dec|Dec|PM|2026-12-03|17:05:09|5][2026 Dec 3 17:05:09]"
  }
 ]

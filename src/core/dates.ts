@@ -90,8 +90,15 @@ export function dateParts(d: Date, tz = 'UTC'): DateParts {
   return parts;
 }
 
+/**
+ * Java's root locale, for a locale tag Java can't read ("de_DE": Locale.forLanguageTag
+ * wants hyphens). Its names are English abbreviations at every width ("Dec", "Thu").
+ */
+export const ROOT_LOCALE = 'und';
+
 function names(locale: string, kind: 'month' | 'weekday', width: 'long' | 'short' | 'narrow'): string[] {
-  const f = new Intl.DateTimeFormat(locale, { [kind]: width, timeZone: 'UTC' });
+  if (locale === ROOT_LOCALE && width === 'long') width = 'short';
+  const f = new Intl.DateTimeFormat(locale === ROOT_LOCALE ? 'en' : locale, { [kind]: width, timeZone: 'UTC' });
   if (kind === 'month') return Array.from({ length: 12 }, (_, i) => f.format(new Date(Date.UTC(2021, i, 15))));
   // 2021-08-01 was a Sunday
   return Array.from({ length: 7 }, (_, i) => f.format(new Date(Date.UTC(2021, 7, 1 + i))));
@@ -181,6 +188,8 @@ const MIN_DAYS_4 = new Set('AD AN AT AX BE BG CH CZ DE DK EE ES FI FJ FO FR GB G
 function weekFields(locale: string): { firstDay: number; minDays: number } {
   try {
     const loc = new Intl.Locale(locale);
+    // Java's week data is per country: a bare language ("fr") or the root locale gets the default, Sunday and 1.
+    if (!loc.region) return { firstDay: 0, minDays: 1 };
     const info = (loc as unknown as { getWeekInfo?: () => { firstDay: number; minimalDays?: number } }).getWeekInfo?.();
     const region = loc.maximize().region ?? '';
     return { firstDay: (info?.firstDay ?? 7) % 7, minDays: info?.minimalDays ?? (MIN_DAYS_4.has(region) ? 4 : 1) };
@@ -206,8 +215,8 @@ function weekOfYear(p: DateParts, locale: string): { year: number; week: number 
 function zoneName(d: Date, tz: string, locale: string, width: 'short' | 'long'): string {
   // ICU falls back to the region's default script for zone names (sr-Cyrl-ME gives
   // Latin), so with an explicit script, ask for language + script.
-  let loc = locale;
-  try { const l = new Intl.Locale(locale); if (l.script) loc = `${l.language}-${l.script}`; } catch { /* keep it */ }
+  let loc = locale === ROOT_LOCALE ? 'en' : locale;
+  try { const l = new Intl.Locale(loc); if (l.script) loc = `${l.language}-${l.script}`; } catch { /* keep it */ }
   const p = new Intl.DateTimeFormat(loc, { timeZone: tz, timeZoneName: width }).formatToParts(d);
   return p.find((x) => x.type === 'timeZoneName')?.value ?? tz;
 }
@@ -342,6 +351,11 @@ export function javaFormat(d: Date, pattern: string, zone?: string, locale = 'en
 }
 
 type Style = 'short' | 'medium' | 'long' | 'full';
+// CLDR's root patterns, which Java uses for the root locale.
+const ROOT_STYLES: Record<'date' | 'time', Record<Style, string>> = {
+  date: { short: 'y-MM-dd', medium: 'y MMM d', long: 'y MMMM d', full: 'y MMMM d, EEEE' },
+  time: { short: 'HH:mm', medium: 'HH:mm:ss', long: 'HH:mm:ss z', full: 'HH:mm:ss zzzz' },
+};
 const STYLES = new Set(['short', 'medium', 'long', 'full']);
 
 /** Intl's parts, with the zone name in the locale's own script (ICU drops it for sr-Cyrl-ME). */
@@ -365,6 +379,11 @@ function styleParts(d: Date, loc: string, opts: Intl.DateTimeFormatOptions): Int
 export function formatStyled(d: Date, kind: 'date' | 'time' | 'datetime', format: string | undefined, tz?: string, locale = 'en-US'): string {
   const f = format || 'medium';
   if (!STYLES.has(f)) return javaFormat(d, f, tz, locale);
+  if (locale === ROOT_LOCALE) {
+    const date = ROOT_STYLES.date[f as Style];
+    const time = ROOT_STYLES.time[f as Style];
+    return javaFormat(d, kind === 'date' ? date : kind === 'time' ? time : `${date} ${time}`, tz, locale);
+  }
   const loc = locale.replace('_', '-');
   const timeZone = tz ?? 'UTC';
   const text = (parts: Intl.DateTimeFormatPart[]) => parts.map((p) => (p.type === 'timeZoneName' && tz === undefined ? 'Z' : p.value)).join('');

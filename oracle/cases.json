@@ -2294,5 +2294,40 @@
   "name": "fn_underscore",
   "template": "[{{ 1234.5|format_number(\"de_DE\") }}][{{ 1234.5|format_number(\"de-DE\") }}]",
   "context": {}
+ },
+ {
+  "name": "dl_ampm",
+  "template": "[{{ t|datetimeformat('%p', 'UTC', 'de-DE') }}][{{ t|datetimeformat('%p', 'UTC', 'ja-JP') }}][{{ t|datetimeformat('%p', 'UTC', 'en-US') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dl_zone_paris",
+  "template": "[{{ t|datetimeformat('%Z', 'Europe/Paris') }}][{{ t|datetimeformat('%Z', 'Asia/Kolkata') }}][{{ t|datetimeformat('%Z', 'America/New_York') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dl_bare_fr",
+  "template": "[{{ t|datetimeformat('%w %U', 'UTC', 'fr') }}][{{ t|datetimeformat('%w %U', 'UTC', 'fr-FR') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dl_underscore",
+  "template": "[{{ t|datetimeformat('%B', 'UTC', 'de_DE') }}][{{ t|datetimeformat('%B', 'UTC', 'de-DE') }}]",
+  "context": {
+   "t": 1796317509000
+  }
+ },
+ {
+  "name": "dl_root_locale",
+  "template": "[{{ t|datetimeformat('%A|%a|%B|%b|%p|%x|%X|%w', 'UTC', 'de_DE') }}][{{ t|datetimeformat('%c', 'UTC', 'x_y') }}]",
+  "context": {
+   "t": 1796317509000
+  }
  }
 ]

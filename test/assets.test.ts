@@ -77,3 +77,22 @@ describe('module.css and module.js', () => {
     assert.match(moduleJs('console.log("a");\n', 'x.module'), /^<script>\n {2}var module_\d+ = \(function\(\) \{\n {4}console\.log\("a"\);\n\n {2}\}\)\(\);\n<\/script>$/);
   });
 });
+
+describe('get_asset_url', () => {
+  const fs = { ...files, 'theme/css/main.css': '.m{}', 'theme/modules/a.module/x.png': '' };
+  const e = createHublEnvironment({ loader: new MemoryLoader(fs) });
+  const r = (tpl: string) => e.fromString(tpl, 'theme/templates/page.html').renderWithDetails({});
+  test('a file in the theme gives its path from the root', () => {
+    assert.equal(r('{{ get_asset_url("../css/main.css") }}|{{ get_asset_url("/theme/css/main.css") }}|{{ get_asset_url("theme/css/main.css") }}').output, '/theme/css/main.css|/theme/css/main.css|/theme/css/main.css');
+  });
+  test('missing files, URLs and empty paths give "" with a warning (au_bare)', () => {
+    const res = r('[{{ get_asset_url("css/main.css") }}][{{ get_asset_url("https://e.com/x.css") }}][{{ get_asset_url("") }}]');
+    assert.equal(res.output, '[][][]');
+    assert.equal(res.warnings.length, 3);
+  });
+  test('inside a module, paths are relative to the module', () => {
+    const m = { ...fs, 'theme/modules/a.module/module.html': '{{ get_asset_url("./x.png") }}' };
+    const me = createHublEnvironment({ loader: new MemoryLoader(m) });
+    assert.equal(me.fromString('{% module "a" path="../modules/a" no_wrapper=True %}', 'theme/templates/page.html').render({}), '/theme/modules/a.module/x.png');
+  });
+});

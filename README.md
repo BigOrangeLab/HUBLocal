@@ -113,7 +113,8 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | Portal locale and currency (`--locale`, `--currency`) | ✅ |
 | HubDB import (API JSON, `hs hubdb fetch` JSON, CSV) and `hubdb pull` (token or `hs` login) | ✅ |
 | `require_css`/`require_js`, module CSS/JS, `standard_header_includes`/`standard_footer_includes` | ✅ markup and order from a real portal's preview |
-| HubL globals (`today`, `local_dt`, `get_asset_url`, `menu`, `blog_*`, ...) | 🚧 next |
+| `get_asset_url` (local paths) | ✅ |
+| HubL globals (`today`, `local_dt`, `menu`, `blog_*`, ...) | 🚧 next |
 | Custom modules (`{% module %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
 | `dnd_area`, dev server with live reload | 🗓 planned |
 | CRM objects, blog posts, menus, forms (local stand-ins) | 🗓 planned |

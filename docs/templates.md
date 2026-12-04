@@ -276,7 +276,8 @@ functions also take keyword arguments: `require_js(url, position="head")`.
 On HubSpot the includes also hold meta tags, HubSpot's own CSS and tracking
 scripts, which belong to the portal. **HubL**ocal prints only the page's
 assets. HubSpot also serves `module.css` and `module.js` from its CDN on a live
-page; this is how a template preview shows them.
+page; this is how a template preview shows them. Use
+`require_css(get_asset_url("../css/main.css"))` for a theme's own files.
 
 ## Global functions
 
@@ -290,6 +291,7 @@ page; this is how a template preview shows them.
 | `joiner(sep=", ")` | Returns a callable that outputs `""` the first time and `sep` after that. |
 | `hubdb_table_rows`, `hubdb_table_row`, `hubdb_table`, `hubdb_table_column` | See [HubDB](hubdb.md#hubl-functions). |
 | `require_css`, `require_js` | See [Page assets](#page-assets). |
+| `get_asset_url(path)` | A theme file's path from `--root`, such as `/theme/css/main.css`, for a local server. HubSpot gives a CDN URL instead (with `.min` for CSS and JS), which can't be made locally. Paths resolve as for `include`: bare paths start at the root, `./` and `../` are relative to the template (or module). A missing file, a URL or an empty path gives `""` with a warning, as on HubSpot. |
 
 ## Undefined values and errors
 

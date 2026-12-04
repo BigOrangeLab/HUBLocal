@@ -2796,5 +2796,37 @@
  {
   "name": "sanitize_html_url_tricks",
   "output": "a|b|c||d|<a href=\"https://e.com\">e</a>|<a href=\"https://e.com/p?q=a:b\">f</a>"
+ },
+ {
+  "name": "geo_distance_filter_on_dict",
+  "output": "[{lat=42.36, lon=-71.06}|{latitude=42.36, longitude=-71.06}]"
+ },
+ {
+  "name": "geo_distance_function_aborts",
+  "output": "[||]"
+ },
+ {
+  "name": "geo_distance_filter_units",
+  "output": "[190.263430|306.199405|306199.405|float][|null]"
+ },
+ {
+  "name": "geo_distance_function_stub",
+  "output": "[0.0|][|]"
+ },
+ {
+  "name": "geo_distance_filter_other_values",
+  "output": "[5|x||dict]"
+ },
+ {
+  "name": "geo_distance_filter_more_units",
+  "output": "[27767589.201425||8463560.917761|5259.011311||0.0|306.199405|16239.045043]"
+ },
+ {
+  "name": "geo_distance_function_more",
+  "output": "[|0.0|float|0.0|][||||]"
+ },
+ {
+  "name": "hs_round_none",
+  "output": "[||]"
  }
 ]

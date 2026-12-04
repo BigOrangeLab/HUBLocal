@@ -48,7 +48,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `format_number` | yes |
 | `format_time` | yes |
 | `fromjson` | yes |
-| `geo_distance` | in HubDB queries only (#51) |
+| `geo_distance` | yes (filter: a HubDB location's distance; function: HubSpot's stub output) |
 | `groupby` | yes |
 | `indent` | yes |
 | `int` | yes |
@@ -143,7 +143,7 @@ Methods on lists and dicts (`append`, `pop`, `update`, ...) aren't listed; see
 | `format_date` | yes |
 | `format_datetime` | yes |
 | `format_time` | yes |
-| `geo_distance` | in HubDB queries only (#51) |
+| `geo_distance` | yes (filter: a HubDB location's distance; function: HubSpot's stub output) |
 | `get_asset_url` | yes |
 | `get_public_template_url_by_id` | #50 |
 | `hubdb_table` | yes |

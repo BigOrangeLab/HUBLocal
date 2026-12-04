@@ -1576,5 +1576,45 @@
   "name": "sanitize_html_url_tricks",
   "template": "{{ '<a href=\"jav&#x09;ascript:alert(1)\">a</a>|<a href=\"java&#10;script:alert(1)\">b</a>|<a href=\"&#1;javascript:alert(1)\">c</a>|<img src=\"jav&#x0A;ascript:alert(1)\">|<a href=\"&#106;avascript:x\">d</a>|<a =x href=\"https://e.com\">e</a>|<a href=\"https://e.com/p?q=a:b\">f</a>'|sanitize_html }}",
   "context": {}
+ },
+ {
+  "name": "geo_distance_filter_on_dict",
+  "template": "[{{ {'lat': 42.36, 'lon': -71.06}|geo_distance(40.71, -74.0, 'MI') }}|{{ {'latitude': 42.36, 'longitude': -71.06}|geo_distance(40.71, -74.0, 'MI') }}]",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_aborts",
+  "template": "[{{ geo_distance(42.36, -71.06, 40.71, -74.0) }}|{{ geo_distance('42.36,-71.06', 40.71, -74.0, 'MI') }}|{{ type(geo_distance({'lat': 42.36, 'lon': -71.06}, 40.71, -74.0, 'MI')) }}]",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_units",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(40.71, -74.0, 'MI')|round(6) }}|{{ r.place|geo_distance(40.71, -74.0, 'KM')|round(6) }}|{{ r.place|geo_distance(40.71, -74.0)|round(3) }}|{{ type(r.place|geo_distance(40.71, -74.0, 'MI')) }}]{% else %}[{{ r.place|geo_distance(40.71, -74.0, 'MI') }}|{{ type(r.place|geo_distance(40.71, -74.0, 'MI')) }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_stub",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}[{{ geo_distance(r.place, 40.71, -74.0, 'MI') }}|{{ geo_distance(r.place, 40.71, -74.0) }}]{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_other_values",
+  "template": "[{{ 5|geo_distance(1, 2, 'MI') }}|{{ 'x'|geo_distance(1, 2) }}|{{ none|geo_distance(1, 2) }}|{{ type({'lat': 1}|geo_distance(1, 2)) }}]",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_filter_more_units",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}{% if r.place %}[{{ r.place|geo_distance(0, 0, 'FT')|round(6) }}|{{ r.place|geo_distance(0, 0, 'NM') }}|{{ r.place|geo_distance(0, 0, 'M')|round(6) }}|{{ r.place|geo_distance(0, 0, 'mi')|round(6) }}|{{ r.place|geo_distance(0, 0, 'bogus') }}|{{ r.place|geo_distance(42.36, -71.06, 'MI') }}|{{ r.place|geo_distance('40.71', '-74.0', 'KM')|round(6) }}|{{ r.place|geo_distance(-33.87, 151.21, 'KM')|round(6) }}]{% endif %}{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "geo_distance_function_more",
+  "template": "{% for r in hubdb_table_rows('hublocal_conf', 'orderBy=hs_id') %}[{{ geo_distance(r.place, 0, 0, 'KM') }}|{{ geo_distance(r.place, r.place.lat, r.place.lon, 'MI') }}|{{ type(geo_distance(r.place, 1, 2, 'MI')) }}|{{ geo_distance(r.place, 1, 2, 'bogus') }}|{{ geo_distance(r.place) }}]{% endfor %}",
+  "context": {}
+ },
+ {
+  "name": "hs_round_none",
+  "template": "[{{ none|round(6) }}|{{ nothing|round(2) }}|{{ none|round }}]",
+  "context": {}
  }
 ]

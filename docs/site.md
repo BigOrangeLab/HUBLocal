@@ -85,15 +85,19 @@ prints nothing, because `content` is a Java object there. `type(hub_id)` is
 On HubSpot, navigation menus live in the portal's settings. Locally, they come
 from `menus` in the site config. Each menu is a list of items, or
 `{"id": 123, "items": [...]}` to set the id HubSpot would show in
-`data-menu-id` (by default it's the menu's position: 1, 2, ...). An item has a
+`data-menu-id`. Menus without an id get 1, 2, ... in the order of the config,
+skipping ids that other menus were given. (JavaScript lists names that are
+whole numbers, such as `"2"`, first.) An item has a
 `label` and a `url`, and can also have `linkTarget` (`"_blank"`), `pageId`,
 `pageTitle`, `slug` and `children`.
 
 A new HubSpot portal has a menu named `default`. Name yours `default` too if
-your templates use `{% menu %}` without a `site_map_name`.
+your templates use `{% menu %}` without a `site_map_name`. With the example
+above, set `"domain"` too, so an absolute link to your own site can be the
+active item. The `Docs` link never is.
 
 **`menu(name_or_id)`** finds a menu by name (letter case doesn't matter) or by
-id, and returns its root node. These match a portal (case `menus`):
+id, and returns its root node. A name wins over an id that looks the same. These match a portal (case `menus`):
 
 - The root has `level` 0, with `label` and `url` none. Its `children` are the
   top-level items, at `level` 1, and so on down.
@@ -107,7 +111,10 @@ id, and returns its root node. These match a portal (case `menus`):
   warns about it.
 
 `activeNode` is true for the item whose URL path matches `request.path`.
-Trailing slashes, the query and the host are ignored. `activeBranch` is true
+Trailing slashes and the query are ignored. An absolute URL counts only when
+its host is `request.domain` (the site's `domain`). Links to other hosts,
+links that are only a query (`?a=1`) or an anchor (`#top`), and relative
+paths (`about`) are never active. `activeBranch` is true
 for that item and the items above it. A template preview on HubSpot has no
 active item, so this follows HubSpot's documentation rather than a check.
 
@@ -117,15 +124,20 @@ prints the menu:
 - Flat menus match HubSpot exactly, checked on a portal: the wrapper, one
   `<li>` per item, and `href="javascript:;"` for an item with no URL.
 - The tag's name becomes the wrapper's id; without a name it's `menu_<id>`.
-- `flyouts=false` (or `'false'`) gives `no-flyouts`. `flow` is printed as
-  given.
+- `flyouts=false` (or `'false'`) gives `no-flyouts`. Locally, `0`, `''` and
+  none do too; other text, such as `'no'`, leaves flyouts on. Only `false` and
+  `'false'` were checked. `flow` is printed as given.
+- `max_levels` defaults to 2, as HubSpot documents. A value that isn't a whole
+  number from 1 up uses 2, with a warning.
 - Without `site_map_name`, it shows the `default` menu.
 - For a menu it can't find, HubSpot prints a fixed placeholder menu
   ("Menu Item 1", ...). HubLocal prints the same placeholder and warns.
-- `id=123` picks the menu by id instead of `site_map_name`.
+- `id=123` picks the menu by id only, instead of `site_map_name`. Then
+  `data-sitemap-name` is the menu's name, unless `site_map_name` is given too.
+  This wasn't checked on a portal.
 
 Not checked on a portal yet, because the test portal's menu is flat and has
-no links: the markup for nested items (`hs-item-has-children`, a nested
+no links: the default of 2 for `max_levels`, the markup for nested items (`hs-item-has-children`, a nested
 `<ul class="hs-menu-children-wrapper">`), the `active` and `active-branch`
 classes on items, `target` attributes and `max_levels`. HubLocal follows the
 markup HubSpot's menus are known to produce, but it may differ in details.

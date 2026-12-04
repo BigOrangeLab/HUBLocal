@@ -1441,5 +1441,10 @@
   "name": "fmt_address_untrimmed",
   "template": "[{{ format_address('en-US', {'address': ' 1 A St ', 'city': ' C ', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-us ', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 'Z1', 'country': 'K'})|join('~') }}|{{ format_address('en-US', {'address': '1 A St', 'city': 'C', 'state': 'S', 'zip': 2110, 'country': true})|join('~') }}]",
   "context": {}
+ },
+ {
+  "name": "fmt_currency_root_more",
+  "template": "[{{ 1234.5|format_currency('xx-bad','CAD') }}|{{ 1234.5|format_currency('xx-bad','AUD') }}|{{ 1234.5|format_currency('xx-bad','CNY') }}|{{ 1234.5|format_currency('xx-bad','INR') }}|{{ 1234.5|format_currency('xx-bad','KRW') }}|{{ 1234.5|format_currency('xx-bad','BRL') }}|{{ 1234.5|format_currency('xx-bad','MXN') }}|{{ 1234.5|format_currency('xx-bad','RUB') }}|{{ 1234.5|format_currency('xx-bad','SEK') }}|{{ 1234.5|format_currency('xx-bad','HKD') }}|{{ 1234.5|format_currency('xx-bad','NZD') }}|{{ 1234.5|format_currency('xx-bad','TWD') }}|{{ 1234.5|format_currency('xx-bad','ILS') }}|{{ 1234.5|format_currency('xx-bad','PLN') }}|{{ 1234.5|format_currency('xx-bad','ZAR') }}|{{ 1234.5|format_currency('xx-bad','THB') }}]",
+  "context": {}
  }
 ]

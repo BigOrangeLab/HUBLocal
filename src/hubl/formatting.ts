@@ -183,6 +183,9 @@ export function formatAddress(locale: string, a: Record<string, string>): string
   return lines.filter(Boolean);
 }
 
+/** Currency symbols in Java's root locale that aren't Node's narrow symbol. Other codes weren't all checked. */
+const ROOT_SYMBOLS: Record<string, string> = { JPY: '\uffe5', AUD: 'AU$', HKD: 'HK$', NZD: 'NZ$', TWD: 'NT$', SEK: 'SEK' };
+
 export interface FormattingOptions { timeZone?: string }
 
 export function registerFormatting(env: Environment, opts: FormattingOptions = {}): void {
@@ -223,8 +226,9 @@ export function registerFormatting(env: Environment, opts: FormattingOptions = {
       ctx.warn(`format_currency: "${tag}" isn't a locale such as "en-US" (with a hyphen), so HubSpot uses its root format`);
       const parts = new Intl.NumberFormat('en', { ...opts, currencyDisplay: 'narrowSymbol' }).formatToParts(n);
       const sign = parts.filter((p) => p.type === 'minusSign').map((p) => p.value).join('');
-      // The root locale's yen is the full-width sign (checked on a portal).
-      const symbol = currency === 'JPY' ? '\uffe5' : parts.filter((p) => p.type === 'currency').map((p) => p.value).join('');
+      // The root locale's symbols, where they differ from Node's narrow ones
+      // (checked on a portal: fmt_currency_root_symbols, fmt_currency_root_more).
+      const symbol = ROOT_SYMBOLS[currency] ?? parts.filter((p) => p.type === 'currency').map((p) => p.value).join('');
       const number = parts.filter((p) => !['currency', 'minusSign', 'literal'].includes(p.type)).map((p) => p.value).join('');
       return `${sign}${symbol}\u00a0${number}`;
     }

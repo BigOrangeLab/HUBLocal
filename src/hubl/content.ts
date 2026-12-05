@@ -45,6 +45,7 @@ function idKey(v: unknown): string | null {
  * keys() are numbers, as HubSpot's Long keys are, so k + 1 adds.
  */
 class IdMap extends Map<string, unknown> {
+  clone(): IdMap { return new IdMap(this.entries()); }
   override keys(): MapIterator<string> {
     return [...super.keys()].map(idValue)[Symbol.iterator]() as unknown as MapIterator<string>;
   }

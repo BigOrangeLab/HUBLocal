@@ -37,6 +37,27 @@ test('content_by_ids maps found ids to pages; missing ones give null or {} with 
   assert.match(r.warnings[0].message, /no page with that id/);
 });
 
+test('content_by_ids keeps the order asked, has number keys, and warns for each id it drops', () => {
+  assert.equal(render('{{ content_by_ids([1002, 1001]) }}').output.replace(/=Page \d+ [^,}]*/g, ''), '{1002, 1001}');
+  assert.equal(render('{% for k in content_by_ids([1001]).keys() %}{{ type(k) }}|{{ k + 1 }}{% endfor %}|{{ content_by_ids([1001])[1001].name }}|{{ content_by_ids([1001])["1001"].name }}|{{ 1001 in content_by_ids([1001]) }}').output, 'long|1002|About|About|true');
+  const r = render('{{ content_by_ids([1001, "x", 7])|length }}');
+  assert.equal(r.output, '1');
+  assert.equal(r.warnings.length, 2);
+  assert.match(r.warnings[0].message, /"x" isn't an id/);
+  assert.match(r.warnings[1].message, /no page with id 7/);
+  const d = render('{{ content_by_ids({"a": 1001}) }}');
+  assert.equal(d.output, '{}');
+  assert.match(d.warnings[0].message, /expects a list of ids/);
+});
+
+test('ids are stored as whole numbers, so "007" is found as 7', () => {
+  const s = new SqliteContent(':memory:');
+  importContentJson(s, { pages: [{ id: '007', name: 'Seven' }] });
+  assert.equal(s.get('page', '7')?.name, 'Seven');
+  assert.throws(() => importContentJson(s, { pages: [{ id: {} }] }), /whole number/);
+  assert.throws(() => importContentJson(s, { pages: [{ id: -3 }] }), /whole number/);
+});
+
 test('file_by_id and files_by_ids read files', () => {
   assert.equal(render('{{ file_by_id(2001).url }}|{{ files_by_ids([2001])|length }}').output, 'https://cdn.example.com/logo.png|1');
 });

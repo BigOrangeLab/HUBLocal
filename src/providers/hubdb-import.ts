@@ -208,15 +208,18 @@ export interface PullOptions extends ImportOptions {
   fetch?: typeof fetch;
 }
 
+/** What a 403 or 404 means for the API being called; the defaults are HubDB's. */
+export interface ApiHints { forbidden?: string; notFound?: string }
+
 /** Call the API directly with a bearer token. */
-export function tokenApi(token: string, baseUrl = 'https://api.hubapi.com', doFetch: typeof fetch = fetch): ApiGet {
+export function tokenApi(token: string, baseUrl = 'https://api.hubapi.com', doFetch: typeof fetch = fetch, hints: ApiHints = {}): ApiGet {
   const base = baseUrl.replace(/\/$/, '');
   return async (path) => {
     const res = await doFetch(base + path, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
     if (!res.ok) {
       const hint = res.status === 401 ? ' (the token is missing, expired or revoked)'
-        : res.status === 403 ? ' (the token needs the hubdb scope)'
-        : res.status === 404 ? ' (no such table; check the name or id, and use --draft for a table that was never published)'
+        : res.status === 403 ? ` (${hints.forbidden ?? 'the token needs the hubdb scope'})`
+        : res.status === 404 ? ` (${hints.notFound ?? 'no such table; check the name or id, and use --draft for a table that was never published'})`
         : res.status === 429 ? ' (rate limited; try again in a moment)'
         : '';
       throw new Error(`HubSpot API ${res.status}${hint} for ${path}: ${(await res.text()).slice(0, 300)}`);

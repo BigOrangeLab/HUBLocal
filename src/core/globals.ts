@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { splitKwargs, toNumber, toStr, ZonedDate } from './runtime.ts';
+import { splitKwargs, toNumber, toStr, ZonedDate, dictKeys, dictGet, setOwn } from './runtime.ts';
 import { strToDate, strToTime } from './filters.ts';
 import { startOfToday, javaZoneId } from './dates.ts';
 import { ExpressionAbort } from './errors.ts';
@@ -46,7 +46,9 @@ export const defaultGlobals: Record<string, unknown> = {
   dict(...raw: unknown[]) {
     const { args, kwargs } = splitKwargs(raw);
     const out: Record<string, unknown> = {};
-    for (const a of args) if (a && typeof a === 'object') Object.assign(out, a);
+    // Maps (such as content_by_ids' result) copy their entries, not their own properties.
+    for (const a of args) if (a instanceof Map) for (const k of dictKeys(a)) setOwn(out, k, dictGet(a, k));
+    else if (a && typeof a === 'object') Object.assign(out, a);
     return Object.assign(out, kwargs);
   },
 

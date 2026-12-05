@@ -55,7 +55,8 @@ const PREFIX_KEY = '/prefix';
 const origin = values.base ? new URL(values.base).origin : 'https://example.com';
 const prefix = values.base ? new URL(values.base).pathname.replace(/\/+$/, '') : recorded[PREFIX_KEY] ?? '/hl-dyn';
 let failed = 0;
-const out: Record<string, string> = { ...recorded, [PREFIX_KEY]: prefix };
+// Recordings made under another page path print another request.path, so they're dropped.
+const out: Record<string, string> = { ...(recorded[PREFIX_KEY] === undefined || recorded[PREFIX_KEY] === prefix ? recorded : {}), [PREFIX_KEY]: prefix };
 const paths = values.paths.split(',').map((p) => p.trim().replace(/^\/+|\/+$/g, ''));
 for (const path of paths) {
   const urlPath = `${prefix}${path ? `/${path}` : ''}`;

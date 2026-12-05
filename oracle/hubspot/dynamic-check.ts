@@ -49,28 +49,44 @@ const section = (html: string) => {
   return m ? m[1].trim() : null;
 };
 
+// The page's path is kept with the results (under "/prefix"), so --offline
+// renders with the same request.path as the recording.
+const PREFIX_KEY = '/prefix';
 const origin = values.base ? new URL(values.base).origin : 'https://example.com';
-const prefix = values.base ? new URL(values.base).pathname.replace(/\/+$/, '') : '/hl-dyn';
+const prefix = values.base ? new URL(values.base).pathname.replace(/\/+$/, '') : recorded[PREFIX_KEY] ?? '/hl-dyn';
 let failed = 0;
-const out: Record<string, string> = { ...recorded };
-for (const path of values.paths.split(',')) {
+const out: Record<string, string> = { ...recorded, [PREFIX_KEY]: prefix };
+const paths = values.paths.split(',').map((p) => p.trim().replace(/^\/+|\/+$/g, ''));
+for (const path of paths) {
   const urlPath = `${prefix}${path ? `/${path}` : ''}`;
-  let theirs: string | null;
-  if (values.offline) theirs = recorded[path] ?? null;
-  else {
-    const res = await fetch(`${origin}${urlPath}`);
-    theirs = res.ok ? section(await res.text()) : `HTTP ${res.status}`;
-    if (theirs) theirs = theirs.split(origin).join('https://example.com');
+  let theirs: string | null = null;
+  let note = '';
+  if (values.offline) {
+    theirs = recorded[path] ?? null;
+    if (theirs === null) note = 'not recorded in dynamic-results.json';
+  } else {
+    try {
+      const res = await fetch(`${origin}${urlPath}`);
+      if (!res.ok) note = `HTTP ${res.status}`;
+      else {
+        theirs = section(await res.text());
+        if (theirs === null) note = 'no <!--hl--> section on the page; is it built from the HubLocal dynamic page check template?';
+        // Replace the origin the page was served from, which may differ after a redirect.
+        else for (const o of new Set([origin, new URL(res.url || origin).origin])) theirs = theirs.split(o).join('https://example.com');
+      }
+    } catch (e) {
+      note = `fetch failed: ${(e as Error).message}`;
+    }
   }
   if (values.write && theirs !== null) out[path] = theirs;
   const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': template }), providers: { hubdb }, locale: portal.locale, currency: portal.currency, timeZone: portal.timeZone,
     site: { domain: 'example.com', dynamicPage: { table, path }, request: { path: urlPath } } });
   const r = env.getTemplate('t.html').renderWithDetails({});
   const ours = section(r.output);
-  const ok = theirs === ours;
+  const ok = theirs !== null && theirs === ours;
   if (!ok) failed++;
-  console.log(`${ok ? 'ok  ' : 'DIFF'} /${path}`);
-  if (!ok) console.log(`  HubSpot:  ${JSON.stringify(theirs)}\n  HubLocal: ${JSON.stringify(ours)}`);
+  console.log(`${ok ? 'ok  ' : theirs === null ? 'SKIP' : 'DIFF'} /${path}${note ? ` (${note})` : ''}`);
+  if (!ok) console.log(`  HubSpot:  ${theirs === null ? '(none)' : JSON.stringify(theirs)}\n  HubLocal: ${JSON.stringify(ours)}`);
   for (const w of r.warnings) console.log(`  warning: ${w.message}`);
 }
 if (values.write) { writeFileSync(resultsFile, JSON.stringify(out, null, 1) + '\n'); console.log(`wrote ${resultsFile}`); }

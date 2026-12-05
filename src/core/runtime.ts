@@ -103,10 +103,10 @@ export function isFloat(v: unknown): boolean {
 
 /** A dict entry as returned by dict.items(); renders as "key=value" like Java's Map.Entry. */
 export class MapEntry {
-  readonly key: string;
+  readonly key: unknown;
   readonly value: unknown;
-  constructor(key: string, value: unknown) { this.key = key; this.value = value; }
-  getKey(): string { return this.key; }
+  constructor(key: unknown, value: unknown) { this.key = key; this.value = value; }
+  getKey(): unknown { return this.key; }
   getValue(): unknown { return this.value; }
 }
 
@@ -622,7 +622,9 @@ export function builtinMethod(obj: unknown, name: string): Callable | undefined 
   if (obj instanceof Map) {
     const m = obj;
     switch (name) {
-      case 'items': return () => [...m.entries()].map(([k, v]) => new MapEntry(String(k), v));
+      // keys() may give keys of another type than the Map's own (content_by_ids
+      // gives numbers), so items() pairs them with values() in the same order.
+      case 'items': return () => { const vs = [...m.values()]; return [...m.keys()].map((k, i) => new MapEntry(k, vs[i])); };
       case 'keys': return () => [...m.keys()];
       case 'values': return () => [...m.values()];
       case 'get': return (k: unknown, def: unknown = null) => {
@@ -631,6 +633,9 @@ export function builtinMethod(obj: unknown, name: string): Callable | undefined 
         return typeof fallback === 'function' ? fallback(toStr(k)) : def;
       };
       case 'update': return (other: unknown) => { for (const k of dictKeys(other)) m.set(k, dictGet(other, k)); return null; };
+      case 'containsKey': return (k: unknown) => m.has(toStr(k));
+      case 'size': return () => m.size;
+      case 'copy': return () => new Map(m.entries());
     }
     return undefined;
   }

@@ -364,7 +364,7 @@ async function main(argv: string[]): Promise<void> {
         else {
           const token = process.env.HUBSPOT_ACCESS_TOKEN;
           if (!token) fail('set HUBSPOT_ACCESS_TOKEN to a service key or private app token with CRM read scopes, or pass --account <name> to use the HubSpot CLI\'s login');
-          get = tokenApi(token);
+          get = tokenApi(token, undefined, undefined, { forbidden: 'the token needs read scopes for these CRM objects', notFound: 'no such object type; check the name, or use a custom object\'s full name' });
         }
         const snap = await fetchCrm(get, rest.length ? rest : DEFAULT_CRM_TYPES, (m) => process.stderr.write(`${m}\n`));
         if (values.out) {
@@ -409,7 +409,7 @@ async function main(argv: string[]): Promise<void> {
         else {
           const token = process.env.HUBSPOT_ACCESS_TOKEN;
           if (!token) fail('set HUBSPOT_ACCESS_TOKEN to a service key or private app token with the content and files scopes, or pass --account <name> to use the HubSpot CLI\'s login');
-          get = tokenApi(token);
+          get = tokenApi(token, undefined, undefined, { forbidden: 'the token needs the content and files scopes', notFound: 'that API isn\'t available on this portal' });
         }
         const snap = await fetchContent(get, (m) => process.stderr.write(`${m}\n`));
         if (values.out) {

@@ -14,6 +14,13 @@ export interface SqliteContentOptions {
   readOnly?: boolean;
 }
 
+/** An object's id as the store keys it: HubSpot ids are whole numbers, so "007" is stored as "7". */
+function contentId(kind: string, id: unknown): string {
+  const s = typeof id === 'number' && Number.isInteger(id) && id >= 0 ? String(id) : typeof id === 'string' ? id.trim() : '';
+  if (!/^\d+$/.test(s)) throw new Error(`a ${kind}'s "id" must be a whole number, not ${JSON.stringify(id)}`);
+  return s.replace(/^0+(?=\d)/, '');
+}
+
 export class SqliteContent implements ContentProvider {
   readonly db: DatabaseSync;
   private readonly ready: boolean;
@@ -44,7 +51,7 @@ export class SqliteContent implements ContentProvider {
     try {
       for (const o of objects) {
         if (o === null || typeof o !== 'object' || Array.isArray(o) || o.id === undefined || o.id === null || o.id === '') throw new Error(`a ${kind} has no "id"`);
-        stmt.run(kind, String(o.id), JSON.stringify(o));
+        stmt.run(kind, contentId(kind, o.id), JSON.stringify(o));
       }
       this.db.exec('RELEASE content_put');
     } catch (e) { this.db.exec('ROLLBACK TO content_put'); this.db.exec('RELEASE content_put'); throw e; }

@@ -6,7 +6,8 @@
 //   camelCase, so content.html_title reads htmlTitle), printing as
 //   "Page <id> <htmlTitle>"; null when there's no such page.
 //   template_path gains a leading "/". content_by_ids(ids) is a dict from
-//   each found id (a number) to its page; {} when none are found.
+//   each found id (a number, as HubSpot's Longs) to its page, in the order
+//   asked; {} when none are found.
 // - file_by_id is null and files_by_ids {} without a file. A found file's
 //   fields are the Files API's, since no portal case covers one yet.
 // - follow_me_links() is [] on a portal without social accounts; the site
@@ -35,9 +36,18 @@ const idValue = (v: unknown): unknown => (typeof v === 'string' && /^\d{1,15}$/.
 /** An id argument as the store's key: numbers, numeric strings and Doubles such as 5.0. */
 function idKey(v: unknown): string | null {
   const s = toStr(v).trim();
-  if (/^\d+$/.test(s)) return s;
-  if (/^\d+\.0+$/.test(s)) return s.replace(/\.0+$/, '');
-  return null;
+  const digits = /^\d+$/.test(s) ? s : /^\d+\.0+$/.test(s) ? s.replace(/\.0+$/, '') : null;
+  return digits === null ? null : digits.replace(/^0+(?=\d)/, '');
+}
+
+/**
+ * The dict content_by_ids returns: looked up by string like any dict, but its
+ * keys() are numbers, as HubSpot's Long keys are, so k + 1 adds.
+ */
+class IdMap extends Map<string, unknown> {
+  override keys(): MapIterator<string> {
+    return [...super.keys()].map(idValue)[Symbol.iterator]() as unknown as MapIterator<string>;
+  }
 }
 
 /** A page from the CMS v3 pages API as HubL's Content bean. */
@@ -85,14 +95,21 @@ export function registerContent(env: Environment, provider: ContentProvider | un
     }
     return kind === 'page' ? pageContent(found, site) : fileValue(found);
   };
-  const many = (ctx: RenderContext, fn: string, kind: 'page' | 'file', raw: unknown): Obj => {
-    const out: Obj = {};
+  const many = (ctx: RenderContext, fn: string, kind: 'page' | 'file', raw: unknown): Map<string, unknown> => {
+    const out = new IdMap();
+    if (raw !== null && raw !== undefined && typeof raw === 'object' && !Array.isArray(raw)) {
+      ctx.warn(`${fn}: expects a list of ids, such as ${fn}([1234567, 2345678]), so HubSpot gives {}`);
+      return out;
+    }
     for (const v of idList(raw)) {
       const key = idKey(v);
-      const found = key === null ? null : provider?.get(kind, key);
-      if (found) out[key!] = kind === 'page' ? pageContent(found, site) : fileValue(found);
+      if (key === null) { ctx.warn(`${fn}: "${toStr(v)}" isn't an id, so it's skipped; HubSpot ids are numbers`); continue; }
+      const found = provider?.get(kind, key);
+      if (found) out.set(key, kind === 'page' ? pageContent(found, site) : fileValue(found));
+      else ctx.warn(provider
+        ? `${fn}: no ${kind} with id ${key} in the database, so HubSpot leaves it out`
+        : `${fn}: no ${kind}s are loaded; import some with "hublocal content import" or "hublocal content pull"`);
     }
-    if (!Object.keys(out).length && idList(raw).length) ctx.warn(`${fn}: none of these ids is a ${kind} in the database, so HubSpot gives {}`);
     return out;
   };
 

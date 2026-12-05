@@ -55,6 +55,7 @@ const PREFIX_KEY = '/prefix';
 const origin = values.base ? new URL(values.base).origin : 'https://example.com';
 const prefix = values.base ? new URL(values.base).pathname.replace(/\/+$/, '') : recorded[PREFIX_KEY] ?? '/hl-dyn';
 let failed = 0;
+let fetched = 0;
 // Recordings made under another page path print another request.path, so they're dropped.
 const out: Record<string, string> = { ...(recorded[PREFIX_KEY] === undefined || recorded[PREFIX_KEY] === prefix ? recorded : {}), [PREFIX_KEY]: prefix };
 const paths = values.paths.split(',').map((p) => p.trim().replace(/^\/+|\/+$/g, ''));
@@ -79,7 +80,7 @@ for (const path of paths) {
       note = `fetch failed: ${(e as Error).message}`;
     }
   }
-  if (values.write && theirs !== null) out[path] = theirs;
+  if (values.write && theirs !== null) { out[path] = theirs; fetched++; }
   const env = createHublEnvironment({ loader: new MemoryLoader({ 't.html': template }), providers: { hubdb }, locale: portal.locale, currency: portal.currency, timeZone: portal.timeZone,
     site: { domain: 'example.com', dynamicPage: { table, path }, request: { path: urlPath } } });
   const r = env.getTemplate('t.html').renderWithDetails({});
@@ -90,5 +91,6 @@ for (const path of paths) {
   if (!ok) console.log(`  HubSpot:  ${theirs === null ? '(none)' : JSON.stringify(theirs)}\n  HubLocal: ${JSON.stringify(ours)}`);
   for (const w of r.warnings) console.log(`  warning: ${w.message}`);
 }
-if (values.write) { writeFileSync(resultsFile, JSON.stringify(out, null, 1) + '\n'); console.log(`wrote ${resultsFile}`); }
+if (values.write && !fetched) console.log('nothing was recorded, so dynamic-results.json is left as it was');
+else if (values.write) { writeFileSync(resultsFile, JSON.stringify(out, null, 1) + '\n'); console.log(`wrote ${resultsFile}`); }
 process.exitCode = failed ? 1 : 0;

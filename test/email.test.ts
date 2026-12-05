@@ -51,3 +51,8 @@ test('filters that read attributes see the tokens and real values', () => {
   const site = { pageType: 'email', request: { contact: { firstname: 'Ada' } } };
   assert.equal(render('{{ contact|attr("firstname") }}|{{ [contact]|map(attribute="firstname")|join }}|{{ [contact]|map(attribute="lastname")|join }}|{{ [contact]|selectattr("lastname")|list|length }}', site).output, 'Ada|Ada|CONTACT.LASTNAME|1');
 });
+
+test('contact.copy() keeps the recipient\'s values and the tokens', () => {
+  const env = createHublEnvironment({ loader: new MemoryLoader({ 'p.html': '{% set c = contact.copy() %}{{ c.firstname }}|{{ c.lastname }}' }), site: { request: { contact: { firstname: 'Ada' } } } });
+  assert.equal(env.getTemplate('p.html').render({}), 'Ada|CONTACT.LASTNAME');
+});

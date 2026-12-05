@@ -58,6 +58,8 @@ export class TokenDict extends Map<string, unknown> {
     const v = this.real(prop);
     return v === undefined || v === null || v === '' ? `${this.prefix}.${String(prop).toUpperCase()}` : v;
   }
+  /** copy() keeps the recipient's values and the tokens. */
+  clone(): TokenDict { return new TokenDict(this.prefix, { ...this.data }); }
   /** update() and item assignment don't change it. */
   override set(): this { return this; }
 }

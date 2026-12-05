@@ -635,7 +635,8 @@ export function builtinMethod(obj: unknown, name: string): Callable | undefined 
       case 'update': return (other: unknown) => { for (const k of dictKeys(other)) m.set(k, dictGet(other, k)); return null; };
       case 'containsKey': return (k: unknown) => m.has(toStr(k));
       case 'size': return () => m.size;
-      case 'copy': return () => new Map(m.entries());
+      // A Map subclass that holds more than its entries can say how to copy itself.
+      case 'copy': return () => (typeof (m as { clone?: unknown }).clone === 'function' ? (m as unknown as { clone(): unknown }).clone() : new Map(m.entries()));
     }
     return undefined;
   }

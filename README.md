@@ -123,12 +123,16 @@ Early, but usable for templates that rely on core HubL and HubDB.
 | CRM objects (`crm_object(s)`, `crm_associations`, property definitions) from SQLite, with `crm pull` and `crm import` | ✅ checked against a real portal |
 | `require_css`/`require_js`, module CSS/JS, `standard_header_includes`/`standard_footer_includes` | ✅ markup and order from a real portal's preview |
 | `get_asset_url` (local paths) | ✅ |
-| HubL globals (`today`, `local_dt`, `blog_*`, ...) | 🚧 next |
+| HubL globals and functions (`today`, `local_dt`, `format_currency`, `color_variant`, `load_translations`, ...) | ✅ most checked against a real portal; `blog_*` and content lookups in progress (see [HubL coverage](docs/hubl-coverage.md)) |
+| Site and page variables (`content`, `request`, `page_meta`, `site_settings`, ...) from `--site` | ✅ shapes checked against a real portal |
+| Built-in widget tags, `{% widget_block %}` and `@hubspot/...` default modules | ✅ markup checked against a real portal; server-rendered ones (`form`, `icon`, ...) are placeholders |
+| Email templates (`pageType: "email"`) | ✅ checked against a portal's email preview |
 | Custom modules (`{% module %}`, `{% module_block %}`, `fields.json` defaults, tag arguments) | ✅ checked against a real portal |
 | Drag-and-drop areas (`dnd_area` and the `dnd_*` tags) | ✅ markup checked against a real portal |
 | Dev server with live reload (`hublocal serve`) | ✅ |
 | Menus (`menu()`, `{% menu %}`, from `--site`) | ✅ |
-| Blog posts, forms (local stand-ins) | 🗓 planned |
+| Blog posts | 🚧 draft (#66), waiting on a test blog |
+| Forms | 🗓 placeholder only |
 
 ## License
 

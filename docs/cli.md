@@ -112,7 +112,7 @@ serves `/events`, `/events/{hs_path}` and, for child tables,
 `/events/{hs_path}/{child hs_path}`. A path with no row is a 404. See
 [HubDB](hubdb.md#dynamic-pages).
 
-Not yet: blog listing and post pages (#34).
+Not yet: blog listing and post pages (#34; a draft is in #66).
 
 ## `hublocal hubdb list`
 

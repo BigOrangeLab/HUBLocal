@@ -58,8 +58,8 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - About 100 filters and 40 tests; date formatting (strftime and Java patterns).
    - Jinjava comparison suite: 402/422 match, and the rest are documented.
    - HubSpot-portal comparison: 832/852 match, and the rest are documented.
-2. **HubL globals and functions.** Next.
-   - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta` (a stand-in, done), `blog_*`, and so on.
+2. **HubL globals and functions.** Largely done; blog and content lookups remain.
+   - Functions: `today` (a ZonedDateTime), `unixtimestamp`, `local_dt` and `year` in the portal's zone, `type`, `resize_image_url`, `get_asset_url` and `require_css`/`require_js` collection (done), `color_variant` (done), `menu` and `{% menu %}` from the site config (done, flat menus checked on a portal), `cta` (a stand-in, done), `load_translations` (done, checked on a portal), `blog_*` (#34) and `content_by_id`/`file_by_id` (#50).
    - Page and site variables: `content`, `request`, `page_meta`, `hub_id`, `html_lang`, `builtin_body_classes`, the editor flags, `site_settings` and `brand_settings`, from `--site` (done, shapes checked on a portal).
    - The HubSpot-only filters and functions that need no data: `convert_rgb`, `format_currency`, `color_contrast`, `locale_name`, `to_local_time` (done; see docs/hubl-coverage.md for the rest).
 3. **Themes.**
@@ -74,11 +74,11 @@ The known differences we accept are listed in `oracle/known-differences.json`.
    - Dynamic pages and child-table pages: done (`dynamic_page_hubdb_row`, `dynamic_page_hubdb_table_id`, `dynamic_page_route_level`; `render --hubdb-table`, `hubdbTable` routes). Still to check on a published page.
 5. **Other providers.**
    - CRM: `crm_object(s)`, `crm_associations`, `crm_property_definition(s)`, stored as a generic SQLite object store, with `crm pull`/`crm import` (done, checked on a portal).
-   - Blog posts, forms (stub embed), per-route context (`request`, `contact`).
+   - Blog posts (#34), forms (stub embed). Per-route `request` and `contact` come from `--site` (done).
    - A recorder for each.
 6. **Email templates and polish.**
    - Email templates: `pageType: "email"` gives the email variables, recipient tokens and wrappers (#41, checked on a portal).
-   - A build step for publishing to npm, since Node won't strip types inside `node_modules`.
+   - A build step for publishing to npm, since Node won't strip types inside `node_modules` (proposal in #65, for #40).
 
 **Not planned:** the drag-and-drop editor, HubSpot's exact wrapper markup and
 tracking scripts, form submissions, serverless functions.
